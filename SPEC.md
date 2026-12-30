@@ -1,62 +1,65 @@
-# FROST Language Specification (Draft 0.1)
+# FROST Language Specification (Draft 0.2)
 
-This document describes the initial experimental design. It is a proposal, not a promise that every feature is implemented. Changes may be made as the prototype and tests reveal problems.
+This document describes the experimental design. It is a proposal, not a promise that every feature is implemented. Changes may be made as implementation and tests reveal problems.
 
 ## 1. Design goals
 
-1. Strong memory safety by default.
-2. High performance without requiring a garbage collector for every program.
-3. A readable, consistent syntax.
-4. General-purpose programming.
-5. A toolchain designed to support multiple platforms.
+FROST is being designed around three priorities:
 
-Performance and safety must be validated through implementation and tests. FROST makes no claim to be faster than existing languages at this stage.
+1. **Speed:** aim for efficient native code, predictable runtime costs, and optimization that can be measured with reproducible benchmarks.
+2. **Safety:** make memory-safe behavior the default and require explicit, tightly controlled boundaries for operations that cannot be proven safe.
+3. **Simplicity:** keep everyday syntax and diagnostics understandable without hiding important costs or behavior.
 
-## 2. Source files
+These goals must be achieved together. FROST makes no claim to outperform established languages until fair benchmarks and independent testing support it.
+
+## 2. Source files and statements
 
 - Source files use the `.frost` extension.
 - UTF-8 is the intended source encoding.
-- A program is made of statements separated by newlines or semicolons.
+- Statements may be separated by newlines or semicolons.
+- A hash (`#`) begins a comment that continues to the end of the line.
 
-## 3. Initial syntax proposal
+## 3. Current prototype syntax
 
-A future version is intended to support modules, functions, explicit types, and structured error handling.
+The reference interpreter currently supports variable declarations, printing, numeric and text literals, parentheses, unary numeric signs, and arithmetic.
 
 ```frost
-fn greet(name: Text) -> Text {
-    return "Hello, " + name
-}
-
-fn main() {
-    let message = greet("World")
-    print(message)
-}
+# A small FROST program
+let base = 6
+let answer = (base * 7) + 1
+print(answer)
 ```
 
-The example above illustrates the intended direction. The 0.1 prototype supports only a smaller subset; see the implementation notes below.
+A semicolon may separate statements:
 
-## 4. Initial values and expressions
+```frost
+let width = 4; let height = 3
+print(width * height)
+```
 
-The first prototype is designed around:
-- Integer and decimal numeric literals.
-- Text literals in double quotes.
-- Variables declared with `let`.
-- Parenthesized expressions.
-- Arithmetic operators: `+`, `-`, `*`, and `/`.
-- A `print(...)` statement.
+## 4. Planned language features
 
-The prototype's initial arithmetic is dynamically evaluated for experimentation. Static typing and precise numeric rules are not finalized.
+The following are design goals, not implemented prototype features:
+
+- Functions and modules.
+- Static types with useful type inference.
+- Structured error handling.
+- Collections and user-defined data types.
+- A compiler capable of generating efficient native code.
+- A clear foreign-function interface for interoperability.
 
 ## 5. Memory-safety direction
 
 Memory safety is a core goal, not a completed feature. The design will investigate ownership, borrowing, lifetimes, and safe abstractions. The final rules must be understandable, enforceable by the compiler, and covered by tests.
 
-Unsafe operations, if ever supported, should be explicit, narrow, and clearly documented.
+The design should favor safe defaults, explicit mutability, and compile-time checks where practical. Any unsafe escape hatch, if one is ever supported, must be explicit, narrow, auditable, and clearly documented.
 
-## 6. Compilation strategy
+## 6. Performance and compilation strategy
 
-The first milestone uses a reference interpreter to test syntax and behavior quickly. This is not the final execution model. A later compiler may target native machine code and WebAssembly after the language semantics are stable.
+The reference interpreter exists to test syntax and semantics quickly. It is not the final execution model. A native compiler is a later milestone, after core semantics and the type system are stable.
+
+Performance work must use repeatable benchmarks, include compilation and runtime costs where relevant, and compare equivalent workloads under documented conditions.
 
 ## 7. Compatibility and stability
 
-FROST 0.1 is experimental. Syntax, behavior, and tooling may change without compatibility guarantees.
+FROST is experimental. Syntax, behavior, and tooling may change without compatibility guarantees.
