@@ -45,6 +45,22 @@ if answer > 40 {
         with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):
             generate_c("fn double(value) { return value * 2 }\nprint(double(4))")
 
+    def test_native_backend_rejects_list_programs(self):
+        with self.assertRaisesRegex(CodegenError, "does not support type List"):
+            generate_c("let values = [1, 2]\nprint(values[0])")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_float_division(self):
+        source_text = "fn ratio(a: Int, b: Int) -> Float { return a / b }\nprint(ratio(1, 2))"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "ratio.frost"
+            executable = root / "ratio"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["0.5"])
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_compiles_and_runs_native_executable(self):
         with tempfile.TemporaryDirectory() as temporary:
