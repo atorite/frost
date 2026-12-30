@@ -1,9 +1,12 @@
 PYTHON ?= python3
 
-.PHONY: test example native benchmark
+.PHONY: test check example native benchmark
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+check:
+	$(PYTHON) prototype/frost.py --check examples/hello.frost
 
 example:
 	$(PYTHON) prototype/frost.py examples/hello.frost
