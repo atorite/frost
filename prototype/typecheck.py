@@ -259,22 +259,43 @@ def check_block(statements, environment, functions, in_function=False, return_ty
 
 
 def collect_return_types(statements, environment, functions):
+    """Collect return expression types while respecting sequential local bindings."""
     found = []
     for statement in statements:
         kind = statement[0]
-        if kind == "return":
+        if kind == "let":
+            _, name, expression, annotation = statement
+            actual = infer(expression, environment, functions)
+            environment[name] = annotation or actual
+        elif kind == "set":
+            _, name, expression = statement
+            actual = infer(expression, environment, functions)
+            if name in environment and environment[name] == UNKNOWN:
+                environment[name] = actual
+        elif kind == "return":
             found.append(infer(statement[1], environment, functions))
         elif kind == "if":
-            found.extend(collect_return_types(statement[2], dict(environment), functions))
-            found.extend(collect_return_types(statement[3], dict(environment), functions))
+            _, condition, then_body, else_body = statement
+            infer(condition, environment, functions)
+            found.extend(collect_return_types(then_body, dict(environment), functions))
+            found.extend(collect_return_types(else_body, dict(environment), functions))
         elif kind == "while":
-            found.extend(collect_return_types(statement[2], dict(environment), functions))
+            _, condition, body = statement
+            infer(condition, environment, functions)
+            found.extend(collect_return_types(body, dict(environment), functions))
         elif kind == "for":
+            _, name, iterable, body = statement
+            iterable_type = infer(iterable, environment, functions)
+            if iterable_type == "Text":
+                item_type = "Text"
+            elif iterable_type.startswith("List["):
+                item_type = iterable_type[5:-1]
+            else:
+                item_type = UNKNOWN
             loop_env = dict(environment)
-            loop_env[statement[1]] = UNKNOWN
-            found.extend(collect_return_types(statement[3], loop_env, functions))
+            loop_env[name] = item_type
+            found.extend(collect_return_types(body, loop_env, functions))
     return found
-
 
 def merge_return_types(name, return_types, has_fallthrough):
     if has_fallthrough:
