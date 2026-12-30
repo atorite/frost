@@ -28,6 +28,7 @@ The repository now includes a small constant-folding pass and a C11 code generat
 - The tool requires a local C compiler such as GCC or Clang.
 - The optimizer folds safe constant expressions, simplifies constant branches, and removes constant-false loops while preserving lexical scopes.
 - The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing.
+- Native Int operations enable signed-overflow traps; floating division checks for division by zero.
 - Text, lists, for-in loops, modules, and a backend-neutral IR are not supported by this first backend.
 
 This is an experimental FROST-to-C compiler path, not yet a mature optimizing compiler or a direct machine-code backend.
