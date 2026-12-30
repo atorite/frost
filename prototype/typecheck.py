@@ -82,8 +82,10 @@ def infer(expression, environment, functions):
             if not (numeric or textual):
                 raise StaticTypeError(f"Operator '{operator}' requires two numbers or two text values")
             return "Bool"
-        if operator == "+" and left == right == "Text":
-            return "Text"
+        if operator == "+" and (left == "Text" or right == "Text"):
+            if left in ("Text", UNKNOWN) and right in ("Text", UNKNOWN):
+                return "Text" if left == right == "Text" else UNKNOWN
+            raise StaticTypeError("Operator '+' requires two numbers or two text values")
         if left not in NUMERIC | {UNKNOWN} or right not in NUMERIC | {UNKNOWN}:
             raise StaticTypeError(f"Operator '{operator}' requires numbers")
         if operator == "/":
