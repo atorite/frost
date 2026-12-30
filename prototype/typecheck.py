@@ -136,7 +136,8 @@ def infer(expression, environment, functions):
                 raise StaticTypeError(f"Operator '{operator}' requires booleans")
             return "Bool"
         if operator in ("==", "!="):
-            if not compatible(left, right):
+            numeric_pair = left in NUMERIC and right in NUMERIC
+            if not numeric_pair and not compatible(left, right):
                 raise StaticTypeError(f"Cannot compare {left} with {right}")
             return "Bool"
         if operator in ("<", "<=", ">", ">="):
