@@ -62,7 +62,7 @@ Function parameters and return types may be annotated:
 
     print(double(21))
 
-The checker validates annotated arguments and return values and checks that typed non-Unit functions return on every path. Unannotated parameters and return types remain less precisely checked.
+The checker validates annotated arguments and return values and checks that typed non-Unit functions return on every path. Unannotated parameters remain Unknown. The checker infers return types when it can prove a consistent result; functions with no return value have Unit return type.
 
 ## Conditions
 
