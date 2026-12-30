@@ -28,7 +28,7 @@ TOKEN_RE = re.compile(
     r'(?P<NUMBER>\d+(?:\.\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
-    r'(?P<OP>[+*/=(){}\-,])|'
+    r'(?P<OP>==|!=|<=|>=|[+*/=(){}\-,<>])|'
     r'(?P<SEMICOLON>;)|'
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
@@ -163,6 +163,20 @@ class Parser:
             value = self.expression()
             self.expect("OP", ")", "Expected ')' after print expression")
             return ("print", value)
+        if token.kind == "IDENT" and token.value == "if":
+            self.take()
+            condition = self.expression()
+            then_body = self.block()
+            while self.current().kind == "NEWLINE":
+                self.take()
+            else_body = ()
+            if self.current().kind == "IDENT" and self.current().value == "else":
+                self.take()
+                if self.current().kind == "IDENT" and self.current().value == "if":
+                    else_body = (self.statement(),)
+                else:
+                    else_body = self.block()
+            return ("if", condition, then_body, else_body)
         if token.kind == "IDENT" and token.value == "return":
             if self.function_depth == 0:
                 raise FrostError("'return' can only be used inside a function")
@@ -208,10 +222,14 @@ class Parser:
                 left = ("literal", ast.literal_eval(token.value))
             except (SyntaxError, ValueError) as error:
                 raise FrostError(f"Invalid text literal at {token.line}:{token.column}") from error
+        elif token.kind == "IDENT" and token.value in ("true", "false"):
+            left = ("literal", token.value == "true")
+        elif token.kind == "IDENT" and token.value == "not":
+            left = ("unary", "not", self.expression(6))
         elif token.kind == "IDENT":
             left = ("variable", token.value)
         elif token.kind == "OP" and token.value in ("+", "-"):
-            left = ("unary", token.value, self.expression(3))
+            left = ("unary", token.value, self.expression(6))
         elif token.kind == "OP" and token.value == "(":
             left = self.expression()
             self.expect("OP", ")", "Expected ')'")
@@ -231,9 +249,18 @@ class Parser:
             self.expect("OP", ")", "Expected ')' after arguments")
             left = ("call", left, tuple(arguments))
 
-        precedence = {"+": 1, "-": 1, "*": 2, "/": 2}
-        while self.current().kind == "OP" and self.current().value in precedence:
-            operator = self.current().value
+        precedence = {
+            "or": 1, "and": 2,
+            "==": 3, "!=": 3, "<": 3, "<=": 3, ">": 3, ">=": 3,
+            "+": 4, "-": 4, "*": 5, "/": 5,
+        }
+        while True:
+            current = self.current()
+            operator = current.value if current.kind == "OP" else (
+                current.value if current.kind == "IDENT" and current.value in ("and", "or") else None
+            )
+            if operator not in precedence:
+                break
             level = precedence[operator]
             if level < minimum_precedence:
                 break
@@ -254,6 +281,10 @@ def evaluate(expression, environment, functions, output, depth=0):
     if kind == "unary":
         _, operator, operand_expr = expression
         operand = evaluate(operand_expr, environment, functions, output, depth)
+        if operator == "not":
+            if not isinstance(operand, bool):
+                raise FrostError("Unary 'not' requires a boolean")
+            return not operand
         if isinstance(operand, bool) or not isinstance(operand, (int, float)):
             raise FrostError(f"Unary '{operator}' requires a number")
         return operand if operator == "+" else -operand
@@ -284,14 +315,38 @@ def evaluate(expression, environment, functions, output, depth=0):
     _, operator, left_expr, right_expr = expression
     left = evaluate(left_expr, environment, functions, output, depth)
     right = evaluate(right_expr, environment, functions, output, depth)
+    if operator in ("and", "or"):
+        if not isinstance(left, bool) or not isinstance(right, bool):
+            raise FrostError(f"Operator '{operator}' requires booleans")
+        return left and right if operator == "and" else left or right
+    if operator in ("==", "!="):
+        result = type(left) is type(right) and left == right
+        return result if operator == "==" else not result
+    if operator in ("<", "<=", ">", ">="):
+        numeric = all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (left, right))
+        textual = all(isinstance(value, str) for value in (left, right))
+        if not (numeric or textual):
+            raise FrostError(f"Operator '{operator}' requires two numbers or two text values")
+        if operator == "<": return left < right
+        if operator == "<=": return left <= right
+        if operator == ">": return left > right
+        return left >= right
     try:
         if operator == "+":
+            if isinstance(left, bool) or isinstance(right, bool):
+                raise TypeError("booleans are not numbers")
             return left + right
         if operator == "-":
+            if isinstance(left, bool) or isinstance(right, bool):
+                raise TypeError("booleans are not numbers")
             return left - right
         if operator == "*":
+            if isinstance(left, bool) or isinstance(right, bool):
+                raise TypeError("booleans are not numbers")
             return left * right
         if operator == "/":
+            if isinstance(left, bool) or isinstance(right, bool):
+                raise TypeError("booleans are not numbers")
             return left / right
     except (TypeError, ZeroDivisionError) as error:
         raise FrostError(f"Invalid operation: {error}") from error
@@ -309,6 +364,12 @@ def execute(statements, environment, functions, output, depth=0):
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
         elif statement[0] == "expression":
             evaluate(statement[1], environment, functions, output, depth)
+        elif statement[0] == "if":
+            _, condition_expr, then_body, else_body = statement
+            condition = evaluate(condition_expr, environment, functions, output, depth)
+            if not isinstance(condition, bool):
+                raise FrostError("An if condition must be a boolean")
+            execute(then_body if condition else else_body, environment, functions, output, depth)
         elif statement[0] == "function":
             continue
 
