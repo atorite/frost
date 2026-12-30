@@ -22,8 +22,9 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Optional variable annotations and typed function parameters/returns with argument and return checks.
 - [ ] Full inference, all-path return analysis, and richer type features.
 - [x] Boolean values, comparisons, short-circuit logic, conditional branches, reassignment, bounded while loops, and break/continue in the reference interpreter.
-- [x] Homogeneous generic lists, indexing, and basic len/push built-ins.
-- [ ] Maps, sets, slices, and collection iteration.
+- [x] Homogeneous generic lists, indexing, and len/push/range built-ins.
+- [x] For-in iteration over lists, text, and bounded ranges.
+- [ ] Maps, sets, slices, and richer collection operations.
 - [ ] Modules and imports.
 - [ ] Consistent diagnostics.
 
