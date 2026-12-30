@@ -405,5 +405,19 @@ class FrostPrototypeTests(unittest.TestCase):
             run("fn invalid() { let value = 1; let value = 2 }")
 
 
+    def test_function_return_type_infers_from_local_variable(self):
+        source = "fn answer() { let value = 42; return value }\\nlet result: Int = answer()\\nprint(result)"
+        self.assertEqual(run(source), ["42"])
+
+    def test_function_return_type_infers_from_nested_branch_local(self):
+        source = "fn choose(flag: Bool) { if flag { let answer = 7; return answer } else { let answer = 9; return answer } }\\nlet result: Int = choose(false)\\nprint(result)"
+        self.assertEqual(run(source), ["9"])
+
+    def test_local_return_type_inference_rejects_wrong_annotation(self):
+        source = "fn answer() { let value = 42; return value }\\nlet result: Text = answer()"
+        with self.assertRaisesRegex(FrostError, "declared Text but initialized with Int"):
+            run(source)
+
+
 if __name__ == "__main__":
     unittest.main()
