@@ -97,6 +97,29 @@ print(total)
             self.assertEqual(result.stdout.splitlines(), ["5", "3", "1"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_division_by_zero_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "division.frost"
+            executable = root / "division"
+            source.write_text("print(1 / 0)", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("division by zero", result.stderr)
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_integer_overflow_traps(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "overflow.frost"
+            executable = root / "overflow"
+            source.write_text("print(9223372036854775807 + 1)", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_compiles_and_runs_native_executable(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
