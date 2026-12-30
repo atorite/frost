@@ -97,8 +97,8 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual(run("print(true)\nprint(false)"), ["True", "False"])
 
     def test_comparisons(self):
-        source = "print(2 < 3)\nprint(4 >= 4)\nprint(5 != 5)"
-        self.assertEqual(run(source), ["True", "True", "True"])
+        source = "print(2 < 3)\nprint(4 >= 4)\nprint(5 != 6)\nprint(5 == 5)"
+        self.assertEqual(run(source), ["True", "True", "True", "True"])
 
     def test_boolean_precedence(self):
         self.assertEqual(run("print(true or false and false)"), ["True"])
