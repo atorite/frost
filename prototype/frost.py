@@ -139,7 +139,9 @@ class Parser:
             self.current().kind == "OP" and self.current().value == "}"
         ):
             statements.append(self.statement())
-            if self.current().kind not in ("NEWLINE", "SEMICOLON", "}"):
+            if self.current().kind not in ("NEWLINE", "SEMICOLON") and not (
+                self.current().kind == "OP" and self.current().value == "}"
+            ):
                 token = self.current()
                 raise FrostError(
                     f"Expected a statement separator at {token.line}:{token.column}"
