@@ -1,0 +1,116 @@
+# FROST Language Guide (Prototype)
+
+This guide describes the behavior currently implemented by the reference interpreter. FROST is experimental; syntax and semantics can still change.
+
+## Running a program
+
+Save source as a `.frost` file and run it with Python 3.10 or newer:
+
+    python prototype/frost.py examples/hello.frost
+
+The experimental native compiler supports a smaller subset:
+
+    python -m prototype.compiler examples/native_numeric.frost -o native-program
+    ./native-program
+
+## Statements and comments
+
+Statements are separated by a newline or semicolon. A hash starts a comment:
+
+    # A comment
+    let answer = 40
+    set answer = answer + 2
+    print(answer)
+
+## Values and types
+
+The prototype supports:
+- `Int`: checked signed 64-bit integer.
+- `Float`: decimal number.
+- `Bool`: `true` or `false`.
+- `Text`: double-quoted text.
+- `Unit`: the value returned by a function with no return expression.
+- `List<T>`: homogeneous lists.
+
+Variables may use inferred types or annotations:
+
+    let score = 42
+    let title: Text = "FROST"
+    let values: List<Int> = [2, 4, 6]
+
+Use `set` to reassign an existing variable:
+
+    set score = score + 1
+
+Integer overflow is reported rather than silently wrapping. A value outside the signed 64-bit range is rejected.
+
+## Operators
+
+- Arithmetic: `+`, `-`, `*`, `/`
+- Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
+- Boolean: `and`, `or`, `not`
+
+`+` supports numbers or two text values. Boolean operators short-circuit. Conditions must be Boolean; values are never treated as truthy or falsey.
+
+## Functions
+
+Function parameters and return types may be annotated:
+
+    fn double(value: Int) -> Int {
+        return value * 2
+    }
+
+    print(double(21))
+
+The checker validates annotated arguments and return values and checks that typed non-Unit functions return on every path. Unannotated parameters and return types remain less precisely checked.
+
+## Conditions
+
+    if score >= 90 {
+        print("excellent")
+    } else if score >= 60 {
+        print("passed")
+    } else {
+        print("try again")
+    }
+
+Blocks have local scope. Use assignments to update an outer variable.
+
+## Loops
+
+A `while` loop repeats while its Boolean condition is true:
+
+    let count = 0
+    while count < 3 {
+        print(count)
+        set count = count + 1
+    }
+
+A `for-in` loop iterates over a list, text, or range:
+
+    for value in [3, 5, 8] {
+        print(value)
+    }
+
+    for index in range(1, 5) {
+        print(index)
+    }
+
+`range` accepts one, two, or three Int arguments. A zero step is invalid. `break` exits the nearest loop and `continue` skips to its next iteration. The reference interpreter limits each while loop and each range/for loop to 100,000 iterations/items.
+
+## Lists and built-ins
+
+List literals use square brackets and zero-based indexing:
+
+    let numbers: List<Int> = [10, 20, 30]
+    print(numbers[1])
+    push(numbers, 40)
+    print(len(numbers))
+
+`len` accepts text or a list. `push` appends one value to a list. Negative indices are not supported in the current prototype.
+
+## Native compiler boundary
+
+The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, and numeric/Boolean printing. It does not yet compile Text, lists, modules, or the entire reference language. It requires GCC or Clang.
+
+The interpreter is the broader semantic prototype; native compilation support is still experimental.
