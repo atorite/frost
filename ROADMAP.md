@@ -39,14 +39,16 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Document safe interoperability boundaries.
 
 ## Milestone 4 — Compiler
-- [ ] Review the proposed phase boundaries in ARCHITECTURE.md.
-- [ ] Intermediate representation.
+- [x] First immutable backend-neutral IR for the current parser subset, with regression tests.
+- [ ] Carry source spans and resolved symbol/type information through IR.
+- [ ] Route the C backend through IR instead of parser AST tuples.
 - [x] Initial semantics-preserving constant folding and dead-branch simplification.
 - [ ] Broader optimization pipeline, profiling, and benchmark-driven tuning.
 - [x] Experimental C11 backend for the explicitly typed numeric/Boolean subset, including range-based for-in loops.
 - [ ] Complete native backend covering the full language.
 - [ ] Debug information and profiling support.
 - [x] Initial interpreter-versus-native benchmark harness with output equivalence checks.
+- [x] Lexer/parser throughput microbenchmark for generated source files.
 - [ ] Reproducible benchmarks against established external language baselines.
 
 ## Milestone 5 — Ecosystem
@@ -56,7 +58,10 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Documentation website.
 - [ ] Platform support matrix and release builds.
 
-## Principles
+## Performance principles
+- Measure lexing, parsing, type checking, compilation, and runtime separately.
+- Record machine, operating system, toolchain, flags, input size, warm-up, and repetitions.
+- Compare identical workloads and verify identical output.
 - Do not claim "fastest" without fair, repeatable benchmarks.
 - Do not call a feature complete until it has tests and documentation.
 - Prioritize correctness and safety before aggressive optimization.
