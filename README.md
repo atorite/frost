@@ -14,7 +14,7 @@
 
 ## Current status
 
-The project has a Python reference interpreter, an early static checker, and an experimental C11 backend for a limited typed numeric/Boolean subset. The backend emits C and invokes GCC or Clang; it is not yet a complete optimizing compiler.
+The project has a Python reference interpreter, an early static checker, and an experimental C11 backend for a limited typed numeric/Boolean subset. The backend can emit portable C source or invoke GCC/Clang to build an executable; it is not yet a complete optimizing compiler.
 
 Start with the [Language Guide](LANGUAGE_GUIDE.md). See [SPEC.md](SPEC.md), [TYPE_SYSTEM.md](TYPE_SYSTEM.md), [MEMORY_MODEL.md](MEMORY_MODEL.md), and [ARCHITECTURE.md](ARCHITECTURE.md) for the evolving design. See [ROADMAP.md](ROADMAP.md) for planned milestones.
 
@@ -49,7 +49,13 @@ python -m prototype.compiler examples/native_numeric.frost -o native-program
 ./native-program
 ```
 
-The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool—not Text, lists, or for-in loops. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
+You can also inspect or compile the generated C yourself. This mode only needs Python and writes C source without invoking a C compiler:
+
+```bash
+python -m prototype.compiler examples/native_numeric.frost --emit-c -o native-program.c
+```
+
+The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
 
 ## Contributing
 
