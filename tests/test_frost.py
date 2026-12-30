@@ -273,6 +273,26 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "fn first(values: List<Int>) -> Int { return values[0] }\nprint(first([8, 9]))"
         self.assertEqual(run(source), ["8"])
 
+    def test_break_exits_while_loop(self):
+        source = "let count = 0\nwhile true {\n set count = count + 1\n if count == 3 { break }\n}\nprint(count)"
+        self.assertEqual(run(source), ["3"])
+
+    def test_continue_skips_to_next_iteration(self):
+        source = "let count = 0\nlet total = 0\nwhile count < 5 {\n set count = count + 1\n if count == 3 { continue }\n set total = total + count\n}\nprint(total)"
+        self.assertEqual(run(source), ["12"])
+
+    def test_nested_loop_break_only_exits_inner_loop(self):
+        source = "let outer = 0\nwhile outer < 2 {\n let inner = 0\n while true { set inner = inner + 1; break }\n set outer = outer + 1\n}\nprint(outer)"
+        self.assertEqual(run(source), ["2"])
+
+    def test_break_outside_loop_is_rejected(self):
+        with self.assertRaisesRegex(FrostError, "only be used inside a while loop"):
+            run("break")
+
+    def test_continue_outside_loop_is_rejected(self):
+        with self.assertRaisesRegex(FrostError, "only be used inside a while loop"):
+            run("continue")
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
