@@ -56,6 +56,20 @@ class IRGenerator:
             if isinstance(value, float):
                 return "Float"
             return "Text"
+        if op == "list":
+            element_type = "Unknown"
+            for item in expression.args:
+                current = self._infer(item, environment)
+                element_type = current if element_type == "Unknown" else (element_type if element_type == current else "Float")
+            return f"List[{element_type}]"
+        if op == "index":
+            target_type = self._infer(expression.args[0], environment)
+            self._infer(expression.args[1], environment)
+            if target_type.startswith("List["):
+                return target_type[5:-1]
+            if target_type == "Text":
+                return "Text"
+            raise CodegenError(f"Cannot index native value of type {target_type}")
         if op == "load":
             if expression.value not in environment:
                 raise CodegenError(f"Unknown variable {expression.value!r}")
@@ -76,6 +90,8 @@ class IRGenerator:
             return "Float" if "Float" in (left, right) else "Int"
         if op == "call":
             name = expression.value
+            if name == "range":
+                return "List[Int]"
             if name not in self.functions:
                 raise CodegenError(f"Native calls to {name!r} are not supported")
             return self.functions[name][1]
