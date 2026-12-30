@@ -260,7 +260,7 @@ class IRGenerator:
         if function.return_type == "Unit":
             lines.append("    return;")
         lines.append("}")
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def generate(self):
         declarations = [f"{c_type(value_type)} f_{name};" for name, value_type in self.global_types.items()]
@@ -276,7 +276,7 @@ class IRGenerator:
                 prototypes.append(f"{return_type} f_fn_{function.name}({parameters});")
                 definitions.append(self.emit_function(function))
         main_lines = self.emit_block(self.program.statements, dict(self.global_types), 4, top_level=True)
-        return "\\n".join([
+        return "\n".join([
             "#include <stdbool.h>", "#include <limits.h>", "#include <stdio.h>", "#include <stdlib.h>", "",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             "static long long frost_add(long long a, long long b) { long long r; if (__builtin_add_overflow(a, b, &r)) frost_overflow(); return r; }",
