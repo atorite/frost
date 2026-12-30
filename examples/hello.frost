@@ -1,4 +1,8 @@
-let greeting = "Hello, FROST!"
+fn greet(name) {
+    return "Hello, " + name
+}
+
+let greeting = greet("FROST")
 print(greeting)
 
 let answer = (6 * 7) + 1
