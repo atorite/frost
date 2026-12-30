@@ -66,7 +66,7 @@ class CGenerator:
             left_code = self.expression(left, environment)
             right_code = self.expression(right, environment)
             if operator == "/":
-                return f"(((double)({left_code})) / ((double)({right_code})))"
+                return f"frost_div((double)({left_code}), (double)({right_code}))"
             symbol = {"and": "&&", "or": "||"}.get(operator, operator)
             return f"({left_code} {symbol} {right_code})"
         if kind == "call":
@@ -221,6 +221,11 @@ class CGenerator:
             "#include <stdbool.h>",
             "#include <stdio.h>",
             "#include <stdlib.h>",
+            "",
+            "static double frost_div(double left, double right) {",
+            '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
+            "    return left / right;",
+            "}",
             "",
             *declarations,
             "",
