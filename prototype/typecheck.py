@@ -73,6 +73,14 @@ def infer(expression, environment, functions):
         if callee[0] != "variable":
             raise StaticTypeError("Only named functions can be called")
         name = callee[1]
+        if name == "range":
+            if len(arguments) not in (1, 2, 3):
+                raise StaticTypeError("Function 'range' expects 1, 2, or 3 arguments")
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in ("Int", UNKNOWN):
+                    raise StaticTypeError("Function 'range' expects Int arguments")
+            return "List[Int]"
         if name == "len":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'len' expects 1 argument")
@@ -213,6 +221,20 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                     continue
                 if name in loop_env:
                     environment[name] = UNKNOWN
+        elif kind == "for":
+            _, name, iterable, body = statement
+            iterable_type = infer(iterable, environment, functions)
+            if iterable_type == "Text":
+                item_type = "Text"
+            elif iterable_type.startswith("List["):
+                item_type = iterable_type[5:-1]
+            elif iterable_type == UNKNOWN:
+                item_type = UNKNOWN
+            else:
+                raise StaticTypeError("A for loop requires a list or text value")
+            loop_env = dict(environment)
+            loop_env[name] = item_type
+            check_block(body, loop_env, functions, in_function, return_type)
 
 
 def check(statements):
