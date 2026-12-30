@@ -421,10 +421,15 @@ def evaluate(expression, environment, functions, output, depth=0):
             values = [evaluate(argument, environment, functions, output, depth) for argument in argument_exprs]
             if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
                 raise FrostError("Function 'range' expects Int arguments")
-            result = range(*values)
-            if len(result) > MAX_LOOP_ITERATIONS:
-                raise FrostError("Range exceeds maximum collection size")
-            return list(result)
+            if len(values) == 3 and values[2] == 0:
+                raise FrostError("Function 'range' step cannot be zero")
+            try:
+                result = range(*values)
+                if len(result) > MAX_LOOP_ITERATIONS:
+                    raise FrostError("Range exceeds maximum collection size")
+                return list(result)
+            except OverflowError as error:
+                raise FrostError("Range exceeds maximum collection size") from error
         if name == "push":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'push' expects 2 arguments")
