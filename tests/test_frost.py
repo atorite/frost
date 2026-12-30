@@ -181,6 +181,17 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_static_checker_allows_int_to_float_assignment(self):
         self.assertEqual(run("let value = 1.5\nset value = 2\nprint(value)"), ["2"])
 
+    def test_if_block_has_local_scope(self):
+        with self.assertRaisesRegex(FrostError, "Unknown variable"):
+            run("if true { let hidden = 1 }\nprint(hidden)")
+
+    def test_while_block_has_local_scope(self):
+        with self.assertRaisesRegex(FrostError, "Unknown variable"):
+            run("while false { let hidden = 1 }\nprint(hidden)")
+
+    def test_if_block_can_update_outer_variable(self):
+        self.assertEqual(run("let count = 1\nif true { set count = 9 }\nprint(count)"), ["9"])
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
