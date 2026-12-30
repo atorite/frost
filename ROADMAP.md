@@ -49,7 +49,8 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Complete native backend covering the full language.
 - [ ] Debug information and profiling support.
 - [x] Initial interpreter-versus-native benchmark harness with output equivalence checks.
-- [x] Lexer/parser throughput microbenchmark for generated source files.\n- [x] Separate benchmark for lexing, parsing, static checking/IR lowering, and IR optimization.
+- [x] Lexer/parser throughput microbenchmark for generated source files.
+- [x] Separate benchmark for lexing, parsing, static checking/IR lowering, and IR optimization.
 - [ ] Reproducible benchmarks against established external language baselines.
 
 ## Milestone 5 — Ecosystem
