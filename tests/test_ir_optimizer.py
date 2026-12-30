@@ -31,7 +31,8 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
     def test_simplifies_constant_branch(self):
         program = parse_to_ir("if true { print(1) } else { print(2) }\n")
         optimized = optimize(program)
-        self.assertEqual(optimized.statements, (IRStmt("block", ((IRStmt("print", (IRExpr("constant", value=1),)),)),)),)
+        expected = IRStmt("block", ((IRStmt("print", (IRExpr("constant", value=1),)),),))
+        self.assertEqual(optimized.statements, (expected,))
 
 
     def test_optimizes_nested_blocks_recursively(self):
