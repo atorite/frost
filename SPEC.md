@@ -1,4 +1,4 @@
-# FROST Language Specification (Draft 0.5)
+# FROST Language Specification (Draft 0.6)
 
 This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
@@ -12,7 +12,7 @@ FROST aims to combine high performance, memory-safe defaults, and approachable s
 - Identifiers begin with a letter or underscore.
 
 ## Implemented prototype subset
-The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while loops, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
+The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while loops with break/continue, list literals and indexing, List<T> annotations, len/push built-ins, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
 
 Example:
 
@@ -28,7 +28,7 @@ Boolean conditions must evaluate to true or false; FROST does not use truthiness
 The prototype has a conservative static checker with optional explicit annotations for variables and function signatures. It checks annotated function arguments, return expressions, and complete return paths, plus inferred primitive operations. Unannotated function parameters and return types remain Unknown. This is not a native compiler.
 
 ## Planned features
-Static types, collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
+Complete static typing and inference, richer collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
 
 ## Type and memory design
 See TYPE_SYSTEM.md and MEMORY_MODEL.md. These are design proposals, not implemented guarantees.
