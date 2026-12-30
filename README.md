@@ -44,3 +44,13 @@ FROST is being developed in the open. Early feedback on the language design, exa
 ## License
 
 The project is intended to be free and open source. The exact license has not yet been selected; do not assume that the code is licensed for reuse until a license file is added.
+
+## Benchmarks
+
+Run the local interpreter/native comparison with:
+
+```bash
+python -m benchmarks.bench --repeats 5
+```
+
+The harness verifies matching output before reporting timings. Results are machine-specific and are not proof of superiority over other languages. See [benchmarks/README.md](benchmarks/README.md).
