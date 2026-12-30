@@ -21,11 +21,12 @@
 - Backend choice does not alter source syntax.
 
 ## Current experimental backend
-The repository now includes a small C11 code generator and command-line driver:
+The repository now includes a small constant-folding pass and a C11 code generator/command-line driver:
 - Entry point: prototype/compiler.py
 - Generator: prototype/c_backend.py
 - Invocation: python -m prototype.compiler program.frost -o program
 - The tool requires a local C compiler such as GCC or Clang.
+- The optimizer folds safe constant expressions, simplifies constant branches, and removes constant-false loops while preserving lexical scopes.
 - The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing.
 - Text, lists, for-in loops, modules, and a backend-neutral IR are not supported by this first backend.
 
