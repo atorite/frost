@@ -99,7 +99,9 @@ def optimize_statements(statements: tuple[IRStmt, ...]) -> tuple[IRStmt, ...]:
             then_body = optimize_statements(statement.args[1])
             else_body = optimize_statements(statement.args[2])
             if condition.op == "constant" and isinstance(condition.value, bool):
-                optimized.extend(then_body if condition.value else else_body)
+                selected = then_body if condition.value else else_body
+                if selected:
+                    optimized.append(IRStmt("block", (selected,)))
             else:
                 optimized.append(IRStmt("if", (condition, then_body, else_body)))
         elif op == "while":
