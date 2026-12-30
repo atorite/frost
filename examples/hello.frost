@@ -1,0 +1,5 @@
+let greeting = "Hello, FROST!"
+print(greeting)
+
+let answer = (6 * 7) + 1
+print(answer)
