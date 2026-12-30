@@ -59,14 +59,21 @@ class CGenerator:
             return "f_" + node[1]
         if kind == "unary":
             _, operator, operand = node
-            symbol = "!" if operator == "not" else operator
-            return f"({symbol}{self.expression(operand, environment)})"
+            operand_code = self.expression(operand, environment)
+            if operator == "not":
+                return f"(!{operand_code})"
+            if operator == "-" and self.expression_type(operand, environment) == "Int":
+                return f"frost_neg((long long)({operand_code}))"
+            return f"({operator}{operand_code})"
         if kind == "binary":
             _, operator, left, right = node
             left_code = self.expression(left, environment)
             right_code = self.expression(right, environment)
             if operator == "/":
                 return f"frost_div((double)({left_code}), (double)({right_code}))"
+            if operator in ("+", "-", "*") and self.expression_type(node, environment) == "Int":
+                helper = {"+": "frost_add", "-": "frost_sub", "*": "frost_mul"}[operator]
+                return f"{helper}((long long)({left_code}), (long long)({right_code}))"
             symbol = {"and": "&&", "or": "||"}.get(operator, operator)
             return f"({left_code} {symbol} {right_code})"
         if kind == "call":
@@ -173,7 +180,7 @@ class CGenerator:
                 lines.append(f"{pad}    long long {step_name} = {step_code};")
                 lines.append(f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\n"); exit(1); }}')
                 lines.append(f"{pad}    long long {count_name} = 0;")
-                lines.append(f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} += {step_name}) {{")
+                lines.append(f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} = frost_add({index_name}, {step_name})) {{")
                 lines.append(f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\n"); exit(1); }}')
                 loop_environment = dict(environment)
                 loop_environment[name] = "Int"
@@ -219,9 +226,15 @@ class CGenerator:
         main_lines = self.emit_block(self.statements, main_env, 4, top_level=True)
         return "\n".join([
             "#include <stdbool.h>",
+            "#include <limits.h>",
             "#include <stdio.h>",
             "#include <stdlib.h>",
             "",
+            "static void frost_overflow(void) { fputs(\"FROST error: Int overflow\\n\", stderr); exit(1); }",
+            "static long long frost_add(long long a, long long b) { long long r; if (__builtin_add_overflow(a, b, &r)) frost_overflow(); return r; }",
+            "static long long frost_sub(long long a, long long b) { long long r; if (__builtin_sub_overflow(a, b, &r)) frost_overflow(); return r; }",
+            "static long long frost_mul(long long a, long long b) { long long r; if (__builtin_mul_overflow(a, b, &r)) frost_overflow(); return r; }",
+            "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
             "static double frost_div(double left, double right) {",
             '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
             "    return left / right;",
