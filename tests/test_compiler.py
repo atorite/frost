@@ -129,6 +129,25 @@ print(total)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), ["-9223372036854775808"])
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_range_steps_do_not_overflow_at_int_boundaries(self):
+        source_text = """for value in range(9223372036854775806, 9223372036854775807, 2) {
+    print(value)
+}
+for value in range(-9223372036854775807, -9223372036854775808, -2) {
+    print(value)
+}
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "range-boundary.frost"
+            executable = root / "range-boundary"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["9223372036854775806", "-9223372036854775807"])
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_integer_overflow_traps(self):
         with tempfile.TemporaryDirectory() as temporary:
