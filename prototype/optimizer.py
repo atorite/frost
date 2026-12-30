@@ -56,7 +56,8 @@ def fold_expression(expression):
             if operator == "or" and isinstance(a, bool) and isinstance(b, bool):
                 return ("literal", a or b)
             if operator in ("==", "!="):
-                equal = type(a) is type(b) and a == b
+                numeric = all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (a, b))
+                equal = a == b if numeric else (type(a) is type(b) and a == b)
                 return ("literal", equal if operator == "==" else not equal)
             if operator in ("<", "<=", ">", ">="):
                 numeric = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (a, b))
