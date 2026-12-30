@@ -1,0 +1,52 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "prototype" / "frost.py"
+
+
+class FrostCliTests(unittest.TestCase):
+    def run_cli(self, *arguments):
+        return subprocess.run(
+            [sys.executable, str(CLI), *map(str, arguments)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_version_flag(self):
+        result = self.run_cli("--version")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("FROST 0.8.0-dev", result.stdout)
+
+    def test_check_flag_does_not_execute_program(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "check.frost"
+            source.write_text("print(1 / 0)", encoding="utf-8")
+            result = self.run_cli("--check", source)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("FROST check passed", result.stdout)
+
+    def test_check_flag_reports_static_errors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "bad.frost"
+            source.write_text('let count: Int = "wrong"', encoding="utf-8")
+            result = self.run_cli("--check", source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("declared Int", result.stderr)
+
+    def test_default_mode_runs_program(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "run.frost"
+            source.write_text("print(6 * 7)", encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout.splitlines(), ["42"])
+
+
+if __name__ == "__main__":
+    unittest.main()
