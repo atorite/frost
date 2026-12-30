@@ -169,10 +169,10 @@ class CGenerator:
                 lines.append(f"{pad}    long long {start_name} = {start_code};")
                 lines.append(f"{pad}    long long {stop_name} = {stop_code};")
                 lines.append(f"{pad}    long long {step_name} = {step_code};")
-                lines.append(f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\\\n"); exit(1); }}')
+                lines.append(f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\n"); exit(1); }}')
                 lines.append(f"{pad}    long long {count_name} = 0;")
                 lines.append(f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} += {step_name}) {{")
-                lines.append(f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\\\n"); exit(1); }}')
+                lines.append(f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\n"); exit(1); }}')
                 loop_environment = dict(environment)
                 loop_environment[name] = "Int"
                 lines.extend(self.emit_block(body, loop_environment, indent + 8))
