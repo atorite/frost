@@ -1,4 +1,4 @@
-# FROST Language Specification (Draft 0.3)
+# FROST Language Specification (Draft 0.4)
 
 This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
@@ -12,7 +12,7 @@ FROST aims to combine high performance, memory-safe defaults, and approachable s
 - Identifiers begin with a letter or underscore.
 
 ## Implemented prototype subset
-The reference interpreter supports variable declarations, printing, integer and decimal literals, text literals, parentheses, unary numeric signs, arithmetic, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading outer/global variables.
+The reference interpreter supports variable declarations (let), reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while loops, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
 
 Example:
 
@@ -23,10 +23,12 @@ Example:
     let greeting = greet("World")
     print(greeting)
 
+Boolean conditions must evaluate to true or false; FROST does not use truthiness. The and/or operators short-circuit. The reference interpreter limits each loop to 100,000 iterations and function-call nesting to 200 levels to bound runaway execution.
+
 The prototype has no static type checker yet and is not a native compiler.
 
 ## Planned features
-Static types, control flow, collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
+Static types, collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
 
 ## Type and memory design
 See TYPE_SYSTEM.md and MEMORY_MODEL.md. These are design proposals, not implemented guarantees.
