@@ -89,6 +89,8 @@ def infer(expression, environment, functions):
                 raise StaticTypeError("Function 'push' expects a list as its first argument")
             if list_type.startswith("List[") and not compatible(list_type[5:-1], value_type):
                 raise StaticTypeError(f"Cannot push {value_type} into {list_type}")
+            if list_type == "List[Unknown]" and arguments[0][0] == "variable" and value_type != UNKNOWN:
+                environment[arguments[0][1]] = f"List[{value_type}]"
             return "Unit"
         if name not in functions:
             raise StaticTypeError(f"Unknown function {name!r}")
