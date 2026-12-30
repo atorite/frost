@@ -45,15 +45,13 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "let amount = 10\nfn total() { return amount + 5 }\nprint(total())"
         self.assertEqual(run(source), ["15"])
 
-    def test_recursive_function(self):
+    def test_nested_function_calls(self):
         source = (
-            "fn factorial(n) {\n"
-            " if_placeholder\n"
-            " return n\n"
-            "}\nprint(factorial(5))"
+            "fn double(n) { return n * 2 }\\n"
+            "fn add_one(n) { return double(n) + 1 }\\n"
+            "print(add_one(20))"
         )
-        # The current language subset intentionally has no conditionals yet.
-        self.assertEqual(run(source), ["5"])
+        self.assertEqual(run(source), ["41"])
 
     def test_function_argument_count(self):
         with self.assertRaisesRegex(FrostError, "expects 1 arguments"):
