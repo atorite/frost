@@ -20,6 +20,7 @@ class CGenerator:
         self.statements = statements
         self.functions = {}
         self.global_types = {}
+        self.loop_counter = 0
         for statement in statements:
             if statement[0] == "function":
                 function = statement[1]
@@ -140,6 +141,43 @@ class CGenerator:
                 lines.append(f"{pad}while ({self.expression(condition, environment)}) {{")
                 lines.extend(self.emit_block(body, dict(environment), indent + 4))
                 lines.append(f"{pad}}}")
+            elif kind == "for":
+                _, name, iterable, body = statement
+                if iterable[0] != "call" or iterable[1][0] != "variable" or iterable[1][1] != "range":
+                    raise CodegenError("Native for-in loops currently require range(...)")
+                arguments = iterable[2]
+                if len(arguments) == 1:
+                    start_code, stop_code, step_code = "0", self.expression(arguments[0], environment), "1"
+                elif len(arguments) == 2:
+                    start_code = self.expression(arguments[0], environment)
+                    stop_code = self.expression(arguments[1], environment)
+                    step_code = "1"
+                elif len(arguments) == 3:
+                    start_code = self.expression(arguments[0], environment)
+                    stop_code = self.expression(arguments[1], environment)
+                    step_code = self.expression(arguments[2], environment)
+                else:
+                    raise CodegenError("range(...) expects 1, 2, or 3 arguments")
+                loop_id = self.loop_counter
+                self.loop_counter += 1
+                start_name = f"f_range_start_{loop_id}"
+                stop_name = f"f_range_stop_{loop_id}"
+                step_name = f"f_range_step_{loop_id}"
+                index_name = f"f_{name}"
+                count_name = f"f_range_count_{loop_id}"
+                lines.append(f"{pad}{{")
+                lines.append(f"{pad}    long long {start_name} = {start_code};")
+                lines.append(f"{pad}    long long {stop_name} = {stop_code};")
+                lines.append(f"{pad}    long long {step_name} = {step_code};")
+                lines.append(f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\\\n"); exit(1); }}')
+                lines.append(f"{pad}    long long {count_name} = 0;")
+                lines.append(f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} += {step_name}) {{")
+                lines.append(f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\\\n"); exit(1); }}')
+                loop_environment = dict(environment)
+                loop_environment[name] = "Int"
+                lines.extend(self.emit_block(body, loop_environment, indent + 8))
+                lines.append(f"{pad}    }}")
+                lines.append(f"{pad}}}")
             else:
                 raise CodegenError(f"Native backend does not yet support statement {kind!r}")
         return lines
@@ -180,6 +218,7 @@ class CGenerator:
         return "\n".join([
             "#include <stdbool.h>",
             "#include <stdio.h>",
+            "#include <stdlib.h>",
             "",
             *declarations,
             "",
