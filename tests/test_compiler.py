@@ -1,0 +1,61 @@
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from prototype.c_backend import CodegenError, generate_c
+from prototype.compiler import compile_file
+
+
+class FrostNativeCompilerTests(unittest.TestCase):
+    PROGRAM = """fn square(value: Int) -> Int {
+    return value * value
+}
+
+let answer: Int = square(7)
+print(answer)
+
+let count = 0
+let total = 0
+while count < 4 {
+    set count = count + 1
+    set total = total + count
+}
+print(total)
+
+if answer > 40 {
+    print(true)
+} else {
+    print(false)
+}
+"""
+
+    def test_generates_c_for_typed_numeric_program(self):
+        generated = generate_c(self.PROGRAM)
+        self.assertIn("long long f_fn_square(long long f_value);", generated)
+        self.assertIn("printf", generated)
+        self.assertIn("while", generated)
+
+    def test_native_backend_rejects_text_program(self):
+        with self.assertRaisesRegex(CodegenError, "Text literals"):
+            generate_c('print("hello")')
+
+    def test_native_backend_requires_typed_function_signatures(self):
+        with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):
+            generate_c("fn double(value) { return value * 2 }\nprint(double(4))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_compiles_and_runs_native_executable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            executable = root / "program"
+            source.write_text(self.PROGRAM, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
+
+
+if __name__ == "__main__":
+    unittest.main()
