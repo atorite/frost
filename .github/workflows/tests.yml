@@ -4,9 +4,11 @@ on:
   push:
   pull_request:
 
+# Do not cancel a matrix run just because another commit is pushed. A complete
+# cross-platform result is more useful than a misleading cancelled run.
 concurrency:
   group: frost-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
