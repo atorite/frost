@@ -26,9 +26,10 @@ def median_ms(samples: list[float]) -> float:
     return statistics.median(samples)
 
 
-def measure(source: str, repeats: int) -> tuple[float, float, float, float, int]:
+def measure(source: str, repeats: int) -> tuple[float, float, float, float, float, int]:
     lex_samples: list[float] = []
     parse_samples: list[float] = []
+    check_samples: list[float] = []
     lower_samples: list[float] = []
     optimize_samples: list[float] = []
     token_count = 0
@@ -45,6 +46,9 @@ def measure(source: str, repeats: int) -> tuple[float, float, float, float, int]
 
         start = time.perf_counter_ns()
         check(statements)
+        check_samples.append((time.perf_counter_ns() - start) / 1_000_000)
+
+        start = time.perf_counter_ns()
         program = lower(statements)
         lower_samples.append((time.perf_counter_ns() - start) / 1_000_000)
 
@@ -55,6 +59,7 @@ def measure(source: str, repeats: int) -> tuple[float, float, float, float, int]
     return (
         median_ms(lex_samples),
         median_ms(parse_samples),
+        median_ms(check_samples),
         median_ms(lower_samples),
         median_ms(optimize_samples),
         token_count,
@@ -72,15 +77,16 @@ def main() -> int:
         parser.error("--lines and --repeats must be positive")
 
     source = make_source(args.lines)
-    lex_ms, parse_ms, lower_ms, optimize_ms, tokens = measure(source, args.repeats)
-    total_ms = lex_ms + parse_ms + lower_ms + optimize_ms
+    lex_ms, parse_ms, check_ms, lower_ms, optimize_ms, tokens = measure(source, args.repeats)
+    total_ms = lex_ms + parse_ms + check_ms + lower_ms + optimize_ms
 
     print(f"Source lines:       {args.lines:,}")
     print(f"Source bytes:       {len(source.encode('utf-8')):,}")
     print(f"Tokens:             {tokens:,}")
     print(f"Median lex time:    {lex_ms:.3f} ms")
     print(f"Median parse time:  {parse_ms:.3f} ms")
-    print(f"Check + IR lower:   {lower_ms:.3f} ms")
+    print(f"Static check time:  {check_ms:.3f} ms")
+    print(f"IR lowering time:   {lower_ms:.3f} ms")
     print(f"IR optimize:        {optimize_ms:.3f} ms")
     print(f"Measured pipeline:  {total_ms:.3f} ms")
     print(f"Pipeline rate:      {args.lines / (total_ms / 1000):,.0f} lines/second")
