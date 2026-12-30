@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+INT_MIN = -(2 ** 63)
+INT_MAX = (2 ** 63) - 1
+
 
 def fold_expression(expression):
     kind = expression[0]
@@ -31,7 +34,10 @@ def fold_expression(expression):
             if operator == "not" and isinstance(value, bool):
                 return ("literal", not value)
             if operator in ("+", "-") and isinstance(value, (int, float)) and not isinstance(value, bool):
-                return ("literal", value if operator == "+" else -value)
+                result = value if operator == "+" else -value
+                if type(result) is int and not INT_MIN <= result <= INT_MAX:
+                    return ("unary", operator, operand)
+                return ("literal", result)
         return ("unary", operator, operand)
     if kind == "binary":
         _, operator, left, right = expression
@@ -62,11 +68,22 @@ def fold_expression(expression):
                 if isinstance(a, bool) or isinstance(b, bool):
                     return ("binary", operator, left, right)
                 if (isinstance(a, (int, float)) and isinstance(b, (int, float))) or (isinstance(a, str) and isinstance(b, str)):
-                    return ("literal", a + b)
+                    result = a + b
+                    if type(result) is int and not INT_MIN <= result <= INT_MAX:
+                        return ("binary", operator, left, right)
+                    return ("literal", result)
             if operator in ("-", "*", "/"):
                 if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (a, b)):
-                    if operator == "-": return ("literal", a - b)
-                    if operator == "*": return ("literal", a * b)
+                    if operator == "-":
+                        result = a - b
+                        if type(result) is int and not INT_MIN <= result <= INT_MAX:
+                            return ("binary", operator, left, right)
+                        return ("literal", result)
+                    if operator == "*":
+                        result = a * b
+                        if type(result) is int and not INT_MIN <= result <= INT_MAX:
+                            return ("binary", operator, left, right)
+                        return ("literal", result)
                     if operator == "/" and b != 0: return ("literal", a / b)
         except (ArithmeticError, TypeError, ValueError):
             pass
