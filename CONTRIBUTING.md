@@ -19,3 +19,13 @@ The prototype is not production-ready. Avoid using it for important software or 
 ## Code of conduct
 
 Be respectful, constructive, and welcoming. Critique ideas and code, not people.
+
+## Running the project
+
+- Install Python 3.10 or newer.
+- Run the tests with `python -m unittest discover -s tests -v` (or `make test` when Make is available).
+- Run the reference example with `python prototype/frost.py examples/hello.frost`.
+- For the experimental native backend, install GCC or Clang and run `python -m prototype.compiler examples/native_numeric.frost -o native-program`.
+- Run the local interpreter/native benchmark with `python -m benchmarks.bench --repeats 5`.
+
+Native compilation currently supports only the documented typed numeric/Boolean subset. Add a regression test whenever a language behavior changes.
