@@ -14,7 +14,7 @@
 
 ## Current status
 
-The project is at the language-design and prototype stage. The first milestone is a small reference interpreter used to test FROST's syntax and semantics. It is not the final compiler.
+The project has a Python reference interpreter, an early static checker, and an experimental C11 backend for a limited typed numeric/Boolean subset. The backend emits C and invokes GCC or Clang; it is not yet a complete optimizing compiler.
 
 See [SPEC.md](SPEC.md), [TYPE_SYSTEM.md](TYPE_SYSTEM.md), [MEMORY_MODEL.md](MEMORY_MODEL.md), and [ARCHITECTURE.md](ARCHITECTURE.md) for the evolving design. See [ROADMAP.md](ROADMAP.md) for planned milestones.
 
@@ -25,6 +25,17 @@ The prototype currently requires Python 3. It supports variables, reassignment, 
 ```bash
 python prototype/frost.py examples/hello.frost
 ```
+
+## Experimental native compiler
+
+Install GCC or Clang, then compile a supported numeric FROST program:
+
+```bash
+python -m prototype.compiler examples/native_numeric.frost -o native-program
+./native-program
+```
+
+The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool—not Text, lists, or for-in loops. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
 
 ## Contributing
 
