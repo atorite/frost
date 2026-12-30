@@ -485,7 +485,8 @@ def evaluate(expression, environment, functions, output, depth=0):
         return right
     right = evaluate(right_expr, environment, functions, output, depth)
     if operator in ("==", "!="):
-        result = type(left) is type(right) and left == right
+        numeric = all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (left, right))
+        result = left == right if numeric else (type(left) is type(right) and left == right)
         return result if operator == "==" else not result
     if operator in ("<", "<=", ">", ">="):
         numeric = all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (left, right))
