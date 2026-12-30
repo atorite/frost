@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from .c_backend import CodegenError, generate_c
-from .frost import FrostError
+from .frost import FrostError, __version__
 
 
 def compile_file(source_path: str | Path, output_path: str | Path | None = None, compiler: str | None = None) -> Path:
@@ -38,6 +38,7 @@ def compile_file(source_path: str | Path, output_path: str | Path | None = None,
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compile a typed FROST program to a native executable.")
     parser.add_argument("source", help="Input .frost source file")
+    parser.add_argument("--version", action="version", version=f"FROST compiler {__version__}")
     parser.add_argument("-o", "--output", help="Output executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
     args = parser.parse_args()
