@@ -47,10 +47,8 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_nested_function_calls(self):
         source = (
-            "fn double(n) { return n * 2 }
-"
-            "fn add_one(n) { return double(n) + 1 }
-"
+            "fn double(n) { return n * 2 }\n"
+            "fn add_one(n) { return double(n) + 1 }\n"
             "print(add_one(20))"
         )
         self.assertEqual(run(source), ["41"])
