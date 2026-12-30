@@ -301,7 +301,7 @@ class FrostPrototypeTests(unittest.TestCase):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "hello.frost"
         self.assertEqual(
             run(example_path.read_text(encoding="utf-8")),
-            ["Hello, FROST", "42", "3", "1", "3"],
+            ["Hello, FROST", "42", "3", "1", "3", "6"],
         )
 
     def test_for_loop_over_list(self):
