@@ -374,6 +374,16 @@ class Parser:
         return left
 
 
+INT_MIN = -(2 ** 63)
+INT_MAX = (2 ** 63) - 1
+
+
+def checked_integer(value):
+    if type(value) is int and not INT_MIN <= value <= INT_MAX:
+        raise FrostError("Int overflow: result is outside the signed 64-bit range")
+    return value
+
+
 def evaluate(expression, environment, functions, output, depth=0):
     if depth > 200:
         raise FrostError("Maximum function call depth exceeded")
@@ -404,7 +414,7 @@ def evaluate(expression, environment, functions, output, depth=0):
             return not operand
         if isinstance(operand, bool) or not isinstance(operand, (int, float)):
             raise FrostError(f"Unary '{operator}' requires a number")
-        return operand if operator == "+" else -operand
+        return checked_integer(operand if operator == "+" else -operand)
     if kind == "call":
         _, callee, argument_exprs = expression
         if callee[0] != "variable":
@@ -490,15 +500,15 @@ def evaluate(expression, environment, functions, output, depth=0):
         if operator == "+":
             if isinstance(left, bool) or isinstance(right, bool):
                 raise TypeError("booleans are not numbers")
-            return left + right
+            return checked_integer(left + right)
         if operator == "-":
             if isinstance(left, bool) or isinstance(right, bool):
                 raise TypeError("booleans are not numbers")
-            return left - right
+            return checked_integer(left - right)
         if operator == "*":
             if isinstance(left, bool) or isinstance(right, bool):
                 raise TypeError("booleans are not numbers")
-            return left * right
+            return checked_integer(left * right)
         if operator == "/":
             if isinstance(left, bool) or isinstance(right, bool):
                 raise TypeError("booleans are not numbers")
