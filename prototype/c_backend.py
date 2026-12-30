@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .typecheck import StaticTypeError, check as static_check, infer
+from .optimizer import optimize
 
 
 class CodegenError(Exception):
@@ -28,6 +29,7 @@ class CGenerator:
                     raise CodegenError(f"Function {function.name!r} needs explicit parameter and return types for native compilation")
                 self.functions[function.name] = (function.parameter_types, function.return_type)
         static_check(statements)
+        self.statements = optimize(self.statements)
         self._collect_globals()
 
     def _collect_globals(self):
