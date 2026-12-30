@@ -1,4 +1,4 @@
-# FROST Language Specification (Draft 0.6)
+# FROST Language Specification (Draft 0.7)
 
 This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
@@ -12,7 +12,7 @@ FROST aims to combine high performance, memory-safe defaults, and approachable s
 - Identifiers begin with a letter or underscore.
 
 ## Implemented prototype subset
-The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while loops with break/continue, list literals and indexing, List<T> annotations, len/push built-ins, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
+The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while and for-in loops with break/continue, list literals and indexing, List<T> annotations, range/len/push built-ins, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
 
 Example:
 
