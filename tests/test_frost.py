@@ -315,7 +315,7 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual(run("for value in range(2, 7, 2) { print(value) }"), ["2", "4", "6"])
 
     def test_for_loop_break_and_continue(self):
-        source = "for value in range(6) { if value == 2 { continue } if value == 4 { break } print(value) }"
+        source = "for value in range(6) { if value == 2 { continue }; if value == 4 { break }; print(value) }"
         self.assertEqual(run(source), ["0", "1", "3"])
 
     def test_for_loop_variable_has_local_scope(self):
