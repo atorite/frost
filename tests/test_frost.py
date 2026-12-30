@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from prototype.frost import FrostError, run
 
@@ -292,6 +293,16 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_continue_outside_loop_is_rejected(self):
         with self.assertRaisesRegex(FrostError, "only be used inside a while loop"):
             run("continue")
+
+    def test_empty_list_infers_type_after_first_push(self):
+        self.assertEqual(run("let values = []\npush(values, 7)\nprint(values[0])"), ["7"])
+
+    def test_hello_example_runs(self):
+        example_path = Path(__file__).resolve().parents[1] / "examples" / "hello.frost"
+        self.assertEqual(
+            run(example_path.read_text(encoding="utf-8")),
+            ["Hello, FROST", "42", "3", "1", "3"],
+        )
 
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
