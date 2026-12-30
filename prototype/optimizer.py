@@ -94,8 +94,10 @@ def optimize_statements(statements):
             _, condition, then_body, else_body = statement
             condition = fold_expression(condition)
             if condition[0] == "literal" and isinstance(condition[1], bool):
-                chosen = then_body if condition[1] else else_body
-                optimized.extend(optimize_statements(chosen))
+                if condition[1]:
+                    optimized.append(("if", condition, tuple(optimize_statements(then_body)), ()))
+                else:
+                    optimized.append(("if", condition, (), tuple(optimize_statements(else_body))))
             else:
                 optimized.append((
                     "if", condition,
