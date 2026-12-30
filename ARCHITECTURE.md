@@ -1,4 +1,4 @@
-# FROST Compiler Architecture (Proposal)
+# FROST Compiler Architecture
 
 ## Intended pipeline
 1. Source loading and source-span tracking.
@@ -14,27 +14,35 @@
 
 ## Constraints
 - Each compiler phase has explicit input/output contracts.
-- Source locations survive lowering.
+- Source locations must survive lowering; the current prototype IR does not yet carry spans.
 - Safety checks cannot be disabled by optimization flags.
 - Debug and release builds preserve the same language semantics.
 - The interpreter and compiler share conformance tests.
 - Backend choice does not alter source syntax.
 
+## Implemented IR foundation
+- Entry point: prototype/ir.py
+- `parse_to_ir(source)` parses and statically checks source before lowering.
+- The immutable IR separates expressions, statements, function parameters, and functions from parser tuple nodes.
+- IR operations currently cover the full existing parser statement/expression subset, including functions, calls, lists, indexing, branches, and loops.
+- The IR is not yet consumed by the C backend; the current C generator still reads parser AST tuples directly.
+- Source spans, resolved symbol IDs, and fully attached static types are future IR work.
+
 ## Current experimental backend
-The repository now includes a small constant-folding pass and a C11 code generator/command-line driver:
+The repository includes a small constant-folding pass and a C11 code generator/command-line driver:
 - Entry point: prototype/compiler.py
 - Generator: prototype/c_backend.py
 - Invocation: python -m prototype.compiler program.frost -o program
 - The tool requires a local C compiler such as GCC or Clang.
 - The optimizer folds safe constant expressions, simplifies constant branches, and removes constant-false loops while preserving lexical scopes.
 - The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing.
-- Native Int operations enable signed-overflow traps; floating division checks for division by zero.
-- Text, lists, for-in loops, modules, and a backend-neutral IR are not supported by this first backend.
+- Native Int operations use checked arithmetic helpers; floating division checks for division by zero.
+- Text, lists, general collection iteration, modules, and a complete native backend are not implemented.
 
 This is an experimental FROST-to-C compiler path, not yet a mature optimizing compiler or a direct machine-code backend.
 
 ## Strategy
-Keep the reference interpreter as the semantic baseline. Expand the native backend only alongside shared tests, and stabilize memory and type rules before performance claims. Avoid a custom machine-code backend until there is a demonstrated need.
+Keep the reference interpreter as the semantic baseline. Make the backend consume the IR before expanding native language coverage. Expand native support only alongside shared tests, and stabilize memory and type rules before performance claims. Avoid a custom machine-code backend until there is a demonstrated need.
 
 ## Status
-The full pipeline above remains a proposal. A small typed numeric C backend is implemented and tested; the broader compiler architecture, ownership analysis, IR, and optimization stages remain future work.
+A first immutable, backend-neutral IR lowering layer and a small typed numeric C backend are implemented and tested. IR integration, source maps, ownership analysis, broader optimization, and the full compiler pipeline remain future work.
