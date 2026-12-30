@@ -22,6 +22,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Optional variable annotations and typed function parameters/returns with argument and return checks.
 - [x] Checked signed 64-bit Int semantics in the reference runtime and guarded native arithmetic.
 - [x] Infer obvious unannotated function return types, including Unit for no-return functions.
+- [x] Infer unannotated function return types through local bindings and nested control-flow blocks.
 - [ ] Parameter inference, richer control-flow analysis, and advanced type features.
 - [x] Boolean values, comparisons, short-circuit logic, conditional branches, reassignment, bounded while loops, and break/continue in the reference interpreter.
 - [x] Homogeneous generic lists, indexing, and len/push/range built-ins.
