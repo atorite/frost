@@ -101,6 +101,13 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "print(2 < 3)\nprint(4 >= 4)\nprint(5 != 6)\nprint(5 == 5)"
         self.assertEqual(run(source), ["True", "True", "True", "True"])
 
+    def test_numeric_equality_allows_int_float_widening(self):
+        self.assertEqual(run("print(1 == 1.0)\nprint(1 != 1.0)"), ["True", "False"])
+
+    def test_boolean_is_not_equal_to_integer(self):
+        with self.assertRaisesRegex(FrostError, "Cannot compare Bool with Int"):
+            run("print(true == 1)")
+
     def test_boolean_precedence(self):
         self.assertEqual(run("print(true or false and false)"), ["True"])
 
