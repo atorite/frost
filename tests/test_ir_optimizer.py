@@ -16,6 +16,13 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         optimized = optimize(program)
         self.assertEqual(optimized.statements[0].args[1], IRExpr("constant", value=False))
 
+
+    def test_simplifies_boolean_identity_without_changing_short_circuit(self):
+        program = parse_to_ir("let first = true and (2 > 1)\nlet second = false or (3 > 2)\n")
+        optimized = optimize(program)
+        self.assertEqual(optimized.statements[0].args[1], IRExpr("constant", value=True))
+        self.assertEqual(optimized.statements[1].args[1], IRExpr("constant", value=True))
+
     def test_does_not_fold_division_by_zero(self):
         program = parse_to_ir("let result = 1 / 0\n")
         optimized = optimize(program)
