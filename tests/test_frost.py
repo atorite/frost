@@ -228,6 +228,51 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_typed_float_accepts_int_widening(self):
         self.assertEqual(run("fn widen(value: Float) -> Float { return value }\nprint(widen(3))"), ["3"])
 
+    def test_list_literal_indexing_and_push(self):
+        source = "let values: List<Int> = [3, 4]\npush(values, 5)\nprint(values[2])\nprint(len(values))"
+        self.assertEqual(run(source), ["5", "3"])
+
+    def test_list_infers_element_type(self):
+        self.assertEqual(run('let words = ["cold", "frost"]\nprint(words[1])'), ["frost"])
+
+    def test_nested_list_indexing(self):
+        self.assertEqual(run("let matrix = [[1, 2], [3, 4]]\nprint(matrix[1][0])"), ["3"])
+
+    def test_text_indexing(self):
+        self.assertEqual(run('print("FROST"[1])'), ["R"])
+
+    def test_list_rejects_mixed_element_types(self):
+        with self.assertRaisesRegex(FrostError, "List elements must have compatible types"):
+            run('let values = [1, "two"]')
+
+    def test_typed_list_rejects_wrong_element_type(self):
+        with self.assertRaisesRegex(FrostError, "declared List"):
+            run('let values: List<Int> = ["one"]')
+
+    def test_push_rejects_wrong_element_type(self):
+        with self.assertRaisesRegex(FrostError, "Cannot push Text into List"):
+            run('let values: List<Int> = [1]\npush(values, "two")')
+
+    def test_index_requires_integer(self):
+        with self.assertRaisesRegex(FrostError, "index must be an Int"):
+            run("let values = [1, 2]\nprint(values[1.5])")
+
+    def test_negative_index_is_rejected(self):
+        with self.assertRaisesRegex(FrostError, "Negative indices"):
+            run("let values = [1, 2]\nprint(values[-1])")
+
+    def test_out_of_range_index_is_reported(self):
+        with self.assertRaisesRegex(FrostError, "Index is out of range"):
+            run("let values = [1]\nprint(values[3])")
+
+    def test_len_rejects_unsupported_type(self):
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("print(len(12))")
+
+    def test_typed_list_function(self):
+        source = "fn first(values: List<Int>) -> Int { return values[0] }\nprint(first([8, 9]))"
+        self.assertEqual(run(source), ["8"])
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
