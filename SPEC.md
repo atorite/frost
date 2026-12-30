@@ -2,66 +2,37 @@
 
 This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
-## 1. Goals
+## Goals
+FROST aims to combine high performance, memory-safe defaults, and approachable syntax. No claim of speed or safety superiority is made without reproducible evidence.
 
-FROST aims to combine:
-- **Performance:** efficient native compilation, predictable costs, and measured optimization.
-- **Safety:** memory-safe defaults enforced by compile-time rules.
-- **Simplicity:** approachable syntax, clear diagnostics, and explicit behavior.
-
-No speed or safety superiority claim is made without reproducible evidence.
-
-## 2. Source and statements
-
-- Source files use UTF-8 and the `.frost` extension.
+## Source and statements
+- UTF-8 source files use the .frost extension.
 - Newlines or semicolons separate statements.
-- `#` starts a line comment.
-- Identifiers begin with a letter or underscore and continue with letters, digits, or underscores.
+- # begins a line comment.
+- Identifiers begin with a letter or underscore.
 
-## 3. Implemented prototype subset
-
-The reference interpreter currently supports:
-- `let name = expression` declarations.
-- `print(expression)`.
-- Integer and decimal literals, text literals, parentheses, unary signs, and `+ - * /`.
-- Named functions with positional parameters, function calls, and `return`.
-- Function-local declarations and read access to outer/global variables.
-- Newline/semicolon separators and comments.
+## Implemented prototype subset
+The reference interpreter supports variable declarations, printing, integer and decimal literals, text literals, parentheses, unary numeric signs, arithmetic, named functions, positional parameters, function calls, return values, local declarations, and reading outer/global variables.
 
 Example:
 
-```frost
-fn greet(name) {
-    return "Hello, " + name
-}
+    fn greet(name) {
+        return "Hello, " + name
+    }
 
-let greeting = greet("World")
-print(greeting)
-```
+    let greeting = greet("World")
+    print(greeting)
 
-The prototype has no static type checker yet. It is a reference interpreter, not a native compiler.
+The prototype has no static type checker yet and is not a native compiler.
 
-## 4. Planned syntax and features
+## Planned features
+Static types, control flow, collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
 
-Not yet implemented:
-- Static types and type inference.
-- `if`, loops, pattern matching, and structured error handling.
-- Modules, imports, and package management.
-- Collections and user-defined data types.
-- Native code generation, optimization, and debugging information.
+## Type and memory design
+See TYPE_SYSTEM.md and MEMORY_MODEL.md. These are design proposals, not implemented guarantees.
 
-## 5. Type-system direction
+## Compiler direction
+See ARCHITECTURE.md for the proposed compiler pipeline.
 
-The intended type system should catch invalid operations before execution, infer obvious local types, and provide clear diagnostics. The detailed proposal lives in [TYPE_SYSTEM.md](TYPE_SYSTEM.md).
-
-## 6. Memory-safety direction
-
-Memory safety is a design goal, not a completed feature. The ownership and borrowing proposal is documented in [MEMORY_MODEL.md](MEMORY_MODEL.md). It must be enforced by the compiler and validated with compile-fail tests before being called implemented.
-
-## 7. Compiler direction
-
-The planned compiler pipeline is described in [ARCHITECTURE.md](ARCHITECTURE.md). The reference interpreter is used to validate syntax and semantics while the compiler is designed.
-
-## 8. Compatibility
-
-FROST is experimental. Syntax and semantics may change without compatibility guarantees before a stable 1.0 release.
+## Compatibility
+FROST is experimental. Syntax and semantics may change before a stable 1.0 release.
