@@ -10,26 +10,28 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Establish contribution and release policies.
 
 ## Milestone 1 — FROST 0.1 reference prototype
-- [ ] Lexer and parser for the first syntax subset.
-- [ ] Variables, literals, arithmetic, and print.
-- [ ] Helpful syntax and runtime errors.
-- [ ] Automated tests and runnable examples.
+- [x] Lexer and parser for the first syntax subset.
+- [x] Variables, literals, arithmetic, and print.
+- [x] Initial syntax and runtime error reporting.
+- [x] Automated tests and runnable examples.
 - [ ] Document exactly what is and is not implemented.
 
 ## Milestone 2 — Core language
-- [ ] Functions and return values.
+- [x] Named functions, positional parameters, calls, and return values in the reference interpreter.
 - [ ] Static type system.
 - [ ] Control flow and collections.
 - [ ] Modules and imports.
 - [ ] Consistent diagnostics.
 
 ## Milestone 3 — Memory safety
+- [ ] Review and stabilize the ownership/borrowing proposal in MEMORY_MODEL.md.
 - [ ] Specify ownership and borrowing rules.
 - [ ] Enforce safety rules in the compiler.
 - [ ] Add compile-fail tests for invalid programs.
 - [ ] Document safe interoperability boundaries.
 
 ## Milestone 4 — Compiler
+- [ ] Review the proposed phase boundaries in ARCHITECTURE.md.
 - [ ] Intermediate representation.
 - [ ] Optimization pipeline.
 - [ ] Native code generation.
