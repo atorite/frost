@@ -15,8 +15,10 @@ from pathlib import Path
 
 try:
     from .typecheck import StaticTypeError, check as static_check
+    from .optimizer import optimize
 except ImportError:  # Running this file directly as a script.
     from typecheck import StaticTypeError, check as static_check
+    from optimizer import optimize
 
 
 @dataclass(frozen=True)
@@ -582,6 +584,7 @@ def run(source: str) -> list[str]:
         static_check(statements)
     except StaticTypeError as error:
         raise FrostError(str(error)) from error
+    statements = optimize(statements)
     functions = {}
     for statement in statements:
         if statement[0] == "function":
