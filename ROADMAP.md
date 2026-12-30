@@ -14,10 +14,10 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Variables, literals, arithmetic, and print.
 - [x] Initial syntax and runtime error reporting.
 - [x] Automated tests and runnable examples.
-- [ ] Document exactly what is and is not implemented.
+- [x] Document exactly what is and is not implemented.
 
 ## Milestone 2 — Core language
-- [x] Named functions, positional parameters, calls, and return values in the reference interpreter.
+- [x] Named functions, positional parameters, expression and standalone calls, return values, local scopes, and bounded recursion in the reference interpreter.
 - [ ] Static type system.
 - [ ] Control flow and collections.
 - [ ] Modules and imports.
