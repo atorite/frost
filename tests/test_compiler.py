@@ -6,6 +6,7 @@ from pathlib import Path
 
 from prototype.c_backend import CodegenError, generate_c
 from prototype.compiler import compile_file
+from prototype.frost import run
 
 
 class FrostNativeCompilerTests(unittest.TestCase):
@@ -138,6 +139,18 @@ print(total)
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_numeric_benchmark_matches_both_backends(self):
+        root = Path(__file__).resolve().parents[1]
+        source = root / "benchmarks" / "numeric_loop.frost"
+        program = source.read_text(encoding="utf-8")
+        expected = run(program)
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = Path(temporary) / "benchmark"
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), expected)
 
 
 if __name__ == "__main__":
