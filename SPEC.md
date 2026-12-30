@@ -1,65 +1,67 @@
-# FROST Language Specification (Draft 0.2)
+# FROST Language Specification (Draft 0.3)
 
-This document describes the experimental design. It is a proposal, not a promise that every feature is implemented. Changes may be made as implementation and tests reveal problems.
+This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
-## 1. Design goals
+## 1. Goals
 
-FROST is being designed around three priorities:
+FROST aims to combine:
+- **Performance:** efficient native compilation, predictable costs, and measured optimization.
+- **Safety:** memory-safe defaults enforced by compile-time rules.
+- **Simplicity:** approachable syntax, clear diagnostics, and explicit behavior.
 
-1. **Speed:** aim for efficient native code, predictable runtime costs, and optimization that can be measured with reproducible benchmarks.
-2. **Safety:** make memory-safe behavior the default and require explicit, tightly controlled boundaries for operations that cannot be proven safe.
-3. **Simplicity:** keep everyday syntax and diagnostics understandable without hiding important costs or behavior.
+No speed or safety superiority claim is made without reproducible evidence.
 
-These goals must be achieved together. FROST makes no claim to outperform established languages until fair benchmarks and independent testing support it.
+## 2. Source and statements
 
-## 2. Source files and statements
+- Source files use UTF-8 and the `.frost` extension.
+- Newlines or semicolons separate statements.
+- `#` starts a line comment.
+- Identifiers begin with a letter or underscore and continue with letters, digits, or underscores.
 
-- Source files use the `.frost` extension.
-- UTF-8 is the intended source encoding.
-- Statements may be separated by newlines or semicolons.
-- A hash (`#`) begins a comment that continues to the end of the line.
+## 3. Implemented prototype subset
 
-## 3. Current prototype syntax
+The reference interpreter currently supports:
+- `let name = expression` declarations.
+- `print(expression)`.
+- Integer and decimal literals, text literals, parentheses, unary signs, and `+ - * /`.
+- Named functions with positional parameters, function calls, and `return`.
+- Function-local declarations and read access to outer/global variables.
+- Newline/semicolon separators and comments.
 
-The reference interpreter currently supports variable declarations, printing, numeric and text literals, parentheses, unary numeric signs, and arithmetic.
-
-```frost
-# A small FROST program
-let base = 6
-let answer = (base * 7) + 1
-print(answer)
-```
-
-A semicolon may separate statements:
+Example:
 
 ```frost
-let width = 4; let height = 3
-print(width * height)
+fn greet(name) {
+    return "Hello, " + name
+}
+
+let greeting = greet("World")
+print(greeting)
 ```
 
-## 4. Planned language features
+The prototype has no static type checker yet. It is a reference interpreter, not a native compiler.
 
-The following are design goals, not implemented prototype features:
+## 4. Planned syntax and features
 
-- Functions and modules.
-- Static types with useful type inference.
-- Structured error handling.
+Not yet implemented:
+- Static types and type inference.
+- `if`, loops, pattern matching, and structured error handling.
+- Modules, imports, and package management.
 - Collections and user-defined data types.
-- A compiler capable of generating efficient native code.
-- A clear foreign-function interface for interoperability.
+- Native code generation, optimization, and debugging information.
 
-## 5. Memory-safety direction
+## 5. Type-system direction
 
-Memory safety is a core goal, not a completed feature. The design will investigate ownership, borrowing, lifetimes, and safe abstractions. The final rules must be understandable, enforceable by the compiler, and covered by tests.
+The intended type system should catch invalid operations before execution, infer obvious local types, and provide clear diagnostics. The detailed proposal lives in [TYPE_SYSTEM.md](TYPE_SYSTEM.md).
 
-The design should favor safe defaults, explicit mutability, and compile-time checks where practical. Any unsafe escape hatch, if one is ever supported, must be explicit, narrow, auditable, and clearly documented.
+## 6. Memory-safety direction
 
-## 6. Performance and compilation strategy
+Memory safety is a design goal, not a completed feature. The ownership and borrowing proposal is documented in [MEMORY_MODEL.md](MEMORY_MODEL.md). It must be enforced by the compiler and validated with compile-fail tests before being called implemented.
 
-The reference interpreter exists to test syntax and semantics quickly. It is not the final execution model. A native compiler is a later milestone, after core semantics and the type system are stable.
+## 7. Compiler direction
 
-Performance work must use repeatable benchmarks, include compilation and runtime costs where relevant, and compare equivalent workloads under documented conditions.
+The planned compiler pipeline is described in [ARCHITECTURE.md](ARCHITECTURE.md). The reference interpreter is used to validate syntax and semantics while the compiler is designed.
 
-## 7. Compatibility and stability
+## 8. Compatibility
 
-FROST is experimental. Syntax, behavior, and tooling may change without compatibility guarantees.
+FROST is experimental. Syntax and semantics may change without compatibility guarantees before a stable 1.0 release.
