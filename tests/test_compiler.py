@@ -131,6 +131,41 @@ print(total)
 
 
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_boolean_operators_preserve_short_circuit(self):
+        source_text = """print(false and (1 / 0 > 0))
+print(true or (1 / 0 > 0))
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "short-circuit.frost"
+            executable = root / "short-circuit"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["False", "True"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_function_can_update_global_from_nested_branch(self):
+        source_text = """let total: Int = 4
+fn update(flag: Bool) -> Unit {
+    if flag {
+        set total = total + 3
+    }
+}
+update(true)
+print(total)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "global-update.frost"
+            executable = root / "global-update"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["7"])
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_range_temporaries_do_not_collide_with_user_names(self):
         source_text = "let range_start_0 = 42\nfor value in range(2) { print(value) }\nprint(range_start_0)"
