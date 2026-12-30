@@ -117,6 +117,18 @@ print(total)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("division by zero", result.stderr)
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_signed_integer_minimum(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "minimum.frost"
+            executable = root / "minimum"
+            source.write_text("print(-9223372036854775808)", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["-9223372036854775808"])
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_integer_overflow_traps(self):
         with tempfile.TemporaryDirectory() as temporary:
