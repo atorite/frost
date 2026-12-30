@@ -25,7 +25,7 @@
 - `parse_to_ir(source)` parses and statically checks source before lowering.
 - The immutable IR separates expressions, statements, function parameters, and functions from parser tuple nodes.
 - IR operations currently cover the full existing parser statement/expression subset, including functions, calls, lists, indexing, branches, and loops.
-- The IR is not yet consumed by the C backend; the current C generator still reads parser AST tuples directly.
+- The experimental C backend now consumes optimized immutable IR nodes directly. The parser AST is retained only for the existing authoritative static checker; C expression and statement emission traverses IR.
 - prototype/ir_optimizer.py provides immutable IR constant folding, Boolean short-circuit folding, constant-branch simplification, and constant-false loop removal. It deliberately leaves division-by-zero and overflowing integer expressions unfolded.
 - Source spans, resolved symbol IDs, and fully attached static types are future IR work.
 
@@ -36,7 +36,7 @@ The repository includes a small constant-folding pass and a C11 code generator/c
 - Invocation: python -m prototype.compiler program.frost -o program
 - The tool requires a local C compiler such as GCC or Clang.
 - The optimizer folds safe constant expressions, simplifies constant branches, and removes constant-false loops while preserving lexical scopes.
-- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing.
+- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing. Code generation now runs parse → static validation → IR lowering → IR optimization → C emission.
 - Native Int operations use checked arithmetic helpers; floating division checks for division by zero.
 - Text, lists, general collection iteration, modules, and a complete native backend are not implemented.
 
@@ -46,4 +46,4 @@ This is an experimental FROST-to-C compiler path, not yet a mature optimizing co
 Keep the reference interpreter as the semantic baseline. Make the backend consume the IR before expanding native language coverage. Expand native support only alongside shared tests, and stabilize memory and type rules before performance claims. Avoid a custom machine-code backend until there is a demonstrated need.
 
 ## Status
-A first immutable, backend-neutral IR lowering layer and a small typed numeric C backend are implemented and tested. IR integration, source maps, ownership analysis, broader optimization, and the full compiler pipeline remain future work.
+A first immutable, backend-neutral IR lowering layer, an immutable optimizer, and an IR-consuming typed numeric C backend are implemented. Source maps, resolved symbol/type metadata, ownership analysis, broader optimization, and the full compiler pipeline remain future work.
