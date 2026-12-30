@@ -19,7 +19,8 @@ This roadmap is a plan, not a claim that the listed features already exist.
 ## Milestone 2 — Core language
 - [x] Named functions, positional parameters, expression and standalone calls, return values, local scopes, and bounded recursion in the reference interpreter.
 - [ ] Static type system.
-- [ ] Control flow and collections.
+- [x] Boolean values, comparisons, short-circuit logic, conditional branches, reassignment, and bounded while loops in the reference interpreter.
+- [ ] Collections.
 - [ ] Modules and imports.
 - [ ] Consistent diagnostics.
 
