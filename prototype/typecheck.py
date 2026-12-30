@@ -193,7 +193,9 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             if expected == "Unknown":
                 environment[name] = actual
         elif kind == "print":
-            infer(statement[1], environment, functions)
+            printed_type = infer(statement[1], environment, functions)
+            if printed_type == "Unit":
+                raise StaticTypeError("Cannot print a Unit value")
         elif kind == "expression":
             infer(statement[1], environment, functions)
         elif kind == "return":
