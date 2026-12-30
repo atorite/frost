@@ -139,6 +139,29 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "requires two numbers or two text"):
             run('print(1 < "2")')
 
+    def test_set_assignment(self):
+        self.assertEqual(run("let count = 1\nset count = count + 1\nprint(count)"), ["2"])
+
+    def test_while_loop(self):
+        source = "let count = 0\nwhile count < 4 {\n set count = count + 1\n}\nprint(count)"
+        self.assertEqual(run(source), ["4"])
+
+    def test_while_loop_outputs(self):
+        source = 'let count = 0\nwhile count < 3 {\n print(count)\n set count = count + 1\n}'
+        self.assertEqual(run(source), ["0", "1", "2"])
+
+    def test_while_requires_boolean(self):
+        with self.assertRaisesRegex(FrostError, "must be a boolean"):
+            run("while 1 { print(1) }")
+
+    def test_loop_iteration_limit(self):
+        with self.assertRaisesRegex(FrostError, "Maximum loop iteration count"):
+            run("while true {}")
+
+    def test_function_can_assign_outer_variable(self):
+        source = "let total = 1\nfn update() { set total = total + 4 }\nupdate()\nprint(total)"
+        self.assertEqual(run(source), ["5"])
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
