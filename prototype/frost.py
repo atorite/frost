@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Tiny reference interpreter for the experimental FROST 0.1 syntax.
+"""Reference interpreter for the experimental FROST 0.1 syntax.
 
-This is a learning/prototyping tool, not the final FROST compiler.
+This is a small executable specification for language experiments, not the
+production compiler. Keep behavior explicit and covered by tests.
 """
 from __future__ import annotations
 
+import ast
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 
-@dataclass
+@dataclass(frozen=True)
 class Token:
     kind: str
     value: str
@@ -26,13 +28,14 @@ TOKEN_RE = re.compile(
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
     r'(?P<OP>[+*/=()-])|'
+    r'(?P<SEMICOLON>;)|'
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
 )
 
 
 class FrostError(Exception):
-    pass
+    """An error in FROST source or its evaluation."""
 
 
 def lex(source: str) -> list[Token]:
@@ -46,7 +49,8 @@ def lex(source: str) -> list[Token]:
         elif kind == "NEWLINE":
             tokens.append(Token(kind, value, line, column))
             line += 1
-            column = 0
+            column = 1
+            continue
         elif kind == "OTHER":
             raise FrostError(f"Unexpected character {value!r} at {line}:{column}")
         else:
@@ -73,19 +77,24 @@ class Parser:
         self.index += 1
         return token
 
-    def skip_lines(self) -> None:
-        while self.current().kind == "NEWLINE":
+    def skip_separators(self) -> None:
+        while self.current().kind in ("NEWLINE", "SEMICOLON"):
             self.take()
+
+    def expect_operator(self, value: str, message: str) -> None:
+        token = self.take("OP")
+        if token.value != value:
+            raise FrostError(f"{message} at {token.line}:{token.column}")
 
     def parse(self):
         statements = []
-        self.skip_lines()
+        self.skip_separators()
         while self.current().kind != "EOF":
             statements.append(self.statement())
-            if self.current().kind not in ("NEWLINE", "EOF"):
+            if self.current().kind not in ("NEWLINE", "SEMICOLON", "EOF"):
                 token = self.current()
-                raise FrostError(f"Expected a new line at {token.line}:{token.column}")
-            self.skip_lines()
+                raise FrostError(f"Expected a statement separator at {token.line}:{token.column}")
+            self.skip_separators()
         return statements
 
     def statement(self):
@@ -93,19 +102,13 @@ class Parser:
         if token.kind == "IDENT" and token.value == "let":
             self.take()
             name = self.take("IDENT").value
-            self.take("OP")  # '=' is checked below
-            if self.tokens[self.index - 1].value != "=":
-                raise FrostError("Expected '=' after variable name")
+            self.expect_operator("=", "Expected '=' after variable name")
             return ("let", name, self.expression())
         if token.kind == "IDENT" and token.value == "print":
             self.take()
-            self.take("OP")  # '('
-            if self.tokens[self.index - 1].value != "(":
-                raise FrostError("Expected '(' after print")
+            self.expect_operator("(", "Expected '(' after print")
             value = self.expression()
-            self.take("OP")  # ')'
-            if self.tokens[self.index - 1].value != ")":
-                raise FrostError("Expected ')' after print expression")
+            self.expect_operator(")", "Expected ')' after print expression")
             return ("print", value)
         raise FrostError(f"Unknown statement {token.value!r} at {token.line}:{token.column}")
 
@@ -114,15 +117,17 @@ class Parser:
         if token.kind == "NUMBER":
             left = ("literal", float(token.value) if "." in token.value else int(token.value))
         elif token.kind == "STRING":
-            import ast
-            left = ("literal", ast.literal_eval(token.value))
+            try:
+                left = ("literal", ast.literal_eval(token.value))
+            except (SyntaxError, ValueError) as error:
+                raise FrostError(f"Invalid text literal at {token.line}:{token.column}") from error
         elif token.kind == "IDENT":
             left = ("variable", token.value)
+        elif token.kind == "OP" and token.value in ("+", "-"):
+            left = ("unary", token.value, self.expression(3))
         elif token.kind == "OP" and token.value == "(":
             left = self.expression()
-            closing = self.take("OP")
-            if closing.value != ")":
-                raise FrostError(f"Expected ')' at {closing.line}:{closing.column}")
+            self.expect_operator(")", "Expected ')'")
         else:
             raise FrostError(f"Expected an expression at {token.line}:{token.column}")
 
@@ -147,6 +152,13 @@ def evaluate(expression, environment):
         if name not in environment:
             raise FrostError(f"Unknown variable {name!r}")
         return environment[name]
+    if kind == "unary":
+        _, operator, operand_expr = expression
+        operand = evaluate(operand_expr, environment)
+        if isinstance(operand, bool) or not isinstance(operand, (int, float)):
+            raise FrostError(f"Unary '{operator}' requires a number")
+        return operand if operator == "+" else -operand
+
     _, operator, left_expr, right_expr = expression
     left = evaluate(left_expr, environment)
     right = evaluate(right_expr, environment)
