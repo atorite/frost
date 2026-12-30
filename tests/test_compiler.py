@@ -46,7 +46,7 @@ if answer > 40 {
             generate_c("fn double(value) { return value * 2 }\nprint(double(4))")
 
     def test_native_backend_rejects_list_programs(self):
-        with self.assertRaisesRegex(CodegenError, "does not support type List"):
+        with self.assertRaisesRegex(CodegenError, "does not yet support type List"):
             generate_c("let values = [1, 2]\nprint(values[0])")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
