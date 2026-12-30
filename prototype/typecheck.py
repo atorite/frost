@@ -24,13 +24,45 @@ def type_of(value):
 
 
 def compatible(expected, actual):
-    return expected == actual or (expected == "Float" and actual == "Int") or UNKNOWN in (expected, actual)
+    if expected == actual or (expected == "Float" and actual == "Int") or UNKNOWN in (expected, actual):
+        return True
+    if expected.startswith("List[") and actual.startswith("List["):
+        return compatible(expected[5:-1], actual[5:-1])
+    return False
+
+
+def unify(left, right):
+    if left == right:
+        return left
+    if left in NUMERIC and right in NUMERIC:
+        return "Float"
+    if UNKNOWN in (left, right):
+        return UNKNOWN
+    raise StaticTypeError(f"List elements must have compatible types, got {left} and {right}")
 
 
 def infer(expression, environment, functions):
     kind = expression[0]
     if kind == "literal":
         return type_of(expression[1])
+    if kind == "list":
+        element_type = UNKNOWN
+        for item in expression[1]:
+            current_type = infer(item, environment, functions)
+            element_type = current_type if element_type == UNKNOWN else unify(element_type, current_type)
+        return f"List[{element_type}]"
+    if kind == "index":
+        target_type = infer(expression[1], environment, functions)
+        index_type = infer(expression[2], environment, functions)
+        if index_type not in ("Int", UNKNOWN):
+            raise StaticTypeError("A list or text index must be an Int")
+        if target_type == "Text":
+            return "Text"
+        if target_type.startswith("List["):
+            return target_type[5:-1]
+        if target_type == UNKNOWN:
+            return UNKNOWN
+        raise StaticTypeError(f"Cannot index a value of type {target_type}")
     if kind == "variable":
         name = expression[1]
         if name not in environment:
@@ -41,6 +73,23 @@ def infer(expression, environment, functions):
         if callee[0] != "variable":
             raise StaticTypeError("Only named functions can be called")
         name = callee[1]
+        if name == "len":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'len' expects 1 argument")
+            argument_type = infer(arguments[0], environment, functions)
+            if argument_type != "Text" and not argument_type.startswith("List[") and argument_type != UNKNOWN:
+                raise StaticTypeError("Function 'len' expects text or a list")
+            return "Int"
+        if name == "push":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'push' expects 2 arguments")
+            list_type = infer(arguments[0], environment, functions)
+            value_type = infer(arguments[1], environment, functions)
+            if list_type != UNKNOWN and not list_type.startswith("List["):
+                raise StaticTypeError("Function 'push' expects a list as its first argument")
+            if list_type.startswith("List[") and not compatible(list_type[5:-1], value_type):
+                raise StaticTypeError(f"Cannot push {value_type} into {list_type}")
+            return "Unit"
         if name not in functions:
             raise StaticTypeError(f"Unknown function {name!r}")
         parameter_types, return_type = functions[name]
