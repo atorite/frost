@@ -162,6 +162,25 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "let total = 1\nfn update() { set total = total + 4 }\nupdate()\nprint(total)"
         self.assertEqual(run(source), ["5"])
 
+    def test_static_checker_rejects_text_subtraction(self):
+        with self.assertRaisesRegex(FrostError, "requires numbers"):
+            run('let label = "ice"\nprint(label - 2)')
+
+    def test_static_checker_rejects_non_boolean_condition(self):
+        with self.assertRaisesRegex(FrostError, "must be a boolean"):
+            run('if "yes" { print("wrong") }')
+
+    def test_static_checker_rejects_incompatible_assignment(self):
+        with self.assertRaisesRegex(FrostError, "Cannot assign Text"):
+            run('let score = 10\nset score = "ten"')
+
+    def test_static_checker_rejects_unknown_variable(self):
+        with self.assertRaisesRegex(FrostError, "Unknown variable"):
+            run("print(not_declared)")
+
+    def test_static_checker_allows_int_to_float_assignment(self):
+        self.assertEqual(run("let value = 1.5\nset value = 2\nprint(value)"), ["2"])
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
