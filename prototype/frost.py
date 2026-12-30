@@ -85,6 +85,14 @@ class ReturnSignal(Exception):
         self.value = value
 
 
+class BreakSignal(Exception):
+    pass
+
+
+class ContinueSignal(Exception):
+    pass
+
+
 def lex(source: str) -> list[Token]:
     tokens: list[Token] = []
     line = column = 1
@@ -112,6 +120,7 @@ class Parser:
         self.tokens = tokens
         self.index = 0
         self.function_depth = 0
+        self.loop_depth = 0
 
     def current(self) -> Token:
         return self.tokens[self.index]
@@ -197,7 +206,17 @@ class Parser:
         if token.kind == "IDENT" and token.value == "while":
             self.take()
             condition = self.expression()
-            return ("while", condition, self.block())
+            self.loop_depth += 1
+            try:
+                body = self.block()
+            finally:
+                self.loop_depth -= 1
+            return ("while", condition, body)
+        if token.kind == "IDENT" and token.value in ("break", "continue"):
+            if self.loop_depth == 0:
+                raise FrostError(f"'{token.value}' can only be used inside a while loop")
+            self.take()
+            return (token.value,)
         if token.kind == "IDENT" and token.value == "print":
             self.take()
             self.expect("OP", "(", "Expected '(' after print")
@@ -254,10 +273,13 @@ class Parser:
                 self.take()
                 return_type = self.parse_type()
             self.function_depth += 1
+            saved_loop_depth = self.loop_depth
+            self.loop_depth = 0
             try:
                 body = self.block()
             finally:
                 self.function_depth -= 1
+                self.loop_depth = saved_loop_depth
             return ("function", Function(name, tuple(parameters), tuple(parameter_types), return_type, body))
         if token.kind == "IDENT" and self.index + 1 < len(self.tokens):
             following = self.tokens[self.index + 1]
@@ -473,6 +495,10 @@ def execute(statements, environment, functions, output, depth=0):
             output.append(str(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
+        elif statement[0] == "break":
+            raise BreakSignal()
+        elif statement[0] == "continue":
+            raise ContinueSignal()
         elif statement[0] == "expression":
             evaluate(statement[1], environment, functions, output, depth)
         elif statement[0] == "if":
@@ -495,7 +521,12 @@ def execute(statements, environment, functions, output, depth=0):
                 if iterations > MAX_LOOP_ITERATIONS:
                     raise FrostError("Maximum loop iteration count exceeded")
                 loop_environment = Environment({}, environment)
-                execute(body, loop_environment, functions, output, depth)
+                try:
+                    execute(body, loop_environment, functions, output, depth)
+                except ContinueSignal:
+                    continue
+                except BreakSignal:
+                    break
         elif statement[0] == "function":
             continue
 
