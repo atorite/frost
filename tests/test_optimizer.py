@@ -16,6 +16,10 @@ class FrostOptimizerTests(unittest.TestCase):
         optimized = optimize(self.parse("print(false and missing())"))
         self.assertEqual(optimized[0], ("print", ("literal", False)))
 
+    def test_numeric_equality_fold_matches_runtime(self):
+        optimized = optimize(self.parse("print(1 == 1.0)"))
+        self.assertEqual(optimized[0], ("print", ("literal", True)))
+
     def test_constant_if_selects_only_live_branch(self):
         optimized = optimize(self.parse('if true { print("live") } else { print("dead") }'))
         self.assertEqual(
