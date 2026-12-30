@@ -132,6 +132,38 @@ print(total)
 
 
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_range_rejects_zero_step_at_runtime(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "zero-step.frost"
+            executable = root / "zero-step"
+            source.write_text("for value in range(0, 5, 0) { print(value) }", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("range step cannot be zero", result.stderr)
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_nested_range_loops_keep_independent_indices(self):
+        source_text = """let total: Int = 0
+for outer in range(2) {
+    for inner in range(3) {
+        set total = total + outer + inner
+    }
+}
+print(total)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "nested-ranges.frost"
+            executable = root / "nested-ranges"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["9"])
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_boolean_operators_preserve_short_circuit(self):
         source_text = """print(false and (1 / 0 > 0))
