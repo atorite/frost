@@ -406,15 +406,15 @@ class FrostPrototypeTests(unittest.TestCase):
 
 
     def test_function_return_type_infers_from_local_variable(self):
-        source = "fn answer() { let value = 42; return value }\\nlet result: Int = answer()\\nprint(result)"
+        source = "fn answer() { let value = 42; return value }\nlet result: Int = answer()\nprint(result)"
         self.assertEqual(run(source), ["42"])
 
     def test_function_return_type_infers_from_nested_branch_local(self):
-        source = "fn choose(flag: Bool) { if flag { let answer = 7; return answer } else { let answer = 9; return answer } }\\nlet result: Int = choose(false)\\nprint(result)"
+        source = "fn choose(flag: Bool) { if flag { let answer = 7; return answer } else { let answer = 9; return answer } }\nlet result: Int = choose(false)\nprint(result)"
         self.assertEqual(run(source), ["9"])
 
     def test_local_return_type_inference_rejects_wrong_annotation(self):
-        source = "fn answer() { let value = 42; return value }\\nlet result: Text = answer()"
+        source = "fn answer() { let value = 42; return value }\nlet result: Text = answer()"
         with self.assertRaisesRegex(FrostError, "declared Text but initialized with Int"):
             run(source)
 
