@@ -216,9 +216,13 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 raise StaticTypeError("An if condition must be a boolean")
             left_env = dict(environment)
             right_env = dict(environment)
+            left_locals = {item[1] for item in then_body if item[0] == "let"}
+            right_locals = {item[1] for item in else_body if item[0] == "let"}
             check_block(then_body, left_env, functions, in_function, return_type, set())
             check_block(else_body, right_env, functions, in_function, return_type, set())
             for name in environment:
+                if name in left_locals or name in right_locals:
+                    continue
                 if name in left_env and name in right_env and left_env[name] == right_env[name]:
                     environment[name] = left_env[name]
                 elif name in left_env or name in right_env:
@@ -229,8 +233,11 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             if condition_type not in ("Bool", UNKNOWN):
                 raise StaticTypeError("A while condition must be a boolean")
             loop_env = dict(environment)
+            loop_locals = {item[1] for item in body if item[0] == "let"}
             check_block(body, loop_env, functions, in_function, return_type, set())
             for name in environment:
+                if name in loop_locals:
+                    continue
                 if name in loop_env and loop_env[name] == environment[name]:
                     continue
                 if name in loop_env:
