@@ -38,6 +38,14 @@ if answer > 40 {
         self.assertIn("printf", generated)
         self.assertIn("while", generated)
 
+
+    def test_native_codegen_keeps_constant_branch_local_scope(self):
+        generated = generate_c(
+            "if true { let branch_value: Int = 7; print(branch_value) }"
+        )
+        self.assertIn("{\n        long long f_branch_value = 7;", generated)
+        self.assertNotIn("long long f_branch_value;", generated)
+
     def test_native_backend_rejects_text_program(self):
         with self.assertRaisesRegex(CodegenError, "Text literals"):
             generate_c('print("hello")')
