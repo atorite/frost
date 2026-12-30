@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Reference interpreter for the experimental FROST 0.1 syntax.
+"""Reference interpreter for the experimental FROST language.
 
-This is a small executable specification for language experiments, not the
-production compiler. Keep behavior explicit and covered by tests.
+This interpreter is a development aid for validating syntax and semantics. It
+is deliberately small; it is not the production compiler or a performance
+implementation.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ TOKEN_RE = re.compile(
     r'(?P<NUMBER>\d+(?:\.\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
-    r'(?P<OP>[+*/=()-])|'
+    r'(?P<OP>[+*/=(){}\-,])|'
     r'(?P<SEMICOLON>;)|'
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
@@ -36,6 +37,36 @@ TOKEN_RE = re.compile(
 
 class FrostError(Exception):
     """An error in FROST source or its evaluation."""
+
+
+@dataclass
+class Environment:
+    values: dict[str, object]
+    parent: "Environment | None" = None
+
+    def get(self, name: str):
+        if name in self.values:
+            return self.values[name]
+        if self.parent is not None:
+            return self.parent.get(name)
+        raise FrostError(f"Unknown variable {name!r}")
+
+    def declare(self, name: str, value: object) -> None:
+        if name in self.values:
+            raise FrostError(f"Variable {name!r} is already declared")
+        self.values[name] = value
+
+
+@dataclass(frozen=True)
+class Function:
+    name: str
+    parameters: tuple[str, ...]
+    body: tuple[tuple, ...]
+
+
+class ReturnSignal(Exception):
+    def __init__(self, value):
+        self.value = value
 
 
 def lex(source: str) -> list[Token]:
@@ -64,6 +95,7 @@ class Parser:
     def __init__(self, tokens: list[Token]):
         self.tokens = tokens
         self.index = 0
+        self.function_depth = 0
 
     def current(self) -> Token:
         return self.tokens[self.index]
@@ -81,8 +113,8 @@ class Parser:
         while self.current().kind in ("NEWLINE", "SEMICOLON"):
             self.take()
 
-    def expect_operator(self, value: str, message: str) -> None:
-        token = self.take("OP")
+    def expect(self, kind: str, value: str, message: str) -> None:
+        token = self.take(kind)
         if token.value != value:
             raise FrostError(f"{message} at {token.line}:{token.column}")
 
@@ -91,25 +123,74 @@ class Parser:
         self.skip_separators()
         while self.current().kind != "EOF":
             statements.append(self.statement())
-            if self.current().kind not in ("NEWLINE", "SEMICOLON", "EOF"):
+            if self.current().kind not in ("NEWLINE", "SEMICOLON", "EOF", "}"):
                 token = self.current()
-                raise FrostError(f"Expected a statement separator at {token.line}:{token.column}")
+                raise FrostError(
+                    f"Expected a statement separator at {token.line}:{token.column}"
+                )
             self.skip_separators()
         return statements
+
+    def block(self):
+        self.expect("OP", "{", "Expected '{'")
+        self.skip_separators()
+        statements = []
+        while self.current().kind != "EOF" and not (
+            self.current().kind == "OP" and self.current().value == "}"
+        ):
+            statements.append(self.statement())
+            if self.current().kind not in ("NEWLINE", "SEMICOLON", "}"):
+                token = self.current()
+                raise FrostError(
+                    f"Expected a statement separator at {token.line}:{token.column}"
+                )
+            self.skip_separators()
+        self.expect("OP", "}", "Expected '}' to close block")
+        return tuple(statements)
 
     def statement(self):
         token = self.current()
         if token.kind == "IDENT" and token.value == "let":
             self.take()
             name = self.take("IDENT").value
-            self.expect_operator("=", "Expected '=' after variable name")
+            self.expect("OP", "=", "Expected '=' after variable name")
             return ("let", name, self.expression())
         if token.kind == "IDENT" and token.value == "print":
             self.take()
-            self.expect_operator("(", "Expected '(' after print")
+            self.expect("OP", "(", "Expected '(' after print")
             value = self.expression()
-            self.expect_operator(")", "Expected ')' after print expression")
+            self.expect("OP", ")", "Expected ')' after print expression")
             return ("print", value)
+        if token.kind == "IDENT" and token.value == "return":
+            if self.function_depth == 0:
+                raise FrostError("'return' can only be used inside a function")
+            self.take()
+            if self.current().kind in ("NEWLINE", "SEMICOLON", "EOF") or (
+                self.current().kind == "OP" and self.current().value == "}"
+            ):
+                return ("return", ("literal", None))
+            return ("return", self.expression())
+        if token.kind == "IDENT" and token.value == "fn":
+            self.take()
+            name = self.take("IDENT").value
+            self.expect("OP", "(", "Expected '(' after function name")
+            parameters = []
+            if not (self.current().kind == "OP" and self.current().value == ")"):
+                while True:
+                    parameters.append(self.take("IDENT").value)
+                    if self.current().kind == "OP" and self.current().value == ",":
+                        self.take()
+                        continue
+                    break
+            self.expect("OP", ")", "Expected ')' after parameters")
+            if len(parameters) != len(set(parameters)):
+                raise FrostError(f"Function {name!r} has duplicate parameter names")
+            self.function_depth += 1
+            try:
+                body = self.block()
+            finally:
+                self.function_depth -= 1
+            return ("function", Function(name, tuple(parameters), body))
         raise FrostError(f"Unknown statement {token.value!r} at {token.line}:{token.column}")
 
     def expression(self, minimum_precedence: int = 0):
@@ -127,9 +208,22 @@ class Parser:
             left = ("unary", token.value, self.expression(3))
         elif token.kind == "OP" and token.value == "(":
             left = self.expression()
-            self.expect_operator(")", "Expected ')'")
+            self.expect("OP", ")", "Expected ')'")
         else:
             raise FrostError(f"Expected an expression at {token.line}:{token.column}")
+
+        while self.current().kind == "OP" and self.current().value == "(":
+            self.take()
+            arguments = []
+            if not (self.current().kind == "OP" and self.current().value == ")"):
+                while True:
+                    arguments.append(self.expression())
+                    if self.current().kind == "OP" and self.current().value == ",":
+                        self.take()
+                        continue
+                    break
+            self.expect("OP", ")", "Expected ')' after arguments")
+            left = ("call", left, tuple(arguments))
 
         precedence = {"+": 1, "-": 1, "*": 2, "/": 2}
         while self.current().kind == "OP" and self.current().value in precedence:
@@ -143,25 +237,47 @@ class Parser:
         return left
 
 
-def evaluate(expression, environment):
+def evaluate(expression, environment, functions, depth=0):
+    if depth > 200:
+        raise FrostError("Maximum function call depth exceeded")
     kind = expression[0]
     if kind == "literal":
         return expression[1]
     if kind == "variable":
-        name = expression[1]
-        if name not in environment:
-            raise FrostError(f"Unknown variable {name!r}")
-        return environment[name]
+        return environment.get(expression[1])
     if kind == "unary":
         _, operator, operand_expr = expression
-        operand = evaluate(operand_expr, environment)
+        operand = evaluate(operand_expr, environment, functions, depth)
         if isinstance(operand, bool) or not isinstance(operand, (int, float)):
             raise FrostError(f"Unary '{operator}' requires a number")
         return operand if operator == "+" else -operand
+    if kind == "call":
+        _, callee, argument_exprs = expression
+        if callee[0] != "variable":
+            raise FrostError("Only named functions can be called in this prototype")
+        name = callee[1]
+        if name not in functions:
+            raise FrostError(f"Unknown function {name!r}")
+        function = functions[name]
+        if len(argument_exprs) != len(function.parameters):
+            raise FrostError(
+                f"Function {name!r} expects {len(function.parameters)} arguments, "
+                f"got {len(argument_exprs)}"
+            )
+        arguments = [
+            evaluate(argument, environment, functions, depth)
+            for argument in argument_exprs
+        ]
+        local = Environment(dict(zip(function.parameters, arguments)), environment)
+        try:
+            execute(function.body, local, functions, depth + 1)
+        except ReturnSignal as signal:
+            return signal.value
+        return None
 
     _, operator, left_expr, right_expr = expression
-    left = evaluate(left_expr, environment)
-    right = evaluate(right_expr, environment)
+    left = evaluate(left_expr, environment, functions, depth)
+    right = evaluate(right_expr, environment, functions, depth)
     try:
         if operator == "+":
             return left + right
@@ -176,18 +292,34 @@ def evaluate(expression, environment):
     raise FrostError(f"Unsupported operator {operator!r}")
 
 
-def run(source: str) -> list[str]:
-    statements = Parser(lex(source)).parse()
-    environment = {}
-    output = []
+def execute(statements, environment, functions, depth=0):
     for statement in statements:
         if statement[0] == "let":
             _, name, expression = statement
-            if name in environment:
-                raise FrostError(f"Variable {name!r} is already declared")
-            environment[name] = evaluate(expression, environment)
-        else:
-            output.append(str(evaluate(statement[1], environment)))
+            environment.declare(name, evaluate(expression, environment, functions, depth))
+        elif statement[0] == "print":
+            yield str(evaluate(statement[1], environment, functions, depth))
+        elif statement[0] == "return":
+            raise ReturnSignal(evaluate(statement[1], environment, functions, depth))
+        elif statement[0] == "function":
+            continue
+
+
+def run(source: str) -> list[str]:
+    statements = Parser(lex(source)).parse()
+    functions = {}
+    for statement in statements:
+        if statement[0] == "function":
+            function = statement[1]
+            if function.name in functions:
+                raise FrostError(f"Function {function.name!r} is already declared")
+            functions[function.name] = function
+    environment = Environment({})
+    output = []
+    for statement in statements:
+        if statement[0] == "function":
+            continue
+        output.extend(execute((statement,), environment, functions))
     return output
 
 
@@ -197,8 +329,7 @@ def main() -> int:
         return 2
     path = Path(sys.argv[1])
     try:
-        results = run(path.read_text(encoding="utf-8"))
-        for result in results:
+        for result in run(path.read_text(encoding="utf-8")):
             print(result)
     except (OSError, FrostError) as error:
         print(f"FROST error: {error}", file=sys.stderr)
