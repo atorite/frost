@@ -3,6 +3,8 @@ from __future__ import annotations
 
 UNKNOWN = "Unknown"
 NUMERIC = {"Int", "Float"}
+INT_MIN = -(2 ** 63)
+INT_MAX = (2 ** 63) - 1
 
 
 class StaticTypeError(Exception):
@@ -15,6 +17,8 @@ def type_of(value):
     if isinstance(value, bool):
         return "Bool"
     if isinstance(value, int):
+        if not INT_MIN <= value <= INT_MAX:
+            raise StaticTypeError("Int literal is outside the signed 64-bit range")
         return "Int"
     if isinstance(value, float):
         return "Float"
@@ -113,6 +117,8 @@ def infer(expression, environment, functions):
         return return_type or UNKNOWN
     if kind == "unary":
         _, operator, operand_expr = expression
+        if operator == "-" and operand_expr == ("literal", 2 ** 63):
+            return "Int"
         operand = infer(operand_expr, environment, functions)
         if operator == "not":
             if operand not in ("Bool", UNKNOWN):
