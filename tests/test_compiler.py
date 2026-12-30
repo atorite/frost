@@ -62,6 +62,41 @@ if answer > 40 {
             self.assertEqual(result.stdout.splitlines(), ["0.5"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_for_range_with_continue_and_break(self):
+        source_text = """let total = 0
+for value in range(1, 6) {
+    if value == 3 {
+        continue
+    }
+    if value == 5 {
+        break
+    }
+    set total = total + value
+}
+print(total)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "range.frost"
+            executable = root / "range"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["7"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_for_range_negative_step(self):
+        source_text = "for value in range(5, 0, -2) { print(value) }"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "range.frost"
+            executable = root / "range"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["5", "3", "1"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_compiles_and_runs_native_executable(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
