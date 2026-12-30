@@ -26,7 +26,7 @@ The repository now includes a small C11 code generator and command-line driver:
 - Generator: prototype/c_backend.py
 - Invocation: python -m prototype.compiler program.frost -o program
 - The tool requires a local C compiler such as GCC or Clang.
-- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, and basic printing.
+- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing.
 - Text, lists, for-in loops, modules, and a backend-neutral IR are not supported by this first backend.
 
 This is an experimental FROST-to-C compiler path, not yet a mature optimizing compiler or a direct machine-code backend.
