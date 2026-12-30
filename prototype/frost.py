@@ -33,7 +33,7 @@ TOKEN_RE = re.compile(
     r'(?P<NUMBER>\d+(?:\.\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
-    r'(?P<OP>->|==|!=|<=|>=|[+*/=(){}\-,<>:])|'
+    r'(?P<OP>->|==|!=|<=|>=|[+*/=(){}\-,<>:\[\]])|'
     r'(?P<SEMICOLON>;)|'
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
@@ -137,6 +137,11 @@ class Parser:
     def parse_type(self) -> str:
         token = self.take("IDENT")
         allowed = {"Int", "Float", "Text", "Bool", "Unit"}
+        if token.value == "List":
+            self.expect("OP", "<", "Expected '<' after List")
+            element_type = self.parse_type()
+            self.expect("OP", ">", "Expected '>' after list element type")
+            return f"List[{element_type}]"
         if token.value not in allowed:
             raise FrostError(f"Unknown type {token.value!r} at {token.line}:{token.column}")
         return token.value
@@ -275,6 +280,17 @@ class Parser:
             left = ("unary", "not", self.expression(6))
         elif token.kind == "IDENT":
             left = ("variable", token.value)
+        elif token.kind == "OP" and token.value == "[":
+            elements = []
+            if not (self.current().kind == "OP" and self.current().value == "]"):
+                while True:
+                    elements.append(self.expression())
+                    if self.current().kind == "OP" and self.current().value == ",":
+                        self.take()
+                        continue
+                    break
+            self.expect("OP", "]", "Expected ']' after list elements")
+            left = ("list", tuple(elements))
         elif token.kind == "OP" and token.value in ("+", "-"):
             left = ("unary", token.value, self.expression(6))
         elif token.kind == "OP" and token.value == "(":
@@ -283,18 +299,24 @@ class Parser:
         else:
             raise FrostError(f"Expected an expression at {token.line}:{token.column}")
 
-        while self.current().kind == "OP" and self.current().value == "(":
-            self.take()
-            arguments = []
-            if not (self.current().kind == "OP" and self.current().value == ")"):
-                while True:
-                    arguments.append(self.expression())
-                    if self.current().kind == "OP" and self.current().value == ",":
-                        self.take()
-                        continue
-                    break
-            self.expect("OP", ")", "Expected ')' after arguments")
-            left = ("call", left, tuple(arguments))
+        while self.current().kind == "OP" and self.current().value in ("(", "["):
+            if self.current().value == "(":
+                self.take()
+                arguments = []
+                if not (self.current().kind == "OP" and self.current().value == ")"):
+                    while True:
+                        arguments.append(self.expression())
+                        if self.current().kind == "OP" and self.current().value == ",":
+                            self.take()
+                            continue
+                        break
+                self.expect("OP", ")", "Expected ')' after arguments")
+                left = ("call", left, tuple(arguments))
+            else:
+                self.take()
+                index = self.expression()
+                self.expect("OP", "]", "Expected ']' after index")
+                left = ("index", left, index)
 
         precedence = {
             "or": 1, "and": 2,
@@ -323,6 +345,19 @@ def evaluate(expression, environment, functions, output, depth=0):
     kind = expression[0]
     if kind == "literal":
         return expression[1]
+    if kind == "list":
+        return [evaluate(item, environment, functions, output, depth) for item in expression[1]]
+    if kind == "index":
+        target = evaluate(expression[1], environment, functions, output, depth)
+        index = evaluate(expression[2], environment, functions, output, depth)
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise FrostError("A list or text index must be an Int")
+        if index < 0:
+            raise FrostError("Negative indices are not supported")
+        try:
+            return target[index]
+        except (IndexError, TypeError) as error:
+            raise FrostError("Index is out of range or the value is not indexable") from error
     if kind == "variable":
         return environment.get(expression[1])
     if kind == "unary":
@@ -340,6 +375,22 @@ def evaluate(expression, environment, functions, output, depth=0):
         if callee[0] != "variable":
             raise FrostError("Only named functions can be called in this prototype")
         name = callee[1]
+        if name == "len":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'len' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(value, (str, list)):
+                raise FrostError("Function 'len' expects text or a list")
+            return len(value)
+        if name == "push":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'push' expects 2 arguments")
+            target = evaluate(argument_exprs[0], environment, functions, output, depth)
+            value = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if not isinstance(target, list):
+                raise FrostError("Function 'push' expects a list as its first argument")
+            target.append(value)
+            return None
         if name not in functions:
             raise FrostError(f"Unknown function {name!r}")
         function = functions[name]
