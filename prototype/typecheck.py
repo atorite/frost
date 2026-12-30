@@ -169,19 +169,24 @@ def always_returns(statements):
     return False
 
 
-def check_block(statements, environment, functions, in_function=False, return_type=None):
+def check_block(statements, environment, functions, in_function=False, return_type=None, declared_names=None):
+    # `environment` contains visible names; `declared_names` tracks only this
+    # lexical scope so local declarations may shadow outer bindings.
+    if declared_names is None:
+        declared_names = set(environment)
     for statement in statements:
         kind = statement[0]
         if kind == "function":
             continue
         if kind == "let":
             _, name, expression, annotation = statement
-            if name in environment:
+            if name in declared_names:
                 raise StaticTypeError(f"Variable {name!r} is already declared")
             actual = infer(expression, environment, functions)
             if annotation is not None and not compatible(annotation, actual):
                 raise StaticTypeError(f"Variable {name!r} is declared {annotation} but initialized with {actual}")
             environment[name] = annotation or actual
+            declared_names.add(name)
         elif kind == "set":
             _, name, expression = statement
             if name not in environment:
@@ -211,8 +216,8 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 raise StaticTypeError("An if condition must be a boolean")
             left_env = dict(environment)
             right_env = dict(environment)
-            check_block(then_body, left_env, functions, in_function, return_type)
-            check_block(else_body, right_env, functions, in_function, return_type)
+            check_block(then_body, left_env, functions, in_function, return_type, set())
+            check_block(else_body, right_env, functions, in_function, return_type, set())
             for name in environment:
                 if name in left_env and name in right_env and left_env[name] == right_env[name]:
                     environment[name] = left_env[name]
@@ -224,7 +229,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             if condition_type not in ("Bool", UNKNOWN):
                 raise StaticTypeError("A while condition must be a boolean")
             loop_env = dict(environment)
-            check_block(body, loop_env, functions, in_function, return_type)
+            check_block(body, loop_env, functions, in_function, return_type, set())
             for name in environment:
                 if name in loop_env and loop_env[name] == environment[name]:
                     continue
@@ -243,7 +248,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 raise StaticTypeError("A for loop requires a list or text value")
             loop_env = dict(environment)
             loop_env[name] = item_type
-            check_block(body, loop_env, functions, in_function, return_type)
+            check_block(body, loop_env, functions, in_function, return_type, {name})
 
 
 def collect_return_types(statements, environment, functions):
@@ -354,6 +359,7 @@ def check(statements):
             functions,
             in_function=True,
             return_type=return_type,
+            declared_names=set(function.parameters),
         )
         if return_type not in (UNKNOWN, "Unit") and not always_returns(function.body):
             raise StaticTypeError(f"Function {function.name!r} must return {return_type} on every path")
