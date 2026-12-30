@@ -304,6 +304,40 @@ class FrostPrototypeTests(unittest.TestCase):
             ["Hello, FROST", "42", "3", "1", "3"],
         )
 
+    def test_for_loop_over_list(self):
+        source = "let total = 0\nfor value in [1, 2, 3] { set total = total + value }\nprint(total)"
+        self.assertEqual(run(source), ["6"])
+
+    def test_for_loop_over_text(self):
+        self.assertEqual(run('for letter in "ice" { print(letter) }'), ["i", "c", "e"])
+
+    def test_for_loop_over_range(self):
+        self.assertEqual(run("for value in range(2, 7, 2) { print(value) }"), ["2", "4", "6"])
+
+    def test_for_loop_break_and_continue(self):
+        source = "for value in range(6) { if value == 2 { continue } if value == 4 { break } print(value) }"
+        self.assertEqual(run(source), ["0", "1", "3"])
+
+    def test_for_loop_variable_has_local_scope(self):
+        with self.assertRaisesRegex(FrostError, "Unknown variable"):
+            run("for value in [1] {}\nprint(value)")
+
+    def test_for_loop_rejects_non_iterable(self):
+        with self.assertRaisesRegex(FrostError, "requires a list or text"):
+            run("for value in 12 {}")
+
+    def test_range_rejects_zero_step(self):
+        with self.assertRaisesRegex(FrostError, "step cannot be zero"):
+            run("print(range(0, 5, 0))")
+
+    def test_range_rejects_non_integer_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects Int arguments"):
+            run("print(range(1.5))")
+
+    def test_range_limits_collection_size(self):
+        with self.assertRaisesRegex(FrostError, "maximum collection size"):
+            run("print(range(100001))")
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
