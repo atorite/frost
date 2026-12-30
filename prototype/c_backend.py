@@ -107,7 +107,7 @@ class IRGenerator:
             if isinstance(value, bool):
                 return "true" if value else "false"
             if isinstance(value, int):
-                return str(value)
+                return "LLONG_MIN" if value == -(2 ** 63) else str(value)
             if isinstance(value, float):
                 return repr(value)
             if value is None:
