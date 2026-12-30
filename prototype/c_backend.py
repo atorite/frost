@@ -225,11 +225,11 @@ class IRGenerator:
                     raise CodegenError("range(...) expects 1, 2, or 3 arguments")
                 loop_id = self.loop_counter
                 self.loop_counter += 1
-                start_name = f"f_range_start_{loop_id}"
-                stop_name = f"f_range_stop_{loop_id}"
-                step_name = f"f_range_step_{loop_id}"
+                start_name = f"frost_internal_range_start_{loop_id}"
+                stop_name = f"frost_internal_range_stop_{loop_id}"
+                step_name = f"frost_internal_range_step_{loop_id}"
                 index_name = f"f_{name}"
-                count_name = f"f_range_count_{loop_id}"
+                count_name = f"frost_internal_range_count_{loop_id}"
                 lines.extend([
                     f"{pad}{{",
                     f"{pad}    long long {start_name} = {start_code};",
