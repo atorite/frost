@@ -12,7 +12,7 @@ FROST aims to combine high performance, memory-safe defaults, and approachable s
 - Identifiers begin with a letter or underscore.
 
 ## Implemented prototype subset
-The reference interpreter supports variable declarations, printing, integer and decimal literals, text literals, parentheses, unary numeric signs, arithmetic, named functions, positional parameters, function calls, return values, local declarations, and reading outer/global variables.
+The reference interpreter supports variable declarations, printing, integer and decimal literals, text literals, parentheses, unary numeric signs, arithmetic, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading outer/global variables.
 
 Example:
 
