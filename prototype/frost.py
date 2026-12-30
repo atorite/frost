@@ -237,7 +237,7 @@ class Parser:
         return left
 
 
-def evaluate(expression, environment, functions, depth=0):
+def evaluate(expression, environment, functions, output, depth=0):
     if depth > 200:
         raise FrostError("Maximum function call depth exceeded")
     kind = expression[0]
@@ -247,7 +247,7 @@ def evaluate(expression, environment, functions, depth=0):
         return environment.get(expression[1])
     if kind == "unary":
         _, operator, operand_expr = expression
-        operand = evaluate(operand_expr, environment, functions, depth)
+        operand = evaluate(operand_expr, environment, functions, output, depth)
         if isinstance(operand, bool) or not isinstance(operand, (int, float)):
             raise FrostError(f"Unary '{operator}' requires a number")
         return operand if operator == "+" else -operand
@@ -265,19 +265,19 @@ def evaluate(expression, environment, functions, depth=0):
                 f"got {len(argument_exprs)}"
             )
         arguments = [
-            evaluate(argument, environment, functions, depth)
+            evaluate(argument, environment, functions, output, depth)
             for argument in argument_exprs
         ]
         local = Environment(dict(zip(function.parameters, arguments)), environment)
         try:
-            execute(function.body, local, functions, depth + 1)
+            execute(function.body, local, functions, output, depth + 1)
         except ReturnSignal as signal:
             return signal.value
         return None
 
     _, operator, left_expr, right_expr = expression
-    left = evaluate(left_expr, environment, functions, depth)
-    right = evaluate(right_expr, environment, functions, depth)
+    left = evaluate(left_expr, environment, functions, output, depth)
+    right = evaluate(right_expr, environment, functions, output, depth)
     try:
         if operator == "+":
             return left + right
@@ -292,15 +292,15 @@ def evaluate(expression, environment, functions, depth=0):
     raise FrostError(f"Unsupported operator {operator!r}")
 
 
-def execute(statements, environment, functions, depth=0):
+def execute(statements, environment, functions, output, depth=0):
     for statement in statements:
         if statement[0] == "let":
             _, name, expression = statement
-            environment.declare(name, evaluate(expression, environment, functions, depth))
+            environment.declare(name, evaluate(expression, environment, functions, output, depth))
         elif statement[0] == "print":
-            yield str(evaluate(statement[1], environment, functions, depth))
+            output.append(str(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
-            raise ReturnSignal(evaluate(statement[1], environment, functions, depth))
+            raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
         elif statement[0] == "function":
             continue
 
@@ -316,10 +316,7 @@ def run(source: str) -> list[str]:
             functions[function.name] = function
     environment = Environment({})
     output = []
-    for statement in statements:
-        if statement[0] == "function":
-            continue
-        output.extend(execute((statement,), environment, functions))
+    execute(statements, environment, functions, output)
     return output
 
 
