@@ -338,6 +338,21 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "maximum collection size"):
             run("print(range(100001))")
 
+    def test_int_literal_outside_signed_64_bit_range(self):
+        with self.assertRaisesRegex(FrostError, "outside the signed 64-bit range"):
+            run("print(9223372036854775808)")
+
+    def test_signed_64_bit_minimum_is_valid(self):
+        self.assertEqual(run("print(-9223372036854775808)"), ["-9223372036854775808"])
+
+    def test_integer_addition_overflow_is_reported(self):
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(9223372036854775807 + 1)")
+
+    def test_integer_negation_overflow_is_reported(self):
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(-(-9223372036854775808))")
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
