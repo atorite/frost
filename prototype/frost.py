@@ -406,7 +406,8 @@ def execute(statements, environment, functions, output, depth=0):
             condition = evaluate(condition_expr, environment, functions, output, depth)
             if not isinstance(condition, bool):
                 raise FrostError("An if condition must be a boolean")
-            execute(then_body if condition else else_body, environment, functions, output, depth)
+            branch_environment = Environment({}, environment)
+            execute(then_body if condition else else_body, branch_environment, functions, output, depth)
         elif statement[0] == "while":
             _, condition_expr, body = statement
             iterations = 0
@@ -419,7 +420,8 @@ def execute(statements, environment, functions, output, depth=0):
                 iterations += 1
                 if iterations > MAX_LOOP_ITERATIONS:
                     raise FrostError("Maximum loop iteration count exceeded")
-                execute(body, environment, functions, output, depth)
+                loop_environment = Environment({}, environment)
+                execute(body, loop_environment, functions, output, depth)
         elif statement[0] == "function":
             continue
 
