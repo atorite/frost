@@ -25,7 +25,7 @@
 - `parse_to_ir(source)` parses and statically checks source before lowering.
 - The immutable IR separates expressions, statements, function parameters, and functions from parser tuple nodes.
 - IR operations currently cover the full existing parser statement/expression subset, including functions, calls, lists, indexing, branches, and loops.
-- The experimental C backend now consumes optimized immutable IR nodes directly. The parser AST is retained only for the existing authoritative static checker; C expression and statement emission traverses IR.
+- The experimental C backend now consumes optimized immutable IR nodes directly. The parser AST is used for static validation and lowering, then discarded; C expression and statement emission traverses IR. Parsing and type checking each run once per native compile.
 - prototype/ir_optimizer.py provides immutable IR constant folding, Boolean short-circuit folding, constant-branch simplification, and constant-false loop removal. It deliberately leaves division-by-zero and overflowing integer expressions unfolded.
 - Source spans, resolved symbol IDs, and fully attached static types are future IR work.
 
