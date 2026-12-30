@@ -413,7 +413,7 @@ MAX_LOOP_ITERATIONS = 100_000
 def execute(statements, environment, functions, output, depth=0):
     for statement in statements:
         if statement[0] == "let":
-            _, name, expression = statement
+            _, name, expression, _annotation = statement
             environment.declare(name, evaluate(expression, environment, functions, output, depth))
         elif statement[0] == "set":
             _, name, expression = statement
