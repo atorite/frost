@@ -13,7 +13,7 @@ Catch invalid programs before execution while keeping common code concise. The i
 - Diagnostics identify expected type, actual type, and source location.
 
 ## Candidate core types
-Bool, Int, Float, Text, Unit, and Option<T>, followed later by function and generic types. Exact integer widths, overflow rules, floating-point behavior, and text indexing semantics remain open decisions.
+Bool, Int, Float, Text, Unit, List<T>, and Option<T>, followed later by function and richer generic types. Exact integer widths, overflow rules, floating-point behavior, and text indexing semantics remain open decisions.
 
 ## Proposed syntax
 
@@ -24,7 +24,7 @@ Bool, Int, Float, Text, Unit, and Option<T>, followed later by function and gene
         return value * 2
     }
 
-The reference prototype has a conservative checker in prototype/typecheck.py. It infers primitive types from literals and expressions, checks arithmetic and comparison operands, validates Boolean conditions, checks known function names and arity, checks reassignment compatibility, validates annotated function arguments and returns, and verifies that typed non-Unit functions return on every path. Unannotated function parameters and return types remain Unknown, so this is still an early checker—not the complete static type system described above.
+The reference prototype supports homogeneous list literals, List<T> annotations, indexing, and len/push built-ins. It rejects incompatible list element types and invalid index types. The reference prototype has a conservative checker in prototype/typecheck.py. It infers primitive types from literals and expressions, checks arithmetic and comparison operands, validates Boolean conditions, checks known function names and arity, checks reassignment compatibility, validates annotated function arguments and returns, and verifies that typed non-Unit functions return on every path. Unannotated function parameters and return types remain Unknown, so this is still an early checker—not the complete static type system described above.
 
 ## Required checks
 The prototype currently checks the subset it can prove. The full compiler must eventually ensure every expression has a known type; operators accept documented types; calls match parameter and return types; all return paths satisfy the declared return type; mutability follows one consistent rule; and numeric overflow behavior is explicit.
