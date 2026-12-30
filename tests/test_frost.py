@@ -229,6 +229,29 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "fn choose(flag: Bool) -> Int { if flag { return 1 } else { return 2 } }\nprint(choose(false))"
         self.assertEqual(run(source), ["2"])
 
+    def test_unannotated_function_return_type_is_inferred(self):
+        source = "fn answer() { return 42 }\nlet value: Int = answer()\nprint(value)"
+        self.assertEqual(run(source), ["42"])
+
+    def test_unannotated_function_can_infer_text_return(self):
+        self.assertEqual(run('fn greeting() { return "hello" }\nprint(greeting())'), ["hello"])
+
+    def test_unannotated_function_return_can_be_called_before_definition(self):
+        source = "print(answer())\nfn answer() { return 42 }"
+        self.assertEqual(run(source), ["42"])
+
+    def test_unannotated_function_with_no_return_is_unit(self):
+        self.assertEqual(run('fn announce() { print("ready") }\nannounce()'), ["ready"])
+
+    def test_unit_value_cannot_be_printed(self):
+        with self.assertRaisesRegex(FrostError, "Cannot print a Unit value"):
+            run('fn announce() { print("ready") }\nprint(announce())')
+
+    def test_unannotated_function_rejects_inconsistent_return_types(self):
+        source = 'fn choose(flag: Bool) { if flag { return 1 } else { return "one" } }'
+        with self.assertRaisesRegex(FrostError, "inconsistent return types"):
+            run(source)
+
     def test_unknown_type_name_is_rejected(self):
         with self.assertRaisesRegex(FrostError, "Unknown type"):
             run("let value: Number = 3")
