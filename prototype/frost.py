@@ -56,6 +56,15 @@ class Environment:
             raise FrostError(f"Variable {name!r} is already declared")
         self.values[name] = value
 
+    def assign(self, name: str, value: object) -> None:
+        if name in self.values:
+            self.values[name] = value
+            return
+        if self.parent is not None:
+            self.parent.assign(name, value)
+            return
+        raise FrostError(f"Cannot assign to unknown variable {name!r}")
+
 
 @dataclass(frozen=True)
 class Function:
@@ -157,6 +166,15 @@ class Parser:
             name = self.take("IDENT").value
             self.expect("OP", "=", "Expected '=' after variable name")
             return ("let", name, self.expression())
+        if token.kind == "IDENT" and token.value == "set":
+            self.take()
+            name = self.take("IDENT").value
+            self.expect("OP", "=", "Expected '=' after variable name")
+            return ("set", name, self.expression())
+        if token.kind == "IDENT" and token.value == "while":
+            self.take()
+            condition = self.expression()
+            return ("while", condition, self.block())
         if token.kind == "IDENT" and token.value == "print":
             self.take()
             self.expect("OP", "(", "Expected '(' after print")
@@ -361,11 +379,17 @@ def evaluate(expression, environment, functions, output, depth=0):
     raise FrostError(f"Unsupported operator {operator!r}")
 
 
+MAX_LOOP_ITERATIONS = 100_000
+
+
 def execute(statements, environment, functions, output, depth=0):
     for statement in statements:
         if statement[0] == "let":
             _, name, expression = statement
             environment.declare(name, evaluate(expression, environment, functions, output, depth))
+        elif statement[0] == "set":
+            _, name, expression = statement
+            environment.assign(name, evaluate(expression, environment, functions, output, depth))
         elif statement[0] == "print":
             output.append(str(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
@@ -378,6 +402,19 @@ def execute(statements, environment, functions, output, depth=0):
             if not isinstance(condition, bool):
                 raise FrostError("An if condition must be a boolean")
             execute(then_body if condition else else_body, environment, functions, output, depth)
+        elif statement[0] == "while":
+            _, condition_expr, body = statement
+            iterations = 0
+            while True:
+                condition = evaluate(condition_expr, environment, functions, output, depth)
+                if not isinstance(condition, bool):
+                    raise FrostError("A while condition must be a boolean")
+                if not condition:
+                    break
+                iterations += 1
+                if iterations > MAX_LOOP_ITERATIONS:
+                    raise FrostError("Maximum loop iteration count exceeded")
+                execute(body, environment, functions, output, depth)
         elif statement[0] == "function":
             continue
 
