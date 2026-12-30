@@ -33,6 +33,16 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         optimized = optimize(program)
         self.assertEqual(optimized.statements, (IRStmt("block", ((IRStmt("print", (IRExpr("constant", value=1),)),)),)),)
 
+
+    def test_optimizes_nested_blocks_recursively(self):
+        program = parse_to_ir("if true { if true { print(1 + 2) } }\n")
+        optimized = optimize(program)
+        outer_block = optimized.statements[0]
+        inner_block = outer_block.args[0][0]
+        print_statement = inner_block.args[0][0]
+        self.assertEqual(print_statement.args[0], IRExpr("constant", value=3))
+        self.assertEqual(optimize(optimized), optimized)
+
     def test_removes_constant_false_loop(self):
         program = parse_to_ir("while false { print(1) }\n")
         self.assertEqual(optimize(program).statements, ())
