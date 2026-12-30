@@ -1,19 +1,23 @@
-fn greet(name) {
+fn greet(name: Text) -> Text {
     return "Hello, " + name
 }
 
-let greeting = greet("FROST")
+let greeting: Text = greet("FROST")
 print(greeting)
 
-let answer = (6 * 7) + 1
-print(answer)
+let factors: List<Int> = [6, 7]
+print(factors[0] * factors[1])
+push(factors, 43)
+print(len(factors))
 
 let count = 0
-while count < 3 {
-    if count == 1 {
-        print("middle")
-    } else {
-        print(count)
-    }
+while count < 5 {
     set count = count + 1
+    if count == 2 {
+        continue
+    }
+    if count == 4 {
+        break
+    }
+    print(count)
 }
