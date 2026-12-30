@@ -244,26 +244,114 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             check_block(body, loop_env, functions, in_function, return_type)
 
 
+def collect_return_types(statements, environment, functions):
+    found = []
+    for statement in statements:
+        kind = statement[0]
+        if kind == "return":
+            found.append(infer(statement[1], environment, functions))
+        elif kind == "if":
+            found.extend(collect_return_types(statement[2], dict(environment), functions))
+            found.extend(collect_return_types(statement[3], dict(environment), functions))
+        elif kind == "while":
+            found.extend(collect_return_types(statement[2], dict(environment), functions))
+        elif kind == "for":
+            loop_env = dict(environment)
+            loop_env[statement[1]] = UNKNOWN
+            found.extend(collect_return_types(statement[3], loop_env, functions))
+    return found
+
+
+def merge_return_types(name, return_types, has_fallthrough):
+    if has_fallthrough:
+        return_types = list(return_types) + ["Unit"]
+    known = [value for value in return_types if value != UNKNOWN]
+    if not known:
+        return UNKNOWN
+    result = known[0]
+    for current in known[1:]:
+        if result == current:
+            continue
+        if result in NUMERIC and current in NUMERIC:
+            result = "Float"
+            continue
+        raise StaticTypeError(f"Function {name!r} has inconsistent return types: {result} and {current}")
+    return result
+
+
 def check(statements):
+    function_nodes = []
     functions = {}
     for statement in statements:
         if statement[0] == "function":
             function = statement[1]
             if function.name in functions:
                 raise StaticTypeError(f"Function {function.name!r} is already declared")
-            functions[function.name] = (function.parameter_types, function.return_type)
+            function_nodes.append(function)
+            functions[function.name] = (
+                function.parameter_types,
+                function.return_type or UNKNOWN,
+            )
 
+    # Infer obvious top-level declarations before checking function bodies.
     globals_env = {}
-    check_block(statements, globals_env, functions)
-
     for statement in statements:
-        if statement[0] == "function":
-            function = statement[1]
+        if statement[0] == "let":
+            _, name, expression, annotation = statement
+            try:
+                inferred = infer(expression, globals_env, functions)
+            except StaticTypeError:
+                inferred = UNKNOWN
+            globals_env[name] = annotation or inferred
+
+    # Resolve unannotated function return types iteratively so forward calls
+    # can use the return type inferred from a later declaration.
+    for _ in range(max(1, len(function_nodes) + 1)):
+        changed = False
+        for function in function_nodes:
+            if function.return_type is not None:
+                continue
             local_env = dict(globals_env)
             local_env.update({
                 parameter: parameter_type or UNKNOWN
                 for parameter, parameter_type in zip(function.parameters, function.parameter_types)
             })
-            check_block(function.body, local_env, functions, in_function=True, return_type=function.return_type)
-            if function.return_type not in (None, "Unit") and not always_returns(function.body):
-                raise StaticTypeError(f"Function {function.name!r} must return {function.return_type} on every path")
+            try:
+                return_types = collect_return_types(function.body, local_env, functions)
+            except StaticTypeError:
+                continue
+            inferred_return = merge_return_types(
+                function.name,
+                return_types,
+                bool(return_types) and not always_returns(function.body),
+            )
+            if not return_types:
+                inferred_return = "Unit"
+            old_signature = functions[function.name]
+            if inferred_return != UNKNOWN and old_signature[1] != inferred_return:
+                functions[function.name] = (old_signature[0], inferred_return)
+                changed = True
+        if not changed:
+            break
+
+    globals_env = {}
+    check_block(statements, globals_env, functions)
+
+    # Validate each body using final globals and the inferred or annotated
+    # return contract.
+    for function in function_nodes:
+        local_env = dict(globals_env)
+        local_env.update({
+            parameter: parameter_type or UNKNOWN
+            for parameter, parameter_type in zip(function.parameters, function.parameter_types)
+        })
+        return_type = functions[function.name][1]
+        check_block(
+            function.body,
+            local_env,
+            functions,
+            in_function=True,
+            return_type=return_type,
+        )
+        if return_type not in (UNKNOWN, "Unit") and not always_returns(function.body):
+            raise StaticTypeError(f"Function {function.name!r} must return {return_type} on every path")
