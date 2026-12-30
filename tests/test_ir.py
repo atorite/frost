@@ -1,6 +1,7 @@
 import unittest
 
 from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, parse_to_ir
+from prototype.typecheck import StaticTypeError
 
 
 class IntermediateRepresentationTests(unittest.TestCase):
@@ -42,14 +43,31 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(loop.args[1][1].op, "assign")
 
     def test_lowers_lists_calls_and_indexing(self):
-        program = parse_to_ir("let values = [4, 5]\nprint(values[0])\n")
-        self.assertEqual(program.statements[0].args[1].op, "list")
-        index = program.statements[1].args[0]
-        self.assertEqual(index.op, "index")
-        self.assertEqual(index.args[0].op, "load")
+        program = parse_to_ir(
+            "fn identity(value: Int) -> Int { return value }\n"
+            "let values = [4, 5]\n"
+            "print(identity(values[0]))\n"
+        )
+        self.assertEqual(program.statements[1].args[1].op, "list")
+        call = program.statements[2].args[0]
+        self.assertEqual(call.op, "call")
+        self.assertEqual(call.value, "identity")
+        self.assertEqual(call.args[0].op, "index")
+
+    def test_lowers_range_iteration(self):
+        program = parse_to_ir(
+            "for index in range(3) {\n"
+            "  print(index)\n"
+            "}\n"
+        )
+        loop = program.statements[0]
+        self.assertEqual(loop.op, "for_each")
+        self.assertEqual(loop.args[0], "index")
+        self.assertEqual(loop.args[1].op, "call")
+        self.assertEqual(loop.args[1].value, "range")
 
     def test_rejects_invalid_program_before_lowering(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(StaticTypeError):
             parse_to_ir("let value: Int = true\n")
 
 
