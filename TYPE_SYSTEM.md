@@ -24,7 +24,7 @@ Bool, Int, Float, Text, Unit, and Option<T>, followed later by function and gene
         return value * 2
     }
 
-Explicit type annotations are not implemented yet. The reference prototype now has an initial conservative inference-based checker in prototype/typecheck.py. It infers primitive types from literals and expressions, checks arithmetic and comparison operands, validates Boolean conditions, checks known function names and arity, and checks reassignment compatibility. Function parameters and function return types remain Unknown until annotations are added, so this is an early checker—not the complete static type system described above.
+The reference prototype has a conservative checker in prototype/typecheck.py. It infers primitive types from literals and expressions, checks arithmetic and comparison operands, validates Boolean conditions, checks known function names and arity, checks reassignment compatibility, validates annotated function arguments and returns, and verifies that typed non-Unit functions return on every path. Unannotated function parameters and return types remain Unknown, so this is still an early checker—not the complete static type system described above.
 
 ## Required checks
 The prototype currently checks the subset it can prove. The full compiler must eventually ensure every expression has a known type; operators accept documented types; calls match parameter and return types; all return paths satisfy the declared return type; mutability follows one consistent rule; and numeric overflow behavior is explicit.
