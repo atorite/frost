@@ -193,6 +193,10 @@ class IRGenerator:
                 lines.append(f"{pad}{self.expression(statement.args[0], environment)};")
             elif op in ("break", "continue"):
                 lines.append(f"{pad}{op};")
+            elif op == "block":
+                lines.append(f"{pad}{{")
+                lines.extend(self.emit_block(statement.args[0], dict(environment), indent + 4))
+                lines.append(f"{pad}}}")
             elif op == "if":
                 condition, then_body, else_body = statement.args
                 lines.append(f"{pad}if ({self.expression(condition, environment)}) {{")
