@@ -18,7 +18,10 @@ class FrostOptimizerTests(unittest.TestCase):
 
     def test_constant_if_selects_only_live_branch(self):
         optimized = optimize(self.parse('if true { print("live") } else { print("dead") }'))
-        self.assertEqual(optimized, [("print", ("literal", "live"))])
+        self.assertEqual(
+            optimized,
+            [("if", ("literal", True), (("print", ("literal", "live")),), ())],
+        )
 
     def test_constant_false_while_is_removed(self):
         optimized = optimize(self.parse("while false { print(1) }\nprint(2)"))
