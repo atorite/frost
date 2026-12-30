@@ -1,0 +1,41 @@
+import unittest
+
+from prototype.ir import IRExpr, IRProgram, IRStmt, parse_to_ir
+from prototype.ir_optimizer import optimize
+
+
+class IntermediateRepresentationOptimizerTests(unittest.TestCase):
+    def test_folds_arithmetic(self):
+        program = parse_to_ir("let answer: Int = (20 + 22) * 2\n")
+        optimized = optimize(program)
+        expression = optimized.statements[0].args[1]
+        self.assertEqual(expression, IRExpr("constant", value=84))
+
+    def test_folds_boolean_short_circuit_without_touching_right(self):
+        program = parse_to_ir("let result = false and (1 / 0 > 2)\n")
+        optimized = optimize(program)
+        self.assertEqual(optimized.statements[0].args[1], IRExpr("constant", value=False))
+
+    def test_does_not_fold_division_by_zero(self):
+        program = parse_to_ir("let result = 1 / 0\n")
+        optimized = optimize(program)
+        self.assertEqual(optimized.statements[0].args[1].op, "binary")
+
+    def test_simplifies_constant_branch(self):
+        program = parse_to_ir("if true { print(1) } else { print(2) }\n")
+        optimized = optimize(program)
+        self.assertEqual(optimized.statements, (IRStmt("print", (IRExpr("constant", value=1),)),))
+
+    def test_removes_constant_false_loop(self):
+        program = parse_to_ir("while false { print(1) }\n")
+        self.assertEqual(optimize(program).statements, ())
+
+    def test_does_not_mutate_input(self):
+        program = parse_to_ir("let value = 4 + 5\n")
+        optimized = optimize(program)
+        self.assertNotEqual(program, optimized)
+        self.assertEqual(program.statements[0].args[1].op, "binary")
+
+
+if __name__ == "__main__":
+    unittest.main()
