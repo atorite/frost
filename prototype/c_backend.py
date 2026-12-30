@@ -118,6 +118,8 @@ class IRGenerator:
                 raise CodegenError(f"Unknown variable {node.value!r}")
             return "f_" + node.value
         if op == "unary":
+            if node.value == "-" and node.args[0].op == "constant" and node.args[0].value == 2 ** 63:
+                return "LLONG_MIN"
             operand = self.expression(node.args[0], environment)
             if node.value == "not":
                 return f"(!{operand})"
@@ -235,7 +237,7 @@ class IRGenerator:
                     f"{pad}    long long {step_name} = {step_code};",
                     f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\n"); exit(1); }}',
                     f"{pad}    long long {count_name} = 0;",
-                    f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} = frost_add({index_name}, {step_name})) {{",
+                    f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} = frost_range_advance({index_name}, {step_name})) {{",
                     f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\n"); exit(1); }}',
                 ])
                 loop_environment = dict(environment)
@@ -282,6 +284,7 @@ class IRGenerator:
             "static long long frost_sub(long long a, long long b) { long long r; if (__builtin_sub_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_mul(long long a, long long b) { long long r; if (__builtin_mul_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
+            "static long long frost_range_advance(long long value, long long step) { if (step > 0 && value > LLONG_MAX - step) return LLONG_MAX; if (step < 0 && value < LLONG_MIN - step) return LLONG_MIN; return value + step; }",
             "static double frost_div(double left, double right) {",
             '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
             "    return left / right;", "}", "", *declarations, "", *prototypes, "", *definitions, "",
