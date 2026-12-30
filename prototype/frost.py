@@ -7,6 +7,7 @@ implementation.
 """
 from __future__ import annotations
 
+import argparse
 import ast
 import re
 import sys
@@ -589,13 +590,20 @@ def execute(statements, environment, functions, output, depth=0):
             continue
 
 
-def run(source: str) -> list[str]:
+__version__ = "0.8.0-dev"
+
+
+def check_source(source: str):
     statements = Parser(lex(source)).parse()
     try:
         static_check(statements)
     except StaticTypeError as error:
         raise FrostError(str(error)) from error
-    statements = optimize(statements)
+    return statements
+
+
+def run(source: str) -> list[str]:
+    statements = optimize(check_source(source))
     functions = {}
     for statement in statements:
         if statement[0] == "function":
@@ -610,18 +618,24 @@ def run(source: str) -> list[str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("Usage: python prototype/frost.py <file.frost>", file=sys.stderr)
-        return 2
-    path = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Run or statically check a FROST source file.")
+    parser.add_argument("source", help="Input .frost source file")
+    parser.add_argument("--check", action="store_true", help="Check the program without executing it")
+    parser.add_argument("--version", action="version", version=f"FROST {__version__}")
+    args = parser.parse_args()
+    path = Path(args.source)
     try:
-        for result in run(path.read_text(encoding="utf-8")):
+        source = path.read_text(encoding="utf-8")
+        if args.check:
+            check_source(source)
+            print(f"FROST check passed: {path}")
+            return 0
+        for result in run(source):
             print(result)
     except (OSError, FrostError) as error:
         print(f"FROST error: {error}", file=sys.stderr)
         return 1
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
