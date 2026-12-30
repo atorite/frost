@@ -126,10 +126,10 @@ class FrostPrototypeTests(unittest.TestCase):
             run("if 1 { print(1) }")
 
     def test_boolean_short_circuit_and(self):
-        self.assertEqual(run("print(false and missing())"), ["False"])
+        self.assertEqual(run("fn risky() { return 1 / 0 }\nprint(false and risky())"), ["False"])
 
     def test_boolean_short_circuit_or(self):
-        self.assertEqual(run("print(true or missing())"), ["True"])
+        self.assertEqual(run("fn risky() { return 1 / 0 }\nprint(true or risky())"), ["True"])
 
     def test_logical_operator_requires_booleans(self):
         with self.assertRaisesRegex(FrostError, "requires booleans"):
