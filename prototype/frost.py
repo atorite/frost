@@ -33,7 +33,7 @@ TOKEN_RE = re.compile(
     r'(?P<NUMBER>\d+(?:\.\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
-    r'(?P<OP>==|!=|<=|>=|[+*/=(){}\-,<>])|'
+    r'(?P<OP>->|==|!=|<=|>=|[+*/=(){}\-,<>:])|'
     r'(?P<SEMICOLON>;)|'
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
@@ -75,6 +75,8 @@ class Environment:
 class Function:
     name: str
     parameters: tuple[str, ...]
+    parameter_types: tuple[str | None, ...]
+    return_type: str | None
     body: tuple[tuple, ...]
 
 
@@ -132,6 +134,13 @@ class Parser:
         if token.value != value:
             raise FrostError(f"{message} at {token.line}:{token.column}")
 
+    def parse_type(self) -> str:
+        token = self.take("IDENT")
+        allowed = {"Int", "Float", "Text", "Bool", "Unit"}
+        if token.value not in allowed:
+            raise FrostError(f"Unknown type {token.value!r} at {token.line}:{token.column}")
+        return token.value
+
     def parse(self):
         statements = []
         self.skip_separators()
@@ -169,8 +178,12 @@ class Parser:
         if token.kind == "IDENT" and token.value == "let":
             self.take()
             name = self.take("IDENT").value
+            annotation = None
+            if self.current().kind == "OP" and self.current().value == ":":
+                self.take()
+                annotation = self.parse_type()
             self.expect("OP", "=", "Expected '=' after variable name")
-            return ("let", name, self.expression())
+            return ("let", name, self.expression(), annotation)
         if token.kind == "IDENT" and token.value == "set":
             self.take()
             name = self.take("IDENT").value
@@ -215,9 +228,15 @@ class Parser:
             name = self.take("IDENT").value
             self.expect("OP", "(", "Expected '(' after function name")
             parameters = []
+            parameter_types = []
             if not (self.current().kind == "OP" and self.current().value == ")"):
                 while True:
                     parameters.append(self.take("IDENT").value)
+                    parameter_type = None
+                    if self.current().kind == "OP" and self.current().value == ":":
+                        self.take()
+                        parameter_type = self.parse_type()
+                    parameter_types.append(parameter_type)
                     if self.current().kind == "OP" and self.current().value == ",":
                         self.take()
                         continue
@@ -225,12 +244,16 @@ class Parser:
             self.expect("OP", ")", "Expected ')' after parameters")
             if len(parameters) != len(set(parameters)):
                 raise FrostError(f"Function {name!r} has duplicate parameter names")
+            return_type = None
+            if self.current().kind == "OP" and self.current().value == "->":
+                self.take()
+                return_type = self.parse_type()
             self.function_depth += 1
             try:
                 body = self.block()
             finally:
                 self.function_depth -= 1
-            return ("function", Function(name, tuple(parameters), body))
+            return ("function", Function(name, tuple(parameters), tuple(parameter_types), return_type, body))
         if token.kind == "IDENT" and self.index + 1 < len(self.tokens):
             following = self.tokens[self.index + 1]
             if following.kind == "OP" and following.value == "(":
