@@ -13,6 +13,11 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    from .typecheck import StaticTypeError, check as static_check
+except ImportError:  # Running this file directly as a script.
+    from typecheck import StaticTypeError, check as static_check
+
 
 @dataclass(frozen=True)
 class Token:
@@ -421,6 +426,10 @@ def execute(statements, environment, functions, output, depth=0):
 
 def run(source: str) -> list[str]:
     statements = Parser(lex(source)).parse()
+    try:
+        static_check(statements)
+    except StaticTypeError as error:
+        raise FrostError(str(error)) from error
     functions = {}
     for statement in statements:
         if statement[0] == "function":
