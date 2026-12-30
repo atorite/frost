@@ -1,9 +1,8 @@
 """Experimental C11 backend for FROST's explicitly typed numeric subset."""
 from __future__ import annotations
 
-from .typecheck import StaticTypeError, check as static_check, infer
-from .optimizer import optimize
-from .ir import IRExpr, IRProgram, IRStmt, lower, parse_to_ir
+from .typecheck import StaticTypeError, check as static_check
+from .ir import IRProgram, lower
 from .ir_optimizer import optimize as optimize_ir
 
 
@@ -21,9 +20,8 @@ def c_type(name):
 class IRGenerator:
     """Generate C directly from optimized immutable IR nodes."""
 
-    def __init__(self, program: IRProgram, source_statements):
+    def __init__(self, program: IRProgram):
         self.program = program
-        self.source_statements = source_statements
         self.functions = {}
         self.global_types = {}
         self.loop_counter = 0
@@ -38,9 +36,6 @@ class IRGenerator:
                     tuple(p.type_name for p in function.parameters),
                     function.return_type,
                 )
-        static_check(source_statements)
-        # Keep the existing type checker as the authority for inference and
-        # diagnostics; code generation itself consumes IR exclusively.
         self._collect_globals()
 
     def _infer(self, expression, environment):
@@ -298,11 +293,11 @@ def generate_c(source: str) -> str:
     from .frost import FrostError
 
     try:
-        program = optimize_ir(parse_to_ir(source))
-        # The old checker remains the single source of truth for language
-        # validation; the C generator receives and traverses IR nodes.
         from .frost import Parser, lex
+
         statements = Parser(lex(source)).parse()
-        return IRGenerator(program, statements).generate()
+        static_check(statements)
+        program = optimize_ir(lower(statements))
+        return IRGenerator(program).generate()
     except StaticTypeError as error:
         raise FrostError(str(error)) from error
