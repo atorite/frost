@@ -10,7 +10,7 @@ This generates a deterministic source file in memory and reports median lexing t
 
 This measures FROST's current Python prototype front end. It is not a native compiler benchmark and must not be presented as a comparison with another language or tool unless the same input, machine, and measurement method are used.
 
-## Intermediate representation pipeline\n\nRun:\n\n    python -m benchmarks.ir --lines 1000 --repeats 9\n\nThis reports median lexing, parsing, static-checking plus IR-lowering, and IR-optimization times separately. It uses generated arithmetic declarations and reports the combined measured pipeline rate. The type-checking and lowering stage is intentionally grouped because the current public IR entry point validates programs before lowering. This is a Python prototype microbenchmark, not a native compilation or runtime benchmark.\n\n## Interpreter versus native execution
+## Intermediate representation pipeline\n\nRun:\n\n    python -m benchmarks.ir --lines 1000 --repeats 9\n\nThis reports median lexing, parsing, static-checking plus IR-lowering, and IR-optimization times separately. It uses generated arithmetic declarations and reports the combined measured pipeline rate. The benchmark times static checking and IR lowering separately by invoking the validated compiler stages directly. This is a Python prototype microbenchmark, not a native compilation or runtime benchmark.\n\n## Interpreter versus native execution
 
 Run:
 
