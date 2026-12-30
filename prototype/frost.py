@@ -212,6 +212,17 @@ class Parser:
             finally:
                 self.loop_depth -= 1
             return ("while", condition, body)
+        if token.kind == "IDENT" and token.value == "for":
+            self.take()
+            name = self.take("IDENT").value
+            self.expect("IDENT", "in", "Expected 'in' after loop variable")
+            iterable = self.expression()
+            self.loop_depth += 1
+            try:
+                body = self.block()
+            finally:
+                self.loop_depth -= 1
+            return ("for", name, iterable, body)
         if token.kind == "IDENT" and token.value in ("break", "continue"):
             if self.loop_depth == 0:
                 raise FrostError(f"'{token.value}' can only be used inside a while loop")
@@ -404,6 +415,16 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(value, (str, list)):
                 raise FrostError("Function 'len' expects text or a list")
             return len(value)
+        if name == "range":
+            if len(argument_exprs) not in (1, 2, 3):
+                raise FrostError("Function 'range' expects 1, 2, or 3 arguments")
+            values = [evaluate(argument, environment, functions, output, depth) for argument in argument_exprs]
+            if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+                raise FrostError("Function 'range' expects Int arguments")
+            result = range(*values)
+            if len(result) > MAX_LOOP_ITERATIONS:
+                raise FrostError("Range exceeds maximum collection size")
+            return list(result)
         if name == "push":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'push' expects 2 arguments")
@@ -521,6 +542,25 @@ def execute(statements, environment, functions, output, depth=0):
                 if iterations > MAX_LOOP_ITERATIONS:
                     raise FrostError("Maximum loop iteration count exceeded")
                 loop_environment = Environment({}, environment)
+                try:
+                    execute(body, loop_environment, functions, output, depth)
+                except ContinueSignal:
+                    continue
+                except BreakSignal:
+                    break
+        elif statement[0] == "for":
+            _, name, iterable_expr, body = statement
+            iterable = evaluate(iterable_expr, environment, functions, output, depth)
+            if isinstance(iterable, str):
+                values = list(iterable)
+            elif isinstance(iterable, list):
+                values = list(iterable)
+            else:
+                raise FrostError("A for loop requires a list or text value")
+            if len(values) > MAX_LOOP_ITERATIONS:
+                raise FrostError("For loop exceeds maximum iteration count")
+            for value in values:
+                loop_environment = Environment({name: value}, environment)
                 try:
                     execute(body, loop_environment, functions, output, depth)
                 except ContinueSignal:
