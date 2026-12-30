@@ -26,6 +26,7 @@
 - The immutable IR separates expressions, statements, function parameters, and functions from parser tuple nodes.
 - IR operations currently cover the full existing parser statement/expression subset, including functions, calls, lists, indexing, branches, and loops.
 - The IR is not yet consumed by the C backend; the current C generator still reads parser AST tuples directly.
+- prototype/ir_optimizer.py provides immutable IR constant folding, Boolean short-circuit folding, constant-branch simplification, and constant-false loop removal. It deliberately leaves division-by-zero and overflowing integer expressions unfolded.
 - Source spans, resolved symbol IDs, and fully attached static types are future IR work.
 
 ## Current experimental backend
