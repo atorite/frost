@@ -98,6 +98,8 @@ def optimize_statements(statements: tuple[IRStmt, ...]) -> tuple[IRStmt, ...]:
             optimized.append(IRStmt(op, (name, optimize_expression(expression))))
         elif op in ("print", "return", "evaluate"):
             optimized.append(IRStmt(op, (optimize_expression(statement.args[0]),)))
+        elif op == "block":
+            optimized.append(IRStmt("block", (optimize_statements(statement.args[0]),)))
         elif op == "if":
             condition = optimize_expression(statement.args[0])
             then_body = optimize_statements(statement.args[1])
