@@ -23,6 +23,16 @@ class FrostCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("FROST 0.8.0-dev", result.stdout)
 
+    def test_native_compiler_version_flag(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "prototype.compiler", "--version"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("FROST compiler 0.8.0-dev", result.stdout)
+
     def test_check_flag_does_not_execute_program(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "check.frost"
