@@ -192,6 +192,42 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_if_block_can_update_outer_variable(self):
         self.assertEqual(run("let count = 1\nif true { set count = 9 }\nprint(count)"), ["9"])
 
+    def test_typed_variable_annotation(self):
+        self.assertEqual(run("let score: Int = 42\nprint(score)"), ["42"])
+
+    def test_typed_variable_rejects_wrong_initializer(self):
+        with self.assertRaisesRegex(FrostError, "declared Int but initialized with Text"):
+            run('let score: Int = "forty-two"')
+
+    def test_typed_function_signature(self):
+        source = "fn double(value: Int) -> Int { return value * 2 }\nprint(double(21))"
+        self.assertEqual(run(source), ["42"])
+
+    def test_typed_function_rejects_wrong_argument(self):
+        source = 'fn double(value: Int) -> Int { return value * 2 }\nprint(double("21"))'
+        with self.assertRaisesRegex(FrostError, "must be Int, got Text"):
+            run(source)
+
+    def test_typed_function_rejects_wrong_return(self):
+        with self.assertRaisesRegex(FrostError, "must return Int, got Text"):
+            run('fn answer() -> Int { return "forty-two" }')
+
+    def test_typed_function_requires_all_return_paths(self):
+        source = "fn choose(flag: Bool) -> Int { if flag { return 1 } }"
+        with self.assertRaisesRegex(FrostError, "must return Int on every path"):
+            run(source)
+
+    def test_typed_function_with_complete_branches(self):
+        source = "fn choose(flag: Bool) -> Int { if flag { return 1 } else { return 2 } }\nprint(choose(false))"
+        self.assertEqual(run(source), ["2"])
+
+    def test_unknown_type_name_is_rejected(self):
+        with self.assertRaisesRegex(FrostError, "Unknown type"):
+            run("let value: Number = 3")
+
+    def test_typed_float_accepts_int_widening(self):
+        self.assertEqual(run("fn widen(value: Float) -> Float { return value }\nprint(widen(3))"), ["3"])
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
