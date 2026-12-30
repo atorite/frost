@@ -93,6 +93,52 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "requires a number"):
             run('print(-"cold")')
 
+    def test_booleans(self):
+        self.assertEqual(run("print(true)\nprint(false)"), ["True", "False"])
+
+    def test_comparisons(self):
+        source = "print(2 < 3)\nprint(4 >= 4)\nprint(5 != 5)"
+        self.assertEqual(run(source), ["True", "True", "True"])
+
+    def test_boolean_precedence(self):
+        self.assertEqual(run("print(true or false and false)"), ["True"])
+
+    def test_boolean_not(self):
+        self.assertEqual(run("print(not false)"), ["True"])
+
+    def test_if_branch(self):
+        self.assertEqual(run('if 3 > 2 { print("yes") }'), ["yes"])
+
+    def test_else_branch_and_following_statement(self):
+        source = 'if false { print("wrong") } else { print("right") }\nprint("after")'
+        self.assertEqual(run(source), ["right", "after"])
+
+    def test_if_without_else_keeps_newline_separator(self):
+        source = 'if true { print("inside") }\nprint("outside")'
+        self.assertEqual(run(source), ["inside", "outside"])
+
+    def test_else_if(self):
+        source = 'if false { print("a") } else if true { print("b") } else { print("c") }'
+        self.assertEqual(run(source), ["b"])
+
+    def test_if_requires_boolean(self):
+        with self.assertRaisesRegex(FrostError, "must be a boolean"):
+            run("if 1 { print(1) }")
+
+    def test_boolean_short_circuit_and(self):
+        self.assertEqual(run("print(false and missing())"), ["False"])
+
+    def test_boolean_short_circuit_or(self):
+        self.assertEqual(run("print(true or missing())"), ["True"])
+
+    def test_logical_operator_requires_booleans(self):
+        with self.assertRaisesRegex(FrostError, "requires booleans"):
+            run("print(1 and true)")
+
+    def test_comparison_rejects_mixed_types(self):
+        with self.assertRaisesRegex(FrostError, "requires two numbers or two text"):
+            run('print(1 < "2")')
+
     def test_unexpected_character(self):
         with self.assertRaisesRegex(FrostError, "Unexpected character"):
             run("print(1 @ 2)")
