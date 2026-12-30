@@ -20,7 +20,7 @@ See [SPEC.md](SPEC.md), [TYPE_SYSTEM.md](TYPE_SYSTEM.md), [MEMORY_MODEL.md](MEMO
 
 ## Try the prototype
 
-The prototype currently requires Python 3. It supports variables, reassignment, arithmetic, Boolean logic, comparisons, conditional branches, bounded while/for-in loops, typed lists and indexing, printing, named functions, positional arguments, return values, an early static checker with optional type annotations, a small constant-folding optimizer, and checked signed 64-bit integer arithmetic in the reference runtime. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
+The prototype requires Python 3.10 or newer (CI-tested on Python 3.10–3.13). It supports variables, reassignment, arithmetic, Boolean logic, comparisons, conditional branches, bounded while/for-in loops, typed lists and indexing, printing, named functions, positional arguments, return values, an early static checker with optional type annotations, a small constant-folding optimizer, and checked signed 64-bit integer arithmetic in the reference runtime. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
 
 ```bash
 python prototype/frost.py examples/hello.frost
