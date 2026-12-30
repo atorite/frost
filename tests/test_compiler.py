@@ -56,6 +56,15 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_numeric_example_compiles(self):
+        source = Path(__file__).resolve().parents[1] / "examples" / "native_numeric.frost"
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = Path(temporary) / "native-example"
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
+
 
 if __name__ == "__main__":
     unittest.main()
