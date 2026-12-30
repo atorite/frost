@@ -20,8 +20,19 @@
 - The interpreter and compiler share conformance tests.
 - Backend choice does not alter source syntax.
 
+## Current experimental backend
+The repository now includes a small C11 code generator and command-line driver:
+- Entry point: prototype/compiler.py
+- Generator: prototype/c_backend.py
+- Invocation: python -m prototype.compiler program.frost -o program
+- The tool requires a local C compiler such as GCC or Clang.
+- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, and basic printing.
+- Text, lists, for-in loops, modules, and a backend-neutral IR are not supported by this first backend.
+
+This is an experimental FROST-to-C compiler path, not yet a mature optimizing compiler or a direct machine-code backend.
+
 ## Strategy
-Build and test the frontend first. Stabilize type and memory semantics before choosing and integrating a native backend. Avoid a custom machine-code backend until there is a demonstrated need.
+Keep the reference interpreter as the semantic baseline. Expand the native backend only alongside shared tests, and stabilize memory and type rules before performance claims. Avoid a custom machine-code backend until there is a demonstrated need.
 
 ## Status
-Proposal only. The repository currently contains a Python reference interpreter, not this compiler pipeline.
+The full pipeline above remains a proposal. A small typed numeric C backend is implemented and tested; the broader compiler architecture, ownership analysis, IR, and optimization stages remain future work.
