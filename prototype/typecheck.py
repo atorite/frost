@@ -1,9 +1,4 @@
-"""Small, conservative static type checker for the FROST reference prototype.
-
-The checker intentionally reports only facts it can prove. Function parameters
-and function return values are currently inferred as Unknown until explicit
-function type annotations are introduced.
-"""
+"""Conservative static type checker for the FROST reference prototype."""
 from __future__ import annotations
 
 UNKNOWN = "Unknown"
@@ -48,12 +43,15 @@ def infer(expression, environment, functions):
         name = callee[1]
         if name not in functions:
             raise StaticTypeError(f"Unknown function {name!r}")
-        expected = functions[name]
-        if len(arguments) != expected:
-            raise StaticTypeError(f"Function {name!r} expects {expected} arguments, got {len(arguments)}")
-        for argument in arguments:
-            infer(argument, environment, functions)
-        return UNKNOWN
+        parameter_types, return_type = functions[name]
+        if len(arguments) != len(parameter_types):
+            raise StaticTypeError(f"Function {name!r} expects {len(parameter_types)} arguments, got {len(arguments)}")
+        for index, argument in enumerate(arguments):
+            actual = infer(argument, environment, functions)
+            expected = parameter_types[index]
+            if expected is not None and not compatible(expected, actual):
+                raise StaticTypeError(f"Argument {index + 1} to {name!r} must be {expected}, got {actual}")
+        return return_type or UNKNOWN
     if kind == "unary":
         _, operator, operand_expr = expression
         operand = infer(operand_expr, environment, functions)
@@ -94,16 +92,30 @@ def infer(expression, environment, functions):
     raise StaticTypeError(f"Unknown expression node {kind!r}")
 
 
-def check_block(statements, environment, functions, in_function=False):
+def always_returns(statements):
+    for statement in statements:
+        if statement[0] == "return":
+            return True
+        if statement[0] == "if":
+            _, _, then_body, else_body = statement
+            if else_body and always_returns(then_body) and always_returns(else_body):
+                return True
+    return False
+
+
+def check_block(statements, environment, functions, in_function=False, return_type=None):
     for statement in statements:
         kind = statement[0]
         if kind == "function":
             continue
         if kind == "let":
-            _, name, expression = statement
+            _, name, expression, annotation = statement
             if name in environment:
                 raise StaticTypeError(f"Variable {name!r} is already declared")
-            environment[name] = infer(expression, environment, functions)
+            actual = infer(expression, environment, functions)
+            if annotation is not None and not compatible(annotation, actual):
+                raise StaticTypeError(f"Variable {name!r} is declared {annotation} but initialized with {actual}")
+            environment[name] = annotation or actual
         elif kind == "set":
             _, name, expression = statement
             if name not in environment:
@@ -121,7 +133,9 @@ def check_block(statements, environment, functions, in_function=False):
         elif kind == "return":
             if not in_function:
                 raise StaticTypeError("'return' can only be used inside a function")
-            infer(statement[1], environment, functions)
+            actual = infer(statement[1], environment, functions)
+            if return_type is not None and not compatible(return_type, actual):
+                raise StaticTypeError(f"Function must return {return_type}, got {actual}")
         elif kind == "if":
             _, condition, then_body, else_body = statement
             condition_type = infer(condition, environment, functions)
@@ -129,8 +143,8 @@ def check_block(statements, environment, functions, in_function=False):
                 raise StaticTypeError("An if condition must be a boolean")
             left_env = dict(environment)
             right_env = dict(environment)
-            check_block(then_body, left_env, functions, in_function)
-            check_block(else_body, right_env, functions, in_function)
+            check_block(then_body, left_env, functions, in_function, return_type)
+            check_block(else_body, right_env, functions, in_function, return_type)
             for name in environment:
                 if name in left_env and name in right_env and left_env[name] == right_env[name]:
                     environment[name] = left_env[name]
@@ -142,7 +156,7 @@ def check_block(statements, environment, functions, in_function=False):
             if condition_type not in ("Bool", UNKNOWN):
                 raise StaticTypeError("A while condition must be a boolean")
             loop_env = dict(environment)
-            check_block(body, loop_env, functions, in_function)
+            check_block(body, loop_env, functions, in_function, return_type)
             for name in environment:
                 if name in loop_env and loop_env[name] == environment[name]:
                     continue
@@ -157,16 +171,19 @@ def check(statements):
             function = statement[1]
             if function.name in functions:
                 raise StaticTypeError(f"Function {function.name!r} is already declared")
-            functions[function.name] = len(function.parameters)
+            functions[function.name] = (function.parameter_types, function.return_type)
 
     globals_env = {}
     check_block(statements, globals_env, functions)
 
-    # Check function bodies after collecting global declarations so functions
-    # may refer to globals declared later in the file.
     for statement in statements:
         if statement[0] == "function":
             function = statement[1]
             local_env = dict(globals_env)
-            local_env.update({parameter: UNKNOWN for parameter in function.parameters})
-            check_block(function.body, local_env, functions, in_function=True)
+            local_env.update({
+                parameter: parameter_type or UNKNOWN
+                for parameter, parameter_type in zip(function.parameters, function.parameter_types)
+            })
+            check_block(function.body, local_env, functions, in_function=True, return_type=function.return_type)
+            if function.return_type not in (None, "Unit") and not always_returns(function.body):
+                raise StaticTypeError(f"Function {function.name!r} must return {function.return_type} on every path")
