@@ -13,7 +13,7 @@ Catch invalid programs before execution while keeping common code concise. The i
 - Diagnostics identify expected type, actual type, and source location.
 
 ## Candidate core types
-Bool, Int, Float, Text, Unit, List<T>, and Option<T>, followed later by function and richer generic types. Exact integer widths, overflow rules, floating-point behavior, and text indexing semantics remain open decisions.
+Bool, Int, Float, Text, Unit, List<T>, and Option<T>, followed later by function and richer generic types. The prototype now defines Int as a checked signed 64-bit integer. The final language still needs a formal decision on overflow behavior across all backends; Float precision/edge behavior and text indexing semantics also remain open.
 
 ## Proposed syntax
 
