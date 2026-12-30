@@ -39,7 +39,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Review the proposed phase boundaries in ARCHITECTURE.md.
 - [ ] Intermediate representation.
 - [ ] Optimization pipeline.
-- [x] Experimental C11 backend for the explicitly typed numeric/Boolean subset.
+- [x] Experimental C11 backend for the explicitly typed numeric/Boolean subset, including range-based for-in loops.
 - [ ] Complete native backend covering the full language.
 - [ ] Debug information and profiling support.
 - [ ] Reproducible benchmarks against established baselines.
