@@ -16,11 +16,11 @@
 
 The project is at the language-design and prototype stage. The first milestone is a small reference interpreter used to test FROST's syntax and semantics. It is not the final compiler.
 
-See [SPEC.md](SPEC.md) for the draft language design and [ROADMAP.md](ROADMAP.md) for planned milestones.
+See [SPEC.md](SPEC.md), [TYPE_SYSTEM.md](TYPE_SYSTEM.md), [MEMORY_MODEL.md](MEMORY_MODEL.md), and [ARCHITECTURE.md](ARCHITECTURE.md) for the evolving design. See [ROADMAP.md](ROADMAP.md) for planned milestones.
 
 ## Try the prototype
 
-The prototype currently requires Python 3. It is a development tool for experimenting with the language, not a production runtime.
+The prototype currently requires Python 3. It supports variables, arithmetic, printing, named functions, positional arguments, and return values. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
 
 ```bash
 python prototype/frost.py examples/hello.frost
