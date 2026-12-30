@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,18 @@ class FrostCliTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("FROST compiler 0.8.0-dev", result.stdout)
+
+    @unittest.skipUnless(shutil.which("frost"), "FROST CLI is not installed")
+    def test_installed_frost_entry_point(self):
+        result = subprocess.run([shutil.which("frost"), "--version"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("FROST 0.8.0-dev", result.stdout)
+
+    @unittest.skipUnless(shutil.which("frostc"), "FROST compiler CLI is not installed")
+    def test_installed_frostc_entry_point(self):
+        result = subprocess.run([shutil.which("frostc"), "--version"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
         self.assertIn("FROST compiler 0.8.0-dev", result.stdout)
 
