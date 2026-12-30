@@ -388,5 +388,22 @@ class FrostPrototypeTests(unittest.TestCase):
             run("print(1 @ 2)")
 
 
+    def test_function_local_can_shadow_global_without_changing_it(self):
+        source = "let value = 3\\nfn read() { let value = 8; return value }\\nprint(read())\\nprint(value)"
+        self.assertEqual(run(source), ["8", "3"])
+
+    def test_if_block_local_can_shadow_outer_variable(self):
+        source = "let value = 3\\nif true { let value = 8; print(value) }\\nprint(value)"
+        self.assertEqual(run(source), ["8", "3"])
+
+    def test_while_block_local_shadow_does_not_change_outer_type(self):
+        source = 'let value = 3\\nwhile false { let value = "cold" }\\nprint(value)'
+        self.assertEqual(run(source), ["3"])
+
+    def test_duplicate_local_declaration_in_same_scope_is_rejected(self):
+        with self.assertRaisesRegex(FrostError, "already declared"):
+            run("fn invalid() { let value = 1; let value = 2 }")
+
+
 if __name__ == "__main__":
     unittest.main()
