@@ -1,4 +1,4 @@
-# FROST Type System (Design Proposal)
+# FROST Type System (Design Proposal + Prototype Status)
 
 ## Goals
 Catch invalid programs before execution while keeping common code concise. The intended system is statically checked and predictable.
@@ -24,10 +24,10 @@ Bool, Int, Float, Text, Unit, and Option<T>, followed later by function and gene
         return value * 2
     }
 
-This syntax is not implemented in the current interpreter.
+Explicit type annotations are not implemented yet. The reference prototype now has an initial conservative inference-based checker in prototype/typecheck.py. It infers primitive types from literals and expressions, checks arithmetic and comparison operands, validates Boolean conditions, checks known function names and arity, and checks reassignment compatibility. Function parameters and function return types remain Unknown until annotations are added, so this is an early checker—not the complete static type system described above.
 
 ## Required checks
-Every expression has a known type; operators accept documented types; calls match arity and parameter types; all return paths satisfy the declared return type; mutability follows one consistent rule; numeric overflow behavior is explicit.
+The prototype currently checks the subset it can prove. The full compiler must eventually ensure every expression has a known type; operators accept documented types; calls match parameter and return types; all return paths satisfy the declared return type; mutability follows one consistent rule; and numeric overflow behavior is explicit.
 
 ## Open design work
 Specify numeric widths, overflow behavior, generic constraints, interfaces/traits, and the exact boundary for inference before stabilization.
