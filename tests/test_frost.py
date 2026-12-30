@@ -61,6 +61,14 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "Unknown function"):
             run("print(missing())")
 
+    def test_duplicate_function_parameters(self):
+        with self.assertRaisesRegex(FrostError, "duplicate parameter"):
+            run("fn invalid(value, value) { return value }")
+
+    def test_recursion_depth_is_bounded(self):
+        with self.assertRaisesRegex(FrostError, "Maximum function call depth"):
+            run("fn repeat() { repeat() }\nrepeat()")
+
     def test_duplicate_function(self):
         with self.assertRaisesRegex(FrostError, "already declared"):
             run("fn same() {}\nfn same() {}")
