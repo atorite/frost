@@ -193,6 +193,10 @@ class Parser:
             finally:
                 self.function_depth -= 1
             return ("function", Function(name, tuple(parameters), body))
+        if token.kind == "IDENT" and self.index + 1 < len(self.tokens):
+            following = self.tokens[self.index + 1]
+            if following.kind == "OP" and following.value == "(":
+                return ("expression", self.expression())
         raise FrostError(f"Unknown statement {token.value!r} at {token.line}:{token.column}")
 
     def expression(self, minimum_precedence: int = 0):
@@ -303,6 +307,8 @@ def execute(statements, environment, functions, output, depth=0):
             output.append(str(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
+        elif statement[0] == "expression":
+            evaluate(statement[1], environment, functions, output, depth)
         elif statement[0] == "function":
             continue
 
