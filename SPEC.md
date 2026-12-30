@@ -1,4 +1,4 @@
-# FROST Language Specification (Draft 0.7)
+# FROST Language Specification (Draft 0.8)
 
 This is an experimental language proposal. Implemented behavior is identified separately from planned design.
 
@@ -12,7 +12,7 @@ FROST aims to combine high performance, memory-safe defaults, and approachable s
 - Identifiers begin with a letter or underscore.
 
 ## Implemented prototype subset
-The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while and for-in loops with break/continue, list literals and indexing, List<T> annotations, range/len/push built-ins, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
+The reference interpreter supports typed and inferred variable declarations (let), typed function parameters and return types, reassignment (set), printing, checked signed 64-bit integer and decimal literals, text and Boolean literals, parentheses, unary numeric signs and not, arithmetic, comparisons, Boolean and/or, if/else if/else, bounded while and for-in loops with break/continue, list literals and indexing, List<T> annotations, range/len/push built-ins, named functions, positional parameters, function calls (including standalone call statements), return values, local declarations, and reading or assigning outer variables.
 
 Example:
 
@@ -23,7 +23,7 @@ Example:
     let greeting = greet("World")
     print(greeting)
 
-Boolean conditions must evaluate to true or false; FROST does not use truthiness. The and/or operators short-circuit. The reference interpreter limits each loop to 100,000 iterations and function-call nesting to 200 levels to bound runaway execution.
+Boolean conditions must evaluate to true or false; FROST does not use truthiness. The and/or operators short-circuit. Int uses a checked signed 64-bit range; arithmetic overflow is reported instead of silently wrapping. The reference interpreter limits each loop to 100,000 iterations and function-call nesting to 200 levels to bound runaway execution.
 
 The prototype has a conservative static checker with optional explicit annotations for variables and function signatures. It checks annotated function arguments, return expressions, and complete return paths, plus inferred primitive operations. Unannotated function parameters and return types remain Unknown. A first experimental C11 backend can compile a typed numeric/Boolean subset to a native executable through GCC or Clang. It does not yet support text, lists, for-in loops, modules, or the complete language.
 
