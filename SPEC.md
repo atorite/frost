@@ -25,7 +25,7 @@ Example:
 
 Boolean conditions must evaluate to true or false; FROST does not use truthiness. The and/or operators short-circuit. The reference interpreter limits each loop to 100,000 iterations and function-call nesting to 200 levels to bound runaway execution.
 
-The prototype has no static type checker yet and is not a native compiler.
+The prototype has an initial conservative, inference-based static checker. It catches several invalid operations before execution, but function parameter and return types are not yet fully checked. Explicit annotations are not implemented, and this is not a native compiler.
 
 ## Planned features
 Static types, collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
