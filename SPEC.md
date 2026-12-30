@@ -25,7 +25,7 @@ Example:
 
 Boolean conditions must evaluate to true or false; FROST does not use truthiness. The and/or operators short-circuit. The reference interpreter limits each loop to 100,000 iterations and function-call nesting to 200 levels to bound runaway execution.
 
-The prototype has a conservative static checker with optional explicit annotations for variables and function signatures. It checks annotated function arguments, return expressions, and complete return paths, plus inferred primitive operations. Unannotated function parameters and return types remain Unknown. This is not a native compiler.
+The prototype has a conservative static checker with optional explicit annotations for variables and function signatures. It checks annotated function arguments, return expressions, and complete return paths, plus inferred primitive operations. Unannotated function parameters and return types remain Unknown. A first experimental C11 backend can compile a typed numeric/Boolean subset to a native executable through GCC or Clang. It does not yet support text, lists, for-in loops, modules, or the complete language.
 
 ## Planned features
 Complete static typing and inference, richer collections, modules, structured errors, native compilation, optimization, debugging support, and a standard library are not yet implemented.
