@@ -167,11 +167,12 @@ class Parser:
             self.take()
             condition = self.expression()
             then_body = self.block()
-            while self.current().kind == "NEWLINE":
-                self.take()
+            lookahead = self.index
+            while lookahead < len(self.tokens) and self.tokens[lookahead].kind == "NEWLINE":
+                lookahead += 1
             else_body = ()
-            if self.current().kind == "IDENT" and self.current().value == "else":
-                self.take()
+            if lookahead < len(self.tokens) and self.tokens[lookahead].kind == "IDENT" and self.tokens[lookahead].value == "else":
+                self.index = lookahead + 1
                 if self.current().kind == "IDENT" and self.current().value == "if":
                     else_body = (self.statement(),)
                 else:
@@ -314,11 +315,18 @@ def evaluate(expression, environment, functions, output, depth=0):
 
     _, operator, left_expr, right_expr = expression
     left = evaluate(left_expr, environment, functions, output, depth)
-    right = evaluate(right_expr, environment, functions, output, depth)
     if operator in ("and", "or"):
-        if not isinstance(left, bool) or not isinstance(right, bool):
+        if not isinstance(left, bool):
             raise FrostError(f"Operator '{operator}' requires booleans")
-        return left and right if operator == "and" else left or right
+        if operator == "and" and not left:
+            return False
+        if operator == "or" and left:
+            return True
+        right = evaluate(right_expr, environment, functions, output, depth)
+        if not isinstance(right, bool):
+            raise FrostError(f"Operator '{operator}' requires booleans")
+        return right
+    right = evaluate(right_expr, environment, functions, output, depth)
     if operator in ("==", "!="):
         result = type(left) is type(right) and left == right
         return result if operator == "==" else not result
