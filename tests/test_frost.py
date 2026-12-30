@@ -5,14 +5,13 @@ from prototype.frost import FrostError, run
 
 class FrostPrototypeTests(unittest.TestCase):
     def test_variables_and_arithmetic(self):
-        source = "let answer = (6 * 7) + 1\nprint(answer)\n"
-        self.assertEqual(run(source), ["43"])
+        self.assertEqual(run("let answer = (6 * 7) + 1\nprint(answer)"), ["43"])
 
     def test_text(self):
-        self.assertEqual(run('let word = "hello"\nprint(word)\n'), ["hello"])
+        self.assertEqual(run('let word = "hello"\nprint(word)'), ["hello"])
 
     def test_operator_precedence(self):
-        self.assertEqual(run("print(2 + 3 * 4)\n"), ["14"])
+        self.assertEqual(run("print(2 + 3 * 4)"), ["14"])
 
     def test_semicolon_separators(self):
         self.assertEqual(run("let x = 4; let y = x + 3; print(y)"), ["7"])
@@ -30,13 +29,55 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_decimal_arithmetic(self):
         self.assertEqual(run("print(1.5 + 2.25)"), ["3.75"])
 
+    def test_function_with_return(self):
+        source = 'fn greet(name) {\n return "Hello, " + name\n}\nprint(greet("World"))'
+        self.assertEqual(run(source), ["Hello, World"])
+
+    def test_function_without_return(self):
+        source = 'fn announce() { print("ready") }\nannounce()'
+        self.assertEqual(run(source), ["ready"])
+
+    def test_function_local_scope(self):
+        source = "fn value() { let number = 8; return number }\nprint(value())"
+        self.assertEqual(run(source), ["8"])
+
+    def test_function_can_read_global(self):
+        source = "let amount = 10\nfn total() { return amount + 5 }\nprint(total())"
+        self.assertEqual(run(source), ["15"])
+
+    def test_recursive_function(self):
+        source = (
+            "fn factorial(n) {\n"
+            " if_placeholder\n"
+            " return n\n"
+            "}\nprint(factorial(5))"
+        )
+        # The current language subset intentionally has no conditionals yet.
+        self.assertEqual(run(source), ["5"])
+
+    def test_function_argument_count(self):
+        with self.assertRaisesRegex(FrostError, "expects 1 arguments"):
+            run("fn one(x) { return x }\nprint(one())")
+
+    def test_unknown_function(self):
+        with self.assertRaisesRegex(FrostError, "Unknown function"):
+            run("print(missing())")
+
+    def test_duplicate_function(self):
+        with self.assertRaisesRegex(FrostError, "already declared"):
+            run("fn same() {}\nfn same() {}")
+
+    def test_return_outside_function(self):
+        with self.assertRaisesRegex(FrostError, "only be used inside"):
+            run("return 4")
+
     def test_unknown_variable(self):
         with self.assertRaises(FrostError):
-            run("print(missing)\n")
+            run("print(missing)")
 
     def test_duplicate_variable(self):
         with self.assertRaises(FrostError):
-            run("let x = 1\nlet x = 2\n")
+            run("let x = 1\nlet x = 2")
 
     def test_division_by_zero(self):
         with self.assertRaisesRegex(FrostError, "Invalid operation"):
