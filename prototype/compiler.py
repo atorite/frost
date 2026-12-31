@@ -11,6 +11,7 @@ from .c_backend import CodegenError, generate_c
 from .frost import FrostError, __version__
 from .ir import parse_to_ir
 from .ir_analysis import analyze, call_graph
+from .ir_format import format_ir
 from .typecheck import StaticTypeError
 
 
@@ -55,12 +56,15 @@ def main() -> int:
     parser.add_argument("-o", "--output", help="Output C file (with --emit-c) or executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
     parser.add_argument("--emit-c", action="store_true", help="Write generated C source without compiling it")
+    parser.add_argument("--dump-ir", action="store_true", help="Print a readable representation of the lowered IR")
     parser.add_argument("--dump-ir-stats", action="store_true", help="Print structural metrics for the lowered IR")
     parser.add_argument("--dump-call-graph", action="store_true", help="Print direct function calls found in the lowered IR")
     args = parser.parse_args()
     try:
-        if args.dump_ir_stats or args.dump_call_graph:
+        if args.dump_ir or args.dump_ir_stats or args.dump_call_graph:
             program = parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
+            if args.dump_ir:
+                print(format_ir(program))
             if args.dump_ir_stats:
                 metrics = analyze(program)
                 print(f"Functions: {metrics.function_count}")
