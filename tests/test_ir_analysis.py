@@ -43,6 +43,29 @@ class IRAnalysisTests(unittest.TestCase):
             (("alpha", "beta"), ("self_call",)),
         )
 
+    def test_recursive_component_analysis_handles_deep_graphs(self):
+        from prototype.ir_analysis import CallGraph
+
+        size = 1500
+        graph = CallGraph(tuple(
+            (f"fn_{index:04d}", (f"fn_{index + 1:04d}",) if index + 1 < size else ())
+            for index in range(size)
+        ))
+        self.assertEqual(graph.recursive_components(), ())
+
+    def test_recursive_component_analysis_finds_deep_cycle(self):
+        from prototype.ir_analysis import CallGraph
+
+        size = 1500
+        edges = tuple(
+            (f"fn_{index:04d}", (f"fn_{(index + 1) % size:04d}",))
+            for index in range(size)
+        )
+        graph = CallGraph(edges)
+        components = graph.recursive_components()
+        self.assertEqual(len(components), 1)
+        self.assertEqual(len(components[0]), size)
+
     def test_ignores_non_function_calls_when_finding_recursion(self):
         program = parse_to_ir(
             "fn size(values: List<Int>) -> Int { return len(values) }\n"
