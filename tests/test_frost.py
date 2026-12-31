@@ -6,7 +6,7 @@ from prototype.frost import FrostError, lex, run
 
 class FrostPrototypeTests(unittest.TestCase):
     def test_lexer_records_exact_source_offsets(self):
-        source = "let value = 12\\nprint(value)"
+        source = "let value = 12\nprint(value)"
         tokens = lex(source)
         value_token = next(token for token in tokens if token.kind == "NUMBER")
         self.assertEqual(source[value_token.start:value_token.end], "12")
@@ -15,7 +15,7 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual((eof.start, eof.end), (len(source), len(source)))
 
     def test_lexer_offsets_include_multiline_source(self):
-        source = "let x = 1\\nprint(x)"
+        source = "let x = 1\nprint(x)"
         tokens = lex(source)
         print_token = next(token for token in tokens if token.value == "print")
         self.assertEqual(source[print_token.start:print_token.end], "print")
