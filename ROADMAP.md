@@ -44,6 +44,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Carry source spans and resolved symbol/type information through IR.
 - [x] Add read-only IR metrics and direct function call-graph inspection.
 - [x] Expose IR metrics and call-graph reports through the compiler CLI.
+- [x] Add deterministic human-readable IR inspection through the compiler CLI.
 - [x] Route native C expression and statement code generation through optimized IR (the existing static checker still validates parser AST).
 - [x] Initial semantics-preserving constant folding and dead-branch simplification.
 - [ ] Broader optimization pipeline, profiling, and benchmark-driven tuning.
