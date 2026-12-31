@@ -77,11 +77,12 @@ IR metrics report expression/statement counts, function count, expression depth,
 Inspect the lowered IR without invoking a native compiler:
 
 ```bash
+frostc examples/native_numeric.frost --dump-ir
 frostc examples/native_numeric.frost --dump-ir-stats
 frostc examples/native_numeric.frost --dump-call-graph
 ```
 
-These commands report structural metrics and direct named calls discovered in functions. They are analysis tools, not runtime profilers.
+The `--dump-ir` command prints a deterministic, readable view of the lowered program. The metrics and call-graph commands report structural counts and direct named calls discovered in functions. These are inspection tools, not runtime profilers.
 
 ## Contributing
 
