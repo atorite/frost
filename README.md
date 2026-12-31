@@ -57,6 +57,21 @@ python -m prototype.compiler examples/native_numeric.frost --emit-c -o native-pr
 
 The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
 
+## Compiler internals
+
+The immutable intermediate representation can be inspected with read-only structural analysis:
+
+```python
+from prototype.ir import parse_to_ir
+from prototype.ir_analysis import analyze, call_graph
+
+program = parse_to_ir("fn answer() -> Int { return 42 }")
+print(analyze(program))
+print(call_graph(program).as_dict())
+```
+
+IR metrics report expression/statement counts, function count, expression depth, and operation frequencies. The direct call graph records statically visible named calls per function; it is analysis metadata, not a proof of reachability or runtime behavior.
+
 ## Contributing
 
 FROST is being developed in the open. Early feedback on the language design, examples, tests, and documentation is welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
