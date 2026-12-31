@@ -85,6 +85,20 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("leaf -> (no calls)", result.stdout)
             self.assertIn("root -> leaf", result.stdout)
 
+    def test_ir_inspection_reports_static_type_errors_cleanly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "invalid.frost"
+            source.write_text("let value: Int = true\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--dump-ir-stats"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("FROST compiler error:", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
