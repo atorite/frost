@@ -72,6 +72,17 @@ print(call_graph(program).as_dict())
 
 IR metrics report expression/statement counts, function count, expression depth, and operation frequencies. The direct call graph records statically visible named calls per function; it is analysis metadata, not a proof of reachability or runtime behavior.
 
+## IR inspection
+
+Inspect the lowered IR without invoking a native compiler:
+
+```bash
+frostc examples/native_numeric.frost --dump-ir-stats
+frostc examples/native_numeric.frost --dump-call-graph
+```
+
+These commands report structural metrics and direct named calls discovered in functions. They are analysis tools, not runtime profilers.
+
 ## Contributing
 
 FROST is being developed in the open. Early feedback on the language design, examples, tests, and documentation is welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
