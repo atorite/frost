@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import bisect
 import re
 import sys
 from dataclasses import dataclass
@@ -43,6 +44,46 @@ TOKEN_RE = re.compile(
     r'(?P<NEWLINE>\n)|'
     r'(?P<OTHER>.)'
 )
+
+
+@dataclass(frozen=True)
+class SourceLocation:
+    offset: int
+    line: int
+    column: int
+
+
+@dataclass(frozen=True)
+class SourceMap:
+    """Translate source offsets into stable, one-based line/column locations."""
+
+    source: str
+    line_starts: tuple[int, ...]
+
+    @classmethod
+    def from_source(cls, source: str) -> "SourceMap":
+        starts = [0]
+        starts.extend(index + 1 for index, char in enumerate(source) if char == "\\n")
+        return cls(source, tuple(starts))
+
+    def location(self, offset: int) -> SourceLocation:
+        if not 0 <= offset <= len(self.source):
+            raise ValueError("Source offset is outside the source text")
+        line_index = bisect.bisect_right(self.line_starts, offset) - 1
+        return SourceLocation(
+            offset=offset,
+            line=line_index + 1,
+            column=offset - self.line_starts[line_index] + 1,
+        )
+
+    def line_text(self, line: int) -> str:
+        if not 1 <= line <= len(self.line_starts):
+            raise ValueError("Source line is outside the source text")
+        start = self.line_starts[line - 1]
+        end = self.source.find("\\n", start)
+        if end == -1:
+            end = len(self.source)
+        return self.source[start:end]
 
 
 class FrostError(Exception):
