@@ -32,10 +32,10 @@ class IRAnalysisTests(unittest.TestCase):
 
     def test_detects_direct_and_mutual_recursion_deterministically(self):
         program = parse_to_ir(
-            "fn self_call() -> Int { return self_call() }\\n"
-            "fn alpha() -> Int { return beta() }\\n"
-            "fn beta() -> Int { return alpha() }\\n"
-            "fn leaf() -> Int { return 1 }\\n"
+            "fn self_call() -> Int { return self_call() }\n"
+            "fn alpha() -> Int { return beta() }\n"
+            "fn beta() -> Int { return alpha() }\n"
+            "fn leaf() -> Int { return 1 }\n"
         )
         graph = call_graph(program)
         self.assertEqual(
@@ -45,7 +45,7 @@ class IRAnalysisTests(unittest.TestCase):
 
     def test_ignores_non_function_calls_when_finding_recursion(self):
         program = parse_to_ir(
-            "fn size(values: List<Int>) -> Int { return len(values) }\\n"
+            "fn size(values: List<Int>) -> Int { return len(values) }\n"
         )
         self.assertEqual(call_graph(program).recursive_components(), ())
 
