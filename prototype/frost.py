@@ -28,6 +28,8 @@ class Token:
     value: str
     line: int
     column: int
+    start: int
+    end: int
 
 
 TOKEN_RE = re.compile(
@@ -105,16 +107,16 @@ def lex(source: str) -> list[Token]:
         if kind in ("SPACE", "COMMENT"):
             pass
         elif kind == "NEWLINE":
-            tokens.append(Token(kind, value, line, column))
+            tokens.append(Token(kind, value, line, column, match.start(), match.end()))
             line += 1
             column = 1
             continue
         elif kind == "OTHER":
             raise FrostError(f"Unexpected character {value!r} at {line}:{column}")
         else:
-            tokens.append(Token(kind, value, line, column))
+            tokens.append(Token(kind, value, line, column, match.start(), match.end()))
         column += len(value)
-    tokens.append(Token("EOF", "", line, column))
+    tokens.append(Token("EOF", "", line, column, len(source), len(source)))
     return tokens
 
 
