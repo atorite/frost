@@ -49,6 +49,20 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("Generated", result.stdout)
             self.assertTrue(output.is_file())
 
+    def test_cli_dumps_readable_ir_without_native_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("fn answer() -> Int { return 42 }\\nprint(answer())\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--dump-ir"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn("FROST IR", result.stdout)
+            self.assertIn("function answer() -> Int", result.stdout)
+            self.assertIn("return constant(42)", result.stdout)
+
     def test_cli_dumps_ir_metrics_without_native_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
