@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from prototype.frost import FrostError, lex, run
+from prototype.frost import FrostError, SourceMap, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
@@ -20,6 +20,29 @@ class FrostPrototypeTests(unittest.TestCase):
         print_token = next(token for token in tokens if token.value == "print")
         self.assertEqual(source[print_token.start:print_token.end], "print")
         self.assertEqual((print_token.line, print_token.column), (2, 1))
+
+    def test_source_map_resolves_offsets_across_lines(self):
+        source = "first\\nsecond\\nthird"
+        source_map = SourceMap.from_source(source)
+        location = source_map.location(source.index("third") + 2)
+        self.assertEqual((location.offset, location.line, location.column), (14, 3, 3))
+        self.assertEqual(source_map.line_text(2), "second")
+
+    def test_source_map_handles_empty_and_trailing_lines(self):
+        empty = SourceMap.from_source("")
+        self.assertEqual((empty.location(0).line, empty.location(0).column), (1, 1))
+        source_map = SourceMap.from_source("one\\n")
+        self.assertEqual(source_map.line_text(2), "")
+        self.assertEqual((source_map.location(4).line, source_map.location(4).column), (2, 1))
+
+    def test_source_map_rejects_invalid_offsets_and_lines(self):
+        source_map = SourceMap.from_source("one")
+        with self.assertRaises(ValueError):
+            source_map.location(-1)
+        with self.assertRaises(ValueError):
+            source_map.location(4)
+        with self.assertRaises(ValueError):
+            source_map.line_text(2)
 
     def test_variables_and_arithmetic(self):
         self.assertEqual(run("let answer = (6 * 7) + 1\nprint(answer)"), ["43"])
