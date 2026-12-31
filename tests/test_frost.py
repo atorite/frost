@@ -25,7 +25,7 @@ class FrostPrototypeTests(unittest.TestCase):
         source = "first\\nsecond\\nthird"
         source_map = SourceMap.from_source(source)
         location = source_map.location(source.index("third") + 2)
-        self.assertEqual((location.offset, location.line, location.column), (14, 3, 3))
+        self.assertEqual((location.offset, location.line, location.column), (15, 3, 3))
         self.assertEqual(source_map.line_text(2), "second")
 
     def test_source_map_handles_empty_and_trailing_lines(self):
