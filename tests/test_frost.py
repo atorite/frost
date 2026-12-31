@@ -1,10 +1,26 @@
 import unittest
 from pathlib import Path
 
-from prototype.frost import FrostError, run
+from prototype.frost import FrostError, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_lexer_records_exact_source_offsets(self):
+        source = "let value = 12\\nprint(value)"
+        tokens = lex(source)
+        value_token = next(token for token in tokens if token.kind == "NUMBER")
+        self.assertEqual(source[value_token.start:value_token.end], "12")
+        self.assertEqual((value_token.line, value_token.column), (1, 13))
+        eof = tokens[-1]
+        self.assertEqual((eof.start, eof.end), (len(source), len(source)))
+
+    def test_lexer_offsets_include_multiline_source(self):
+        source = "let x = 1\\nprint(x)"
+        tokens = lex(source)
+        print_token = next(token for token in tokens if token.value == "print")
+        self.assertEqual(source[print_token.start:print_token.end], "print")
+        self.assertEqual((print_token.line, print_token.column), (2, 1))
+
     def test_variables_and_arithmetic(self):
         self.assertEqual(run("let answer = (6 * 7) + 1\nprint(answer)"), ["43"])
 
