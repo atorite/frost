@@ -9,6 +9,8 @@ from pathlib import Path
 
 from .c_backend import CodegenError, generate_c
 from .frost import FrostError, __version__
+from .ir import parse_to_ir
+from .ir_analysis import analyze, call_graph
 
 
 def emit_c_file(source_path: str | Path, output_path: str | Path | None = None) -> Path:
@@ -52,8 +54,25 @@ def main() -> int:
     parser.add_argument("-o", "--output", help="Output C file (with --emit-c) or executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
     parser.add_argument("--emit-c", action="store_true", help="Write generated C source without compiling it")
+    parser.add_argument("--dump-ir-stats", action="store_true", help="Print structural metrics for the lowered IR")
+    parser.add_argument("--dump-call-graph", action="store_true", help="Print direct function calls found in the lowered IR")
     args = parser.parse_args()
     try:
+        if args.dump_ir_stats or args.dump_call_graph:
+            program = parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
+            if args.dump_ir_stats:
+                metrics = analyze(program)
+                print(f"Functions: {metrics.function_count}")
+                print(f"Statements: {metrics.statement_count}")
+                print(f"Expressions: {metrics.expression_count}")
+                print(f"Maximum expression depth: {metrics.maximum_expression_depth}")
+                print("Expression operations: " + ", ".join(f"{name}={count}" for name, count in metrics.expression_ops))
+                print("Statement operations: " + ", ".join(f"{name}={count}" for name, count in metrics.statement_ops))
+            if args.dump_call_graph:
+                for name, callees in call_graph(program).edges:
+                    targets = ", ".join(callees) if callees else "(no calls)"
+                    print(f"{name} -> {targets}")
+            return 0
         if args.emit_c:
             output = emit_c_file(args.source, args.output)
             action = "Generated"
