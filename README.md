@@ -82,7 +82,7 @@ frostc examples/native_numeric.frost --dump-ir-stats
 frostc examples/native_numeric.frost --dump-call-graph
 ```
 
-The `--dump-ir` command prints a deterministic, readable view of the lowered program. The metrics and call-graph commands report structural counts and direct named calls discovered in functions. These are inspection tools, not runtime profilers.
+The `--dump-ir` command prints a deterministic, readable view of the lowered program. The metrics and call-graph commands report structural counts and direct named calls discovered in functions. The call-graph report also identifies mutually recursive function groups, including self-recursion; its iterative graph traversal handles large call graphs without relying on Python's recursion limit. These are static inspection tools, not runtime profilers.
 
 ## Contributing
 
