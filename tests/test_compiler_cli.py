@@ -96,7 +96,7 @@ class FrostCEmissionTests(unittest.TestCase):
                 check=True,
             )
             self.assertIn("leaf -> (no calls)", result.stdout)
-            self.assertIn("root -> leaf", result.stdout)
+            self.assertIn("root -> leaf", result.stdout)\n            self.assertIn("Recursive components: (loop_a, loop_b)", result.stdout)
 
     def test_ir_inspection_reports_static_type_errors_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
