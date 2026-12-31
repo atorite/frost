@@ -42,7 +42,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] First immutable backend-neutral IR for the current parser subset, with regression tests.
 - [x] Add an initial immutable IR optimizer for safe constant folding, short-circuit identity simplification, and recursive control-flow simplification.
 - [ ] Carry source spans and resolved symbol/type information through IR.
-- [x] Add read-only IR metrics and direct function call-graph inspection.
+- [x] Add read-only IR metrics, direct function call-graph inspection, and recursive strongly connected component detection.
 - [x] Expose IR metrics and call-graph reports through the compiler CLI.
 - [x] Add deterministic human-readable IR inspection through the compiler CLI.
 - [x] Route native C expression and statement code generation through optimized IR (the existing static checker still validates parser AST).
