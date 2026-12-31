@@ -86,7 +86,9 @@ class FrostCEmissionTests(unittest.TestCase):
             source = Path(temporary) / "program.frost"
             source.write_text(
                 "fn leaf() -> Int { return 1 }\n"
-                "fn root() -> Int { return leaf() }\n",
+                "fn root() -> Int { return leaf() }\n"
+                "fn loop_a() -> Int { return loop_b() }\n"
+                "fn loop_b() -> Int { return loop_a() }\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -96,7 +98,8 @@ class FrostCEmissionTests(unittest.TestCase):
                 check=True,
             )
             self.assertIn("leaf -> (no calls)", result.stdout)
-            self.assertIn("root -> leaf", result.stdout)\n            self.assertIn("Recursive components: (loop_a, loop_b)", result.stdout)
+            self.assertIn("root -> leaf", result.stdout)
+            self.assertIn("Recursive components: (loop_a, loop_b)", result.stdout)
 
     def test_ir_inspection_reports_static_type_errors_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
