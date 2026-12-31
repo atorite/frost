@@ -11,6 +11,7 @@ from .c_backend import CodegenError, generate_c
 from .frost import FrostError, __version__
 from .ir import parse_to_ir
 from .ir_analysis import analyze, call_graph
+from .typecheck import StaticTypeError
 
 
 def emit_c_file(source_path: str | Path, output_path: str | Path | None = None) -> Path:
@@ -79,7 +80,7 @@ def main() -> int:
         else:
             output = compile_file(args.source, args.output, args.cc)
             action = "Built"
-    except (OSError, FrostError, CodegenError, RuntimeError) as error:
+    except (OSError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
         parser.exit(1, f"FROST compiler error: {error}\n")
     print(f"{action} {output}")
     return 0
