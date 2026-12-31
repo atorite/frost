@@ -52,7 +52,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_cli_dumps_readable_ir_without_native_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
-            source.write_text("fn answer() -> Int { return 42 }\\nprint(answer())\\n", encoding="utf-8")
+            source.write_text("fn answer() -> Int { return 42 }\nprint(answer())\n", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "prototype.compiler", str(source), "--dump-ir"],
                 capture_output=True,
