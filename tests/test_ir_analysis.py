@@ -1,0 +1,43 @@
+import unittest
+
+from prototype.ir import parse_to_ir
+from prototype.ir_analysis import analyze, call_graph
+
+
+class IRAnalysisTests(unittest.TestCase):
+    def test_reports_nested_expression_and_statement_metrics(self):
+        program = parse_to_ir(
+            "fn add(a: Int, b: Int) -> Int { return a + b }\n"
+            "let answer: Int = add(20, 22)\n"
+            "if answer == 42 { print(answer) }\n"
+        )
+        metrics = analyze(program)
+        self.assertEqual(metrics.function_count, 1)
+        self.assertGreaterEqual(metrics.statement_count, 4)
+        self.assertGreaterEqual(metrics.expression_count, 7)
+        self.assertGreaterEqual(metrics.maximum_expression_depth, 2)
+        self.assertIn(("call", 1), metrics.expression_ops)
+        self.assertIn(("if", 1), metrics.statement_ops)
+
+    def test_builds_direct_call_graph_with_nested_calls(self):
+        program = parse_to_ir(
+            "fn leaf() -> Int { return 1 }\n"
+            "fn branch() -> Int { return leaf() }\n"
+            "fn root() -> Int { if true { return branch() } else { return leaf() } }\n"
+        )
+        graph = call_graph(program).as_dict()
+        self.assertEqual(graph["leaf"], ())
+        self.assertEqual(graph["branch"], ("leaf",))
+        self.assertEqual(graph["root"], ("branch", "leaf"))
+
+    def test_does_not_count_calls_in_another_function_as_callers(self):
+        program = parse_to_ir(
+            "fn first() -> Int { return second() }\n"
+            "fn second() -> Int { return 2 }\n"
+        )
+        graph = call_graph(program).as_dict()
+        self.assertEqual(graph, {"first": ("second",), "second": ()})
+
+
+if __name__ == "__main__":
+    unittest.main()
