@@ -50,5 +50,41 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertTrue(output.is_file())
 
 
+    def test_cli_dumps_ir_metrics_without_native_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text(
+                "fn add(a: Int, b: Int) -> Int { return a + b }\\n"
+                "print(add(20, 22))\\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--dump-ir-stats"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn("Functions: 1", result.stdout)
+            self.assertIn("Expressions:", result.stdout)
+            self.assertIn("Maximum expression depth:", result.stdout)
+
+    def test_cli_dumps_direct_call_graph(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text(
+                "fn leaf() -> Int { return 1 }\\n"
+                "fn root() -> Int { return leaf() }\\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--dump-call-graph"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn("leaf -> (no calls)", result.stdout)
+            self.assertIn("root -> leaf", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
