@@ -37,45 +37,57 @@ class CallGraph:
         """
         graph = self.as_dict()
         known = set(graph)
-        index = 0
-        indices: dict[str, int] = {}
-        lowlinks: dict[str, int] = {}
-        stack: list[str] = []
-        on_stack: set[str] = set()
+        # Iterative Kosaraju avoids Python recursion limits on large projects.
+        visited: set[str] = set()
+        finish_order: list[str] = []
+
+        for root in sorted(graph):
+            if root in visited:
+                continue
+            visited.add(root)
+            stack: list[tuple[str, int]] = [(root, 0)]
+            while stack:
+                name, offset = stack[-1]
+                neighbors = graph[name]
+                while offset < len(neighbors) and (
+                    neighbors[offset] not in known or neighbors[offset] in visited
+                ):
+                    offset += 1
+                if offset < len(neighbors):
+                    neighbor = neighbors[offset]
+                    stack[-1] = (name, offset + 1)
+                    visited.add(neighbor)
+                    stack.append((neighbor, 0))
+                else:
+                    finish_order.append(name)
+                    stack.pop()
+
+        reverse: dict[str, list[str]] = {name: [] for name in graph}
+        for caller, callees in graph.items():
+            for callee in callees:
+                if callee in known:
+                    reverse[callee].append(caller)
+        for callers in reverse.values():
+            callers.sort()
+
+        assigned: set[str] = set()
         recursive: list[tuple[str, ...]] = []
-
-        def visit(name: str) -> None:
-            nonlocal index
-            indices[name] = lowlinks[name] = index
-            index += 1
-            stack.append(name)
-            on_stack.add(name)
-
-            for callee in graph[name]:
-                if callee not in known:
-                    continue
-                if callee not in indices:
-                    visit(callee)
-                    lowlinks[name] = min(lowlinks[name], lowlinks[callee])
-                elif callee in on_stack:
-                    lowlinks[name] = min(lowlinks[name], indices[callee])
-
-            if lowlinks[name] != indices[name]:
-                return
-            component = []
-            while True:
-                member = stack.pop()
-                on_stack.remove(member)
-                component.append(member)
-                if member == name:
-                    break
+        for root in reversed(finish_order):
+            if root in assigned:
+                continue
+            component: list[str] = []
+            pending = [root]
+            assigned.add(root)
+            while pending:
+                name = pending.pop()
+                component.append(name)
+                for caller in reverse[name]:
+                    if caller not in assigned:
+                        assigned.add(caller)
+                        pending.append(caller)
             component.sort()
-            if len(component) > 1 or name in graph[name]:
+            if len(component) > 1 or root in graph[root]:
                 recursive.append(tuple(component))
-
-        for name in sorted(graph):
-            if name not in indices:
-                visit(name)
         return tuple(sorted(recursive))
 
 
