@@ -77,6 +77,10 @@ def main() -> int:
                 for name, callees in call_graph(program).edges:
                     targets = ", ".join(callees) if callees else "(no calls)"
                     print(f"{name} -> {targets}")
+                recursive = call_graph(program).recursive_components()
+                if recursive:
+                    rendered = "; ".join("(" + ", ".join(group) + ")" for group in recursive)
+                    print(f"Recursive components: {rendered}")
             return 0
         if args.emit_c:
             output = emit_c_file(args.source, args.output)
