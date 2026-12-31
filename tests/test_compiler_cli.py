@@ -49,13 +49,12 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("Generated", result.stdout)
             self.assertTrue(output.is_file())
 
-
     def test_cli_dumps_ir_metrics_without_native_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
             source.write_text(
-                "fn add(a: Int, b: Int) -> Int { return a + b }\\n"
-                "print(add(20, 22))\\n",
+                "fn add(a: Int, b: Int) -> Int { return a + b }\n"
+                "print(add(20, 22))\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -72,8 +71,8 @@ class FrostCEmissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
             source.write_text(
-                "fn leaf() -> Int { return 1 }\\n"
-                "fn root() -> Int { return leaf() }\\n",
+                "fn leaf() -> Int { return 1 }\n"
+                "fn root() -> Int { return leaf() }\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -88,7 +87,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_ir_inspection_reports_static_type_errors_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "invalid.frost"
-            source.write_text("let value: Int = true\\n", encoding="utf-8")
+            source.write_text("let value: Int = true\n", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "prototype.compiler", str(source), "--dump-ir-stats"],
                 capture_output=True,
