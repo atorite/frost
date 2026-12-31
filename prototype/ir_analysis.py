@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections import Counter
 
-from .ir import IRExpr, IRFunction, IRProgram, IRStmt
+from .ir import IRExpr, IRProgram, IRStmt
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,55 @@ class CallGraph:
 
     def as_dict(self) -> dict[str, tuple[str, ...]]:
         return dict(self.edges)
+
+    def recursive_components(self) -> tuple[tuple[str, ...], ...]:
+        """Return mutually recursive function groups, including self-recursion.
+
+        Components and their members are sorted for deterministic reports.
+        Calls to built-ins or other non-function names are ignored.
+        """
+        graph = self.as_dict()
+        known = set(graph)
+        index = 0
+        indices: dict[str, int] = {}
+        lowlinks: dict[str, int] = {}
+        stack: list[str] = []
+        on_stack: set[str] = set()
+        recursive: list[tuple[str, ...]] = []
+
+        def visit(name: str) -> None:
+            nonlocal index
+            indices[name] = lowlinks[name] = index
+            index += 1
+            stack.append(name)
+            on_stack.add(name)
+
+            for callee in graph[name]:
+                if callee not in known:
+                    continue
+                if callee not in indices:
+                    visit(callee)
+                    lowlinks[name] = min(lowlinks[name], lowlinks[callee])
+                elif callee in on_stack:
+                    lowlinks[name] = min(lowlinks[name], indices[callee])
+
+            if lowlinks[name] != indices[name]:
+                return
+            component = []
+            while True:
+                member = stack.pop()
+                on_stack.remove(member)
+                component.append(member)
+                if member == name:
+                    break
+            component.sort()
+            if len(component) > 1 or name in graph[name]:
+                recursive.append(tuple(component))
+
+        for name in sorted(graph):
+            if name not in indices:
+                visit(name)
+        return tuple(sorted(recursive))
 
 
 def _expression_children(expression: IRExpr) -> tuple[IRExpr, ...]:
