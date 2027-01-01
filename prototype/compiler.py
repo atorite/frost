@@ -107,7 +107,7 @@ def main() -> int:
     parser.add_argument("--version", action="version", version=f"FROST compiler {__version__}")
     parser.add_argument("-o", "--output", help="Output C file (with --emit-c) or executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
-    parser.add_argument("--opt-level", choices=("0", "1", "2", "3", "s"), default="3", help="Native optimization level (default: 3)")
+    parser.add_argument("--opt-level", choices=("0", "1", "2", "3", "s"), help="Native optimization level (default: 3)")
     parser.add_argument("--native-cpu", action="store_true", help="Tune the executable for the build machine; may reduce portability")
     parser.add_argument("--check", action="store_true", help="Parse and statically check source without building")
     parser.add_argument("--check-native", action="store_true", help="Check native backend support without invoking a C compiler")
@@ -117,10 +117,15 @@ def main() -> int:
     parser.add_argument("--dump-call-graph", action="store_true", help="Print direct function calls found in the lowered IR")
     args = parser.parse_args()
     try:
+        inspection_requested = args.check or args.check_native or args.emit_c or args.dump_ir or args.dump_ir_stats or args.dump_call_graph
         if args.check and (args.check_native or args.emit_c or args.dump_ir or args.dump_ir_stats or args.dump_call_graph):
             raise ValueError("--check cannot be combined with --check-native, --emit-c, or IR inspection options")
         if args.check_native and (args.emit_c or args.dump_ir or args.dump_ir_stats or args.dump_call_graph):
             raise ValueError("--check-native cannot be combined with --emit-c or IR inspection options")
+        if args.emit_c and (args.dump_ir or args.dump_ir_stats or args.dump_call_graph):
+            raise ValueError("--emit-c cannot be combined with IR inspection options")
+        if inspection_requested and (args.output or args.cc or args.opt_level or args.native_cpu):
+            raise ValueError("build-only options (--output, --cc, --opt-level, --native-cpu) cannot be used with check, emit, or inspection modes")
         if args.check:
             parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
             print(f"FROST source check passed: {args.source}")
@@ -154,7 +159,7 @@ def main() -> int:
             output = emit_c_file(args.source, args.output)
             action = "Generated"
         else:
-            output = compile_file(args.source, args.output, args.cc, args.opt_level, args.native_cpu)
+            output = compile_file(args.source, args.output, args.cc, args.opt_level or "3", args.native_cpu)
             action = "Built"
     except (OSError, ValueError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
         parser.exit(1, f"FROST compiler error: {error}\n")

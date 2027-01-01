@@ -191,6 +191,42 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("Text literals", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_cli_rejects_output_option_with_check_mode(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check-native", "-o", str(Path(temporary) / "ignored")],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("build-only options", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_cli_rejects_ir_inspection_with_emit_c(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--emit-c", "--dump-ir"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("--emit-c cannot be combined", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_cli_rejects_build_tuning_with_native_check(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check-native", "--native-cpu"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("build-only options", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_cli_rejects_conflicting_check_modes(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
