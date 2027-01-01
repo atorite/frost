@@ -875,6 +875,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "expects 1 argument"):
             run("print(to_float(1, 2))")
 
+    def test_numeric_conversion_boundaries_and_whitespace(self):
+        self.assertEqual(
+            run('print(to_int("  +42  "))\\nprint(to_int(-4.8))\\nprint(to_float("  .25  "))'),
+            ["42", "-4", "0.25"],
+        )
+        with self.assertRaisesRegex(FrostError, "invalid numeric text"):
+            run('print(to_int("4.2"))')
+        with self.assertRaisesRegex(FrostError, "outside the signed 64-bit range"):
+            run("print(to_int(1e100))")
+        with self.assertRaisesRegex(FrostError, "must be finite"):
+            run('print(to_float("1e999"))')
+
     def test_value_conversions_have_static_result_types(self):
         source = 'let whole: Int = to_int("12")\nlet decimal: Float = to_float(whole)\nlet label: Text = to_text(decimal)\nprint(label)'
         self.assertEqual(run(source), ["12.0"])
