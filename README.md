@@ -91,6 +91,13 @@ python -m prototype.compiler examples/native_numeric.frost --native-cpu -o nativ
 ./native-program
 ```
 
+Check syntax and static types without building or installing a C compiler:
+```bash
+python -m prototype.compiler examples/native_numeric.frost --check
+```
+
+This checks the language front end and lowers the program to FROST IR; it does not guarantee that every feature is supported by the experimental native backend.
+
 You can also inspect or compile the generated C yourself. This mode only needs Python and writes C source without invoking a C compiler:
 
 ```bash

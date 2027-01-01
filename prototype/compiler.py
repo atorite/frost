@@ -104,12 +104,17 @@ def main() -> int:
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
     parser.add_argument("--opt-level", choices=("0", "1", "2", "3", "s"), default="3", help="Native optimization level (default: 3)")
     parser.add_argument("--native-cpu", action="store_true", help="Tune the executable for the build machine; may reduce portability")
+    parser.add_argument("--check", action="store_true", help="Parse and statically check source without building")
     parser.add_argument("--emit-c", action="store_true", help="Write generated C source without compiling it")
     parser.add_argument("--dump-ir", action="store_true", help="Print a readable representation of the lowered IR")
     parser.add_argument("--dump-ir-stats", action="store_true", help="Print structural metrics for the lowered IR")
     parser.add_argument("--dump-call-graph", action="store_true", help="Print direct function calls found in the lowered IR")
     args = parser.parse_args()
     try:
+        if args.check:
+            parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
+            print(f"FROST source check passed: {args.source}")
+            return 0
         if args.dump_ir or args.dump_ir_stats or args.dump_call_graph:
             program = parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
             if args.dump_ir:

@@ -109,6 +109,37 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("Generated", result.stdout)
             self.assertTrue(output.is_file())
 
+    def test_cli_check_validates_source_without_native_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "valid.frost"
+            source.write_text(
+                "fn add(a: Int, b: Int) -> Int { return a + b }\\n"
+                "print(add(20, 22))\\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn("FROST source check passed", result.stdout)
+            self.assertEqual(result.stderr, "")
+
+    def test_cli_check_reports_static_errors_without_traceback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "invalid.frost"
+            source.write_text("let value: Int = true\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("FROST compiler error:", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_cli_dumps_readable_ir_without_native_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
