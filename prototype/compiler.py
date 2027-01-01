@@ -65,7 +65,7 @@ def compile_file(
     if optimization_level not in {"0", "1", "2", "3", "s"}:
         raise ValueError("optimization_level must be one of: 0, 1, 2, 3, s")
     source_path = Path(source_path)
-    output_path = Path(output_path) if output_path is not None else source_path.with_suffix("")
+    output_path = Path(output_path) if output_path is not None else source_path.with_suffix(".exe" if os.name == "nt" else "")
     _validate_output_path(source_path, output_path)
     compiler_path = compiler or shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
     if not compiler_path:

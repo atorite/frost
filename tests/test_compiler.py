@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import tempfile
@@ -53,6 +54,24 @@ if answer > 40 {
                 compile_file(source, root / "debug-build", compiler="cc", optimization_level="0")
                 debug_args = run_process.call_args.args[0]
                 self.assertIn("-O0", debug_args)
+
+    def test_default_native_output_uses_platform_executable_suffix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            with patch("prototype.compiler.subprocess.run") as run_process:
+                def fake_compiler(arguments, **kwargs):
+                    output = Path(arguments[arguments.index("-o") + 1])
+                    output.write_text("mock executable", encoding="utf-8")
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+
+                run_process.side_effect = fake_compiler
+                output = compile_file(source, compiler="cc")
+
+            expected = source.with_suffix(".exe" if os.name == "nt" else "")
+            self.assertEqual(output, expected)
+            self.assertEqual(output.read_text(encoding="utf-8"), "mock executable")
 
     def test_native_cpu_flag_is_opt_in(self):
         with tempfile.TemporaryDirectory() as temporary:
