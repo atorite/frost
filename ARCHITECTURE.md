@@ -28,6 +28,7 @@
 - The experimental C backend now consumes optimized immutable IR nodes directly. The parser AST is used for static validation and lowering, then discarded; C expression and statement emission traverses IR. Parsing and type checking each run once per native compile.
 - prototype/ir_optimizer.py provides immutable IR constant folding, Boolean short-circuit folding and identity simplification, recursive lexical-block optimization, constant-branch simplification, and constant-false loop removal. It deliberately leaves division-by-zero and overflowing integer expressions unfolded.
 - prototype/ir_analysis.py reports structural metrics, direct call edges, and deterministic strongly connected components for direct and mutual recursion; the compiler CLI includes recursive groups in call-graph reports.
+- Parser nodes now retain half-open source spans in a side table without changing the public tuple-AST shape. Lowering transfers those spans into immutable IR expression and statement nodes, preserving source locations for later diagnostics and tooling.
 - Lexer tokens retain exact half-open character offsets (`start`, `end`) alongside line and column. `SourceMap` translates offsets into one-based line/column locations and extracts source lines. `format_diagnostic` renders source excerpts with a caret, and lexer errors use this renderer. The parser AST still discards positions, so statement/expression spans, resolved symbol IDs, and fully attached static types remain future IR work.
 
 ## Current experimental backend
