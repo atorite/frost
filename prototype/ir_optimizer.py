@@ -29,7 +29,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
                 else:
                     return IRExpr("unary", (operand,), expression.value, expression.span)
                 if isinstance(result, int) and not isinstance(result, bool) and not (_INT_MIN <= result <= _INT_MAX):
-                    return IRExpr("unary", (operand,), expression.value)
+                    return IRExpr("unary", (operand,), expression.value, expression.span)
                 return _constant(result, expression.span)
             except (ArithmeticError, OverflowError):
                 return IRExpr("unary", (operand,), expression.value)
@@ -39,9 +39,9 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
         left = optimize_expression(expression.args[0])
         operator = expression.value
         if operator == "and" and left.op == "constant" and left.value is False:
-            return _constant(False)
+            return _constant(False, expression.span)
         if operator == "or" and left.op == "constant" and left.value is True:
-            return _constant(True)
+            return _constant(True, expression.span)
         if operator == "and" and left.op == "constant" and left.value is True:
             return optimize_expression(expression.args[1])
         if operator == "or" and left.op == "constant" and left.value is False:
@@ -66,7 +66,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
             "or": lambda: a or b,
         }
         if operator not in operations:
-            return IRExpr("binary", (left, right), operator)
+            return IRExpr("binary", (left, right), operator, expression.span)
         try:
             result = operations[operator]()
         except (ArithmeticError, OverflowError, TypeError, ValueError):
@@ -75,7 +75,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
             return IRExpr("binary", (left, right), operator)
         if isinstance(result, float) and not math.isfinite(result):
             return IRExpr("binary", (left, right), operator)
-        return _constant(result)
+        return _constant(result, expression.span)
 
     if expression.op in ("list",):
         return IRExpr(expression.op, tuple(optimize_expression(item) for item in expression.args), expression.value, expression.span)
