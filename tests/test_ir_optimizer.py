@@ -9,19 +9,25 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         program = parse_to_ir("let answer: Int = (20 + 22) * 2\n")
         optimized = optimize(program)
         expression = optimized.statements[0].args[1]
-        self.assertEqual(expression, IRExpr("constant", value=84))
+        self.assertEqual((expression.op, expression.value), ("constant", 84))
+        self.assertIsNotNone(expression.span)
+        self.assertEqual(expression.span.start, 19)
 
     def test_folds_boolean_short_circuit_without_touching_right(self):
         program = parse_to_ir("let result = false and (1 / 0 > 2)\n")
         optimized = optimize(program)
-        self.assertEqual(optimized.statements[0].args[1], IRExpr("constant", value=False))
+        folded = optimized.statements[0].args[1]
+        self.assertEqual((folded.op, folded.value), ("constant", False))
+        self.assertIsNotNone(folded.span)
 
 
     def test_simplifies_boolean_identity_without_changing_short_circuit(self):
         program = parse_to_ir("let first = true and (2 > 1)\nlet second = false or (3 > 2)\n")
         optimized = optimize(program)
-        self.assertEqual(optimized.statements[0].args[1], IRExpr("constant", value=True))
-        self.assertEqual(optimized.statements[1].args[1], IRExpr("constant", value=True))
+        self.assertEqual((optimized.statements[0].args[1].op, optimized.statements[0].args[1].value), ("constant", True))
+        self.assertEqual((optimized.statements[1].args[1].op, optimized.statements[1].args[1].value), ("constant", True))
+        self.assertIsNotNone(optimized.statements[0].args[1].span)
+        self.assertIsNotNone(optimized.statements[1].args[1].span)
 
     def test_does_not_fold_division_by_zero(self):
         program = parse_to_ir("let result = 1 / 0\n")
@@ -32,7 +38,10 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         program = parse_to_ir("if true { print(1) } else { print(2) }\n")
         optimized = optimize(program)
         expected = IRStmt("block", ((IRStmt("print", (IRExpr("constant", value=1),)),),))
-        self.assertEqual(optimized.statements, (expected,))
+        self.assertEqual(len(optimized.statements), 1)
+        self.assertEqual(optimized.statements[0].op, "block")
+        self.assertIsNotNone(optimized.statements[0].span)
+        self.assertEqual(optimized.statements[0].args[0][0].args[0].value, 1)
 
 
     def test_optimizes_nested_blocks_recursively(self):
@@ -41,7 +50,9 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         outer_block = optimized.statements[0]
         inner_block = outer_block.args[0][0]
         print_statement = inner_block.args[0][0]
-        self.assertEqual(print_statement.args[0], IRExpr("constant", value=3))
+        self.assertEqual((print_statement.args[0].op, print_statement.args[0].value), ("constant", 3))
+        self.assertIsNotNone(print_statement.span)
+        self.assertIsNotNone(print_statement.args[0].span)
         self.assertEqual(optimize(optimized), optimized)
 
     def test_removes_constant_false_loop(self):
