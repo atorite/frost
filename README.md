@@ -46,7 +46,8 @@ Install GCC or Clang, then compile a supported numeric FROST program:
 
 ```bash
 python -m prototype.compiler examples/native_numeric.frost -o native-program
-# Native release optimization is the default; choose -O0 through -O3 or -Os with --opt-level
+# Optional: tune the binary for this exact CPU (less portable)
+python -m prototype.compiler examples/native_numeric.frost --native-cpu -o native-program
 ./native-program
 ```
 
