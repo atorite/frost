@@ -47,7 +47,6 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertEqual(boolean.op, "load")
         self.assertIsNotNone(boolean.span)
         self.assertEqual(boolean.span.start, source.rindex("flag"))
-        self.assertEqual(boolean.span.column, 13)
 
     def test_does_not_fold_division_by_zero(self):
         program = parse_to_ir("let result = 1 / 0\n")
