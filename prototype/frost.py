@@ -572,6 +572,18 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(value, (str, list)):
                 raise FrostError("Function 'len' expects text or a list")
             return len(value)
+        if name in ("starts_with", "ends_with", "replace"):
+            expected = 3 if name == "replace" else 2
+            if len(argument_exprs) != expected:
+                raise FrostError(f"Function '{name}' expects {expected} arguments")
+            values = [evaluate(argument, environment, functions, output, depth) for argument in argument_exprs]
+            if any(not isinstance(value, str) for value in values):
+                raise FrostError(f"Function '{name}' expects Text arguments")
+            if name == "starts_with":
+                return values[0].startswith(values[1])
+            if name == "ends_with":
+                return values[0].endswith(values[1])
+            return values[0].replace(values[1], values[2])
         if name == "contains":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'contains' expects 2 arguments")

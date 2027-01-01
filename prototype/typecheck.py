@@ -143,6 +143,15 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name in ("starts_with", "ends_with", "replace"):
+            expected = 3 if name == "replace" else 2
+            if len(arguments) != expected:
+                raise StaticTypeError(f"Function '{name}' expects {expected} arguments")
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError(f"Function '{name}' expects Text arguments")
+            return "Text" if name == "replace" else "Bool"
         if name == "contains":
             if len(arguments) != 2:
                 raise StaticTypeError("Function 'contains' expects 2 arguments")

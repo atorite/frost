@@ -556,6 +556,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "numeric arguments"):
             run('print(lerp(0, "ten", 0.5))')
 
+    def test_text_prefix_suffix_and_replace_builtins(self):
+        self.assertEqual(
+            run('print(starts_with("FROST language", "FROST"))\nprint(ends_with("FROST language", "language"))\nprint(ends_with("FROST", "ice"))\nprint(replace("ice ice", "ice", "snow"))'),
+            ["True", "True", "False", "snow snow"],
+        )
+
+    def test_text_builtins_reject_wrong_types_and_arity(self):
+        with self.assertRaisesRegex(FrostError, "expects Text arguments"):
+            run('print(starts_with("text", 2))')
+        with self.assertRaisesRegex(FrostError, "expects 3 arguments"):
+            run('print(replace("a", "a"))')
+
     def test_contains_searches_text_and_lists(self):
         self.assertEqual(
             run('print(contains("FROST language", "language"))\nprint(contains("FROST", "ice"))\nprint(contains([2, 4, 6], 4))\nprint(contains([2, 4, 6], 5))\nprint(contains([], 5))'),
