@@ -1183,6 +1183,22 @@ def run_file(path: str | Path) -> list[str]:
     return output
 
 
+def run(source: str, filename: str = "<source>") -> list[str]:
+    """Run a source string without resolving file-based imports."""
+    statements = optimize(check_source(source, filename))
+    functions = {}
+    for statement in statements:
+        if statement[0] == "function":
+            function = statement[1]
+            if function.name in functions:
+                raise FrostError(f"Function {function.name!r} is already declared")
+            functions[function.name] = function
+    environment = Environment({})
+    output = []
+    execute(statements, environment, functions, output)
+    return output
+
+
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "new":
         try:
