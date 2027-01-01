@@ -1,6 +1,6 @@
 import unittest
 
-from prototype.ir import parse_to_ir
+from prototype.ir import IRExpr, IRFunction, IRParameter, IRProgram, IRStmt, parse_to_ir
 from prototype.ir_analysis import analyze, call_graph
 
 
@@ -79,6 +79,28 @@ class IRAnalysisTests(unittest.TestCase):
         )
         graph = call_graph(program).as_dict()
         self.assertEqual(graph, {"first": ("second",), "second": ()})
+
+    def test_analysis_handles_expression_trees_deeper_than_python_recursion(self):
+        expression = IRExpr("constant", value=1)
+        for _ in range(2500):
+            expression = IRExpr("unary", (expression,), value="-")
+        program = IRProgram((IRStmt("evaluate", (expression,)),))
+
+        metrics = analyze(program)
+
+        self.assertEqual(metrics.expression_count, 2501)
+        self.assertEqual(metrics.maximum_expression_depth, 2501)
+
+    def test_call_graph_handles_deep_expression_trees(self):
+        expression = IRExpr("call", value="target")
+        for _ in range(2500):
+            expression = IRExpr("unary", (expression,), value="-")
+        function = IRFunction("caller", (), "Int", (IRStmt("return", (expression,)),))
+        program = IRProgram((IRStmt("function", (function,)),))
+
+        graph = call_graph(program).as_dict()
+
+        self.assertEqual(graph, {"caller": ("target",)})
 
 
 if __name__ == "__main__":

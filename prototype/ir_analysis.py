@@ -96,17 +96,25 @@ def _expression_children(expression: IRExpr) -> tuple[IRExpr, ...]:
 
 
 def _statement_expressions(statement: IRStmt) -> tuple[IRExpr, ...]:
+    """Find expressions nested in statement argument containers iteratively."""
     found: list[IRExpr] = []
-
-    def visit(value):
+    pending = [statement.args]
+    while pending:
+        value = pending.pop()
         if isinstance(value, IRExpr):
             found.append(value)
         elif isinstance(value, (tuple, list)):
-            for item in value:
-                visit(item)
-
-    visit(statement.args)
+            pending.extend(reversed(value))
     return tuple(found)
+
+
+def _walk_expression(root: IRExpr):
+    """Yield expression nodes with one-based tree depth without recursion."""
+    pending = [(root, 1)]
+    while pending:
+        node, depth = pending.pop()
+        yield node, depth
+        pending.extend((child, depth + 1) for child in reversed(_expression_children(node)))
 
 
 def analyze(program: IRProgram) -> IRMetrics:
@@ -118,38 +126,35 @@ def analyze(program: IRProgram) -> IRMetrics:
     function_count = 0
     maximum_depth = 0
 
-    def expression(node: IRExpr, depth: int) -> None:
+    def add_expression(root: IRExpr) -> None:
         nonlocal expression_count, maximum_depth
-        expression_count += 1
-        expression_ops[node.op] += 1
-        maximum_depth = max(maximum_depth, depth)
-        for child in _expression_children(node):
-            expression(child, depth + 1)
+        for node, depth in _walk_expression(root):
+            expression_count += 1
+            expression_ops[node.op] += 1
+            maximum_depth = max(maximum_depth, depth)
 
-    def statements(items: tuple[IRStmt, ...]) -> None:
-        nonlocal statement_count, function_count
-        for statement in items:
-            statement_count += 1
-            statement_ops[statement.op] += 1
-            if statement.op == "function":
-                function_count += 1
-                statements(statement.args[0].body)
-                continue
-            if statement.op == "if":
-                expression(statement.args[0], 1)
-                statements(statement.args[1])
-                statements(statement.args[2])
-            elif statement.op == "while":
-                expression(statement.args[0], 1)
-                statements(statement.args[1])
-            elif statement.op == "for_each":
-                expression(statement.args[1], 1)
-                statements(statement.args[2])
-            else:
-                for node in _statement_expressions(statement):
-                    expression(node, 1)
+    pending = list(reversed(program.statements))
+    while pending:
+        statement = pending.pop()
+        statement_count += 1
+        statement_ops[statement.op] += 1
+        if statement.op == "function":
+            function_count += 1
+            pending.extend(reversed(statement.args[0].body))
+        elif statement.op == "if":
+            add_expression(statement.args[0])
+            pending.extend(reversed(statement.args[2]))
+            pending.extend(reversed(statement.args[1]))
+        elif statement.op == "while":
+            add_expression(statement.args[0])
+            pending.extend(reversed(statement.args[1]))
+        elif statement.op == "for_each":
+            add_expression(statement.args[1])
+            pending.extend(reversed(statement.args[2]))
+        else:
+            for node in _statement_expressions(statement):
+                add_expression(node)
 
-    statements(program.statements)
     return IRMetrics(
         expression_count,
         statement_count,
@@ -168,33 +173,31 @@ def call_graph(program: IRProgram) -> CallGraph:
         if statement.op == "function"
     }
 
-    def calls_in_expr(expression: IRExpr, output: set[str]) -> None:
-        if expression.op == "call":
-            output.add(expression.value)
-        for child in _expression_children(expression):
-            calls_in_expr(child, output)
-
-    def calls_in_statements(items: tuple[IRStmt, ...], output: set[str]) -> None:
-        for statement in items:
-            if statement.op == "function":
-                continue
-            if statement.op == "if":
-                calls_in_expr(statement.args[0], output)
-                calls_in_statements(statement.args[1], output)
-                calls_in_statements(statement.args[2], output)
-            elif statement.op == "while":
-                calls_in_expr(statement.args[0], output)
-                calls_in_statements(statement.args[1], output)
-            elif statement.op == "for_each":
-                calls_in_expr(statement.args[1], output)
-                calls_in_statements(statement.args[2], output)
-            else:
-                for node in _statement_expressions(statement):
-                    calls_in_expr(node, output)
+    def calls_in_expr(root: IRExpr, output: set[str]) -> None:
+        for expression, _depth in _walk_expression(root):
+            if expression.op == "call":
+                output.add(expression.value)
 
     edges = []
     for name, function in sorted(functions.items()):
         callees: set[str] = set()
-        calls_in_statements(function.body, callees)
+        pending = list(reversed(function.body))
+        while pending:
+            statement = pending.pop()
+            if statement.op == "function":
+                continue
+            if statement.op == "if":
+                calls_in_expr(statement.args[0], callees)
+                pending.extend(reversed(statement.args[2]))
+                pending.extend(reversed(statement.args[1]))
+            elif statement.op == "while":
+                calls_in_expr(statement.args[0], callees)
+                pending.extend(reversed(statement.args[1]))
+            elif statement.op == "for_each":
+                calls_in_expr(statement.args[1], callees)
+                pending.extend(reversed(statement.args[2]))
+            else:
+                for node in _statement_expressions(statement):
+                    calls_in_expr(node, callees)
         edges.append((name, tuple(sorted(callees))))
     return CallGraph(tuple(edges))
