@@ -94,15 +94,15 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
     span = IRSourceSpan(source_span.start, source_span.end, source_span.line, source_span.column) if source_span else None
     op = statement[0]
     if op == "let":
-        return IRStmt("declare", (statement[1], lower_expression(statement[2], spans), statement[3]))
+        return IRStmt("declare", (statement[1], lower_expression(statement[2], spans), statement[3]), span=span)
     if op == "set":
-        return IRStmt("assign", (statement[1], lower_expression(statement[2])))
+        return IRStmt("assign", (statement[1], lower_expression(statement[2], spans)), span=span)
     if op == "print":
-        return IRStmt("print", (lower_expression(statement[1], spans),))
+        return IRStmt("print", (lower_expression(statement[1], spans),), span=span)
     if op == "return":
-        return IRStmt("return", (lower_expression(statement[1]),))
+        return IRStmt("return", (lower_expression(statement[1], spans),), span=span)
     if op == "expression":
-        return IRStmt("evaluate", (lower_expression(statement[1]),))
+        return IRStmt("evaluate", (lower_expression(statement[1], spans),), span=span)
     if op == "if":
         return IRStmt(
             "if",
@@ -130,7 +130,7 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
             ),
         )
     if op in ("break", "continue"):
-        return IRStmt(op)
+        return IRStmt(op, span=span)
     if op == "function":
         function = statement[1]
         parameters = tuple(
@@ -147,6 +147,7 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
                     tuple(lower_statement(item, spans) for item in function.body),
                 ),
             ),
+            span=span,
         )
     raise ValueError(f"Unsupported FROST statement node: {op!r}")
 
