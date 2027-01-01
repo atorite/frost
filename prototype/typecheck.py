@@ -1,6 +1,8 @@
 """Conservative static type checker for the FROST reference prototype."""
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 UNKNOWN = "Unknown"
 NUMERIC = {"Int", "Float"}
 INT_MIN = -(2 ** 63)
@@ -8,7 +10,14 @@ INT_MAX = (2 ** 63) - 1
 
 
 class StaticTypeError(Exception):
-    """A statically detectable type or name error."""
+    """A statically detectable type or name error with optional source span."""
+
+    def __init__(self, message, span=None):
+        super().__init__(message)
+        self.span = span
+
+
+_SOURCE_SPANS = ContextVar("frost_source_spans", default=None)
 
 
 def type_of(value):
@@ -46,6 +55,16 @@ def unify(left, right):
 
 
 def infer(expression, environment, functions):
+    try:
+        return _infer(expression, environment, functions)
+    except StaticTypeError as error:
+        spans = _SOURCE_SPANS.get()
+        if error.span is None and spans is not None:
+            error.span = spans.get(id(expression))
+        raise
+
+
+def _infer(expression, environment, functions):
     kind = expression[0]
     if kind == "literal":
         return type_of(expression[1])
@@ -314,7 +333,7 @@ def merge_return_types(name, return_types, has_fallthrough):
     return result
 
 
-def check(statements):
+def _check(statements):
     function_nodes = []
     functions = {}
     for statement in statements:
@@ -391,3 +410,12 @@ def check(statements):
         )
         if return_type not in (UNKNOWN, "Unit") and not always_returns(function.body):
             raise StaticTypeError(f"Function {function.name!r} must return {return_type} on every path")
+
+
+def check(statements, source_spans=None):
+    """Check a program and attach the narrowest available expression span to errors."""
+    token = _SOURCE_SPANS.set(source_spans)
+    try:
+        return _check(statements)
+    finally:
+        _SOURCE_SPANS.reset(token)
