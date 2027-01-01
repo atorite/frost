@@ -54,6 +54,12 @@ def unify(left, right):
     raise StaticTypeError(f"List elements must have compatible types, got {left} and {right}")
 
 
+def _raise_at(node, message):
+    spans = _SOURCE_SPANS.get()
+    span = spans.get(id(node)) if spans is not None else None
+    raise StaticTypeError(message, span=span)
+
+
 def infer(expression, environment, functions):
     try:
         return _infer(expression, environment, functions)
@@ -203,7 +209,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 raise StaticTypeError(f"Variable {name!r} is already declared")
             actual = infer(expression, environment, functions)
             if annotation is not None and not compatible(annotation, actual):
-                raise StaticTypeError(f"Variable {name!r} is declared {annotation} but initialized with {actual}")
+                _raise_at(expression, f"Variable {name!r} is declared {annotation} but initialized with {actual}")
             environment[name] = annotation or actual
             declared_names.add(name)
         elif kind == "set":
@@ -213,13 +219,13 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             actual = infer(expression, environment, functions)
             expected = environment[name]
             if not compatible(expected, actual):
-                raise StaticTypeError(f"Cannot assign {actual} to variable {name!r} of type {expected}")
+                _raise_at(expression, f"Cannot assign {actual} to variable {name!r} of type {expected}")
             if expected == "Unknown":
                 environment[name] = actual
         elif kind == "print":
             printed_type = infer(statement[1], environment, functions)
             if printed_type == "Unit":
-                raise StaticTypeError("Cannot print a Unit value")
+                _raise_at(statement[1], "Cannot print a Unit value")
         elif kind == "expression":
             infer(statement[1], environment, functions)
         elif kind == "return":
@@ -232,7 +238,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             _, condition, then_body, else_body = statement
             condition_type = infer(condition, environment, functions)
             if condition_type not in ("Bool", UNKNOWN):
-                raise StaticTypeError("An if condition must be a boolean")
+                _raise_at(condition, "An if condition must be a boolean")
             left_env = dict(environment)
             right_env = dict(environment)
             left_locals = {item[1] for item in then_body if item[0] == "let"}
@@ -250,7 +256,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             _, condition, body = statement
             condition_type = infer(condition, environment, functions)
             if condition_type not in ("Bool", UNKNOWN):
-                raise StaticTypeError("A while condition must be a boolean")
+                _raise_at(condition, "A while condition must be a boolean")
             loop_env = dict(environment)
             loop_locals = {item[1] for item in body if item[0] == "let"}
             check_block(body, loop_env, functions, in_function, return_type, set())
@@ -271,7 +277,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             elif iterable_type == UNKNOWN:
                 item_type = UNKNOWN
             else:
-                raise StaticTypeError("A for loop requires a list or text value")
+                _raise_at(iterable, "A for loop requires a list or text value")
             loop_env = dict(environment)
             loop_env[name] = item_type
             check_block(body, loop_env, functions, in_function, return_type, {name})
