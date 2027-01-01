@@ -359,9 +359,12 @@ class Parser:
             while lookahead < len(self.tokens) and self.tokens[lookahead].kind == "NEWLINE":
                 lookahead += 1
             else_body = ()
-            if lookahead < len(self.tokens) and self.tokens[lookahead].kind == "IDENT" and self.tokens[lookahead].value == "else":
+            if lookahead < len(self.tokens) and self.tokens[lookahead].kind == "IDENT" and self.tokens[lookahead].value == "elif":
+                self.index = lookahead
+                else_body = (self.statement(),)
+            elif lookahead < len(self.tokens) and self.tokens[lookahead].kind == "IDENT" and self.tokens[lookahead].value == "else":
                 self.index = lookahead + 1
-                if self.current().kind == "IDENT" and self.current().value == "if":
+                if self.current().kind == "IDENT" and self.current().value in ("if", "elif"):
                     else_body = (self.statement(),)
                 else:
                     else_body = self.block()
