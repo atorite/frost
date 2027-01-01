@@ -1,10 +1,16 @@
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from prototype.frost import FrostError, SourceMap, format_diagnostic, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_lexer_skips_source_map_work_for_valid_source(self):
+        with patch("prototype.frost.SourceMap.from_source") as build_map:
+            self.assertEqual([token.value for token in lex("let value = 42") if token.kind == "NUMBER"], ["42"])
+            build_map.assert_not_called()
+
     def test_lexer_records_exact_source_offsets(self):
         source = "let value = 12\nprint(value)"
         tokens = lex(source)

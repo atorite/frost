@@ -187,7 +187,9 @@ class ContinueSignal(Exception):
 
 def lex(source: str) -> list[Token]:
     tokens: list[Token] = []
-    source_map = SourceMap.from_source(source)
+    # Building a full source map is only needed for diagnostics. Keep the
+    # successful lexer path to a single regex pass over the source.
+    source_map = None
     line = column = 1
     for match in TOKEN_RE.finditer(source):
         kind = match.lastgroup
@@ -200,6 +202,8 @@ def lex(source: str) -> list[Token]:
             column = 1
             continue
         elif kind == "OTHER":
+            if source_map is None:
+                source_map = SourceMap.from_source(source)
             raise FrostError(
                 format_diagnostic(source_map, match.start(), f"Unexpected character {value!r}")
             )
