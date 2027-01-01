@@ -682,6 +682,10 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "expects 1 or 2 arguments"):
             run("assert(true, true, false)")
 
+    def test_assert_does_not_evaluate_success_message(self):
+        source = 'def make_message() -> Text {\n    print("message evaluated")\n    return "details"\n}\nassert(true, make_message())'
+        self.assertEqual(run(source), [])
+
     def test_unknown_names_offer_careful_spelling_suggestions(self):
         with self.assertRaises(FrostError) as variable_error:
             run('score = 42\nprint(scroe)')

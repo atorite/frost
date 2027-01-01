@@ -93,7 +93,17 @@ Run:
 
 The checker catches many type and name mistakes before the program executes. When it can locate the problem, it shows the source line and a caret. It may also suggest a likely spelling when a name is mistyped.
 
-## 8. Make a project
+## 8. Check assumptions with assert
+
+Use `assert` when a condition must be true for the program to continue:
+
+    score = 42
+    assert(score > 0)
+    assert(score < 100, "score is outside the expected range")
+
+The condition must be Bool. An optional message must be Text and is evaluated only if the assertion fails.
+
+## 9. Make a project
 
 Create a starter project:
 

@@ -33,3 +33,7 @@ for tool in tools {
 # Add types whenever you want more explicit guarantees.
 score: Int = 100
 print(score)
+
+# Assertions make important assumptions executable.
+assert(score >= 0, "score cannot be negative")
+print("All checks passed")
