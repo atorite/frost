@@ -139,6 +139,16 @@ A `for-in` loop iterates over a list, text, or range:
 
 `range` accepts one, two, or three Int arguments. A zero step is invalid. `break` exits the nearest loop and `continue` skips to its next iteration. The reference interpreter limits each while loop and each range/for loop to 100,000 iterations/items.
 
+## Assertions
+
+Use an assertion to make an assumption explicit:
+
+    score = 42
+    assert(score > 0)
+    assert(score < 100, "score is outside the expected range")
+
+The condition must be Bool. The optional message must be Text and is evaluated only when the condition is false. A failed assertion stops the current program with a clear assertion error.
+
 ## Lists and built-ins
 
 List literals use square brackets and zero-based indexing:
