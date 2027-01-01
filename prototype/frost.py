@@ -931,6 +931,17 @@ def evaluate(expression, environment, functions, output, depth=0):
 MAX_LOOP_ITERATIONS = 100_000
 
 
+def format_value(value):
+    """Format FROST values consistently without leaking Python list syntax."""
+    if isinstance(value, list):
+        return "[" + ", ".join(format_value(item) for item in value) + "]"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "unit"
+    return str(value)
+
+
 def runtime_type_name(value):
     if value is None: return "Unit"
     if isinstance(value, bool): return "Bool"
@@ -973,7 +984,7 @@ def execute(statements, environment, functions, output, depth=0):
             else:
                 environment.declare(name, value)
         elif statement[0] == "print":
-            output.append(str(evaluate(statement[1], environment, functions, output, depth)))
+            output.append(format_value(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
         elif statement[0] == "break":

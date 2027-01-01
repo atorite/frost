@@ -425,7 +425,7 @@ class FrostPrototypeTests(unittest.TestCase):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "collection_tools.frost"
         self.assertEqual(
             run(example_path.read_text(encoding="utf-8")),
-            ["Original:", "[4, 2, 4, 1, 2]", "Sorted copy:", "[1, 2, 2, 4, 4]", "Unique, preserving order:", "[4, 2, 1]", "First and last:", "4", "2", "First three:", "[4, 2, 4]", "After first two:", "[4, 1, 2]", "Alphabetical words:", "[apple, banana, pear]", "Any enabled:", "True", "All enabled:", "False", "Find banana:", "2", "Extended words:", "[pear, apple, banana, orange]"],
+            ["Original:", "[4, 2, 4, 1, 2]", "Sorted copy:", "[1, 2, 2, 4, 4]", "Unique, preserving order:", "[4, 2, 1]", "First and last:", "4", "2", "First three:", "[4, 2, 4]", "After first two:", "[4, 1, 2]", "Alphabetical words:", "[apple, banana, pear]", "Any enabled:", "true", "All enabled:", "false", "Find banana:", "2", "Extended words:", "[pear, apple, banana, orange]", "One language", "[20, 30]", "false", "true", "[7, 8, 9]", "[2, 4, 6, 8]", "[2, 4]", "FROST FROST ", "[2, 4, 2, 4]"],
         )
 
     def test_text_processing_example_runs(self):
@@ -621,7 +621,7 @@ class FrostPrototypeTests(unittest.TestCase):
         )
 
     def test_index_of_any_all_and_extend_validate_types(self):
-        with self.assertRaisesRegex(FrostError, "expects List[Bool]"):
+        with self.assertRaisesRegex(FrostError, r"expects List\\[Bool\\]"):
             run("any([1, 2])")
         with self.assertRaisesRegex(FrostError, "compatible list element"):
             run('index_of([1, 2], "one")')
@@ -747,7 +747,7 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_slice_validates_types_bounds_and_arity(self):
         with self.assertRaisesRegex(FrostError, "expects text or a list"):
             run("slice(12, 0, 1)")
-        with self.assertRaisesRegex(FrostError, "start must be an Int"):
+        with self.assertRaisesRegex(FrostError, "start and end indexes must be Int"):
             run('slice("abc", "0", 2)')
         with self.assertRaisesRegex(FrostError, "indexes cannot be negative"):
             run('slice("abc", -1, 2)')

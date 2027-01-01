@@ -300,7 +300,7 @@ def _infer(expression, environment, functions):
             if value_type not in ("Text", UNKNOWN) and not value_type.startswith("List["):
                 raise StaticTypeError("Function 'slice' expects text or a list")
             if start_type not in ("Int", UNKNOWN) or end_type not in ("Int", UNKNOWN):
-                raise StaticTypeError("Function 'slice' indexes must be Int")
+                raise StaticTypeError("Function 'slice' start and end indexes must be Int")
             return value_type
         if name == "reverse":
             if len(arguments) != 1:
