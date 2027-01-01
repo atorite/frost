@@ -70,7 +70,6 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout.splitlines(), ["42"])
 
-
     def test_new_command_creates_runnable_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             result = self.run_cli("new", "demo", "--directory", temporary)
@@ -81,6 +80,13 @@ class FrostCliTests(unittest.TestCase):
             run_result = self.run_cli(root / "main.frost")
             self.assertEqual(run_result.returncode, 0, run_result.stderr)
             self.assertEqual(run_result.stdout.splitlines(), ["Hello from FROST!"])
+
+    def test_new_command_creates_missing_parent_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "nested" / "projects"
+            result = self.run_cli("new", "demo", "--directory", destination)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((destination / "demo" / "main.frost").is_file())
 
     def test_new_command_refuses_to_overwrite_project(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -97,6 +103,7 @@ class FrostCliTests(unittest.TestCase):
             result = self.run_cli("new", "../outside", "--directory", temporary)
             self.assertEqual(result.returncode, 1)
             self.assertFalse((Path(temporary).parent / "outside").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

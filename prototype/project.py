@@ -3,29 +3,42 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 
 def create_project(name: str, destination: str | Path = ".") -> Path:
-    """Create a minimal, runnable FROST project without overwriting files."""
+    """Create a minimal, runnable FROST project without leaving partial output."""
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", name):
         raise ValueError("project name must start with a letter and contain only letters, numbers, '_' or '-'")
-    root = Path(destination) / name
+
+    parent = Path(destination)
+    parent.mkdir(parents=True, exist_ok=True)
+    root = parent / name
     if root.exists():
         raise FileExistsError(f"project directory already exists: {root}")
-    root.mkdir(parents=True)
-    (root / "main.frost").write_text(
-        'fn main() {\n    print("Hello from FROST!")\n}\n\nmain()\n',
-        encoding="utf-8",
-    )
-    (root / "README.md").write_text(
-        f"# {name}\n\nA small project written in FROST.\n\n"
-        "## Run\n\n"
-        "```sh\nfrost main.frost\n```\n\n"
-        "## Check without running\n\n"
-        "```sh\nfrost --check main.frost\n```\n",
-        encoding="utf-8",
-    )
+
+    staging = Path(tempfile.mkdtemp(prefix=f".{name}.", dir=parent))
+    staged_project = staging / name
+    try:
+        staged_project.mkdir()
+        (staged_project / "main.frost").write_text(
+            'fn main() {\n    print("Hello from FROST!")\n}\n\nmain()\n',
+            encoding="utf-8",
+        )
+        (staged_project / "README.md").write_text(
+            f"# {name}\n\nA small project written in FROST.\n\n"
+            "## Run\n\n"
+            "```sh\nfrost main.frost\n```\n\n"
+            "## Check without running\n\n"
+            "```sh\nfrost --check main.frost\n```\n",
+            encoding="utf-8",
+        )
+        # Rename within the same parent directory so publication is atomic.
+        staged_project.rename(root)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
     return root
 
 
