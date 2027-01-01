@@ -134,7 +134,7 @@ if answer > 40 {
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_float_abs_normalizes_negative_zero_like_interpreter(self):
-        source_text = "print(abs(-0.0))\\nprint(abs(-2.5))\\nprint(abs(0.0))"
+        source_text = "print(abs(-0.0))\nprint(abs(-2.5))\nprint(abs(0.0))"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "float-abs.frost"
