@@ -26,7 +26,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_emission_refuses_to_overwrite_the_source(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
-            original = "print(42)\\n"
+            original = "print(42)\n"
             source.write_text(original, encoding="utf-8")
 
             with self.assertRaisesRegex(ValueError, "different from the FROST source path"):
@@ -37,7 +37,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_compile_refuses_to_overwrite_the_source(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
-            original = "print(42)\\n"
+            original = "print(42)\n"
             source.write_text(original, encoding="utf-8")
 
             with self.assertRaisesRegex(ValueError, "different from the FROST source path"):
@@ -51,15 +51,15 @@ class FrostCEmissionTests(unittest.TestCase):
             source = root / "program.frost"
             output = root / "program"
             fake_compiler = root / "fake-compiler"
-            source.write_text("print(42)\\n", encoding="utf-8")
+            source.write_text("print(42)\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
             fake_compiler.write_text(
-                f"#!{sys.executable}\\n"
-                "from pathlib import Path\\n"
-                "import sys\\n"
-                "Path(sys.argv[-1]).write_text('partial build', encoding='utf-8')\\n"
-                "print('intentional compiler failure', file=sys.stderr)\\n"
-                "raise SystemExit(1)\\n",
+                f"#!{sys.executable}\n"
+                "from pathlib import Path\n"
+                "import sys\n"
+                "Path(sys.argv[-1]).write_text('partial build', encoding='utf-8')\n"
+                "print('intentional compiler failure', file=sys.stderr)\n"
+                "raise SystemExit(1)\n",
                 encoding="utf-8",
             )
             fake_compiler.chmod(0o755)
@@ -74,7 +74,7 @@ class FrostCEmissionTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "broken.frost"
             output = root / "generated.c"
-            source.write_text("let broken =\\n", encoding="utf-8")
+            source.write_text("let broken =\n", encoding="utf-8")
             output.write_text("previous C output", encoding="utf-8")
 
             with self.assertRaises(FrostError):
