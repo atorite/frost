@@ -139,6 +139,16 @@ A `for-in` loop iterates over a list, text, or range:
 
 `range` accepts one, two, or three Int arguments. A zero step is invalid. `break` exits the nearest loop and `continue` skips to its next iteration. The reference interpreter limits each while loop and each range/for loop to 100,000 iterations/items.
 
+## Printing several values
+
+Pass multiple expressions to one `print` call. FROST evaluates them from left to right and separates their displayed values with a space:
+
+    name = "FROST"
+    score = 42
+    print("Name:", name, "Score:", score)
+
+This produces `Name: FROST Score: 42` on one line.
+
 ## Assertions
 
 Use an assertion to make an assumption explicit:

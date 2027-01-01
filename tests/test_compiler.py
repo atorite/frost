@@ -82,6 +82,19 @@ if answer > 40 {
         self.assertIn("{\n        long long f_branch_value = 7;", generated)
         self.assertNotIn("long long f_branch_value;", generated)
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_prints_multiple_numeric_and_boolean_values(self):
+        source_text = "let value: Int = 42\nlet ratio: Float = 1.5\nprint(value, ratio, true, false)"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "multiple-print.frost"
+            executable = root / "multiple-print"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, "42 1.5 True False\n")
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
     def test_native_backend_rejects_text_program(self):
         with self.assertRaisesRegex(CodegenError, "Text literals"):
             generate_c('print("hello")')

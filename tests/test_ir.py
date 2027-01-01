@@ -13,9 +13,16 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(declaration.args[1].op, "binary")
         self.assertEqual(declaration.args[1].value, "+")
         self.assertEqual(output.op, "print")
-        self.assertEqual(output.args[0].op, "load")
-        self.assertEqual(output.args[0].value, "answer")
+        self.assertEqual(output.args[0][0].op, "load")
+        self.assertEqual(output.args[0][0].value, "answer")
         self.assertIsNotNone(output.span)
+
+    def test_lowers_multiple_print_values(self):
+        program = parse_to_ir('print("score", 42, true)')
+        output = program.statements[0]
+        self.assertEqual(output.op, "print")
+        self.assertEqual([item.op for item in output.args[0]], ["constant", "constant", "constant"])
+        self.assertEqual(output.args[0][1].value, 42)
 
     def test_lowers_functions_and_typed_parameters(self):
         program = parse_to_ir(

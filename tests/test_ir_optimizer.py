@@ -71,9 +71,9 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         outer_block = optimized.statements[0]
         inner_block = outer_block.args[0][0]
         print_statement = inner_block.args[0][0]
-        self.assertEqual((print_statement.args[0].op, print_statement.args[0].value), ("constant", 3))
+        self.assertEqual((print_statement.args[0][0].op, print_statement.args[0][0].value), ("constant", 3))
         self.assertIsNotNone(print_statement.span)
-        self.assertIsNotNone(print_statement.args[0].span)
+        self.assertIsNotNone(print_statement.args[0][0].span)
         self.assertEqual(optimize(optimized), optimized)
 
     def test_removes_constant_false_loop(self):

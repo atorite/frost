@@ -105,6 +105,17 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_text(self):
         self.assertEqual(run('let word = "hello"\nprint(word)'), ["hello"])
 
+    def test_print_multiple_values_with_spaces(self):
+        self.assertEqual(run('name = "FROST"\nscore = 42\nprint(name, score, true)'), ["FROST 42 True"])
+
+    def test_print_multiple_values_evaluates_left_to_right_once(self):
+        source = "let count = 0\nfn next() -> Int { set count = count + 1; return count }\nprint(next(), next(), count)"
+        self.assertEqual(run(source), ["1 2 2"])
+
+    def test_print_rejects_unit_values(self):
+        with self.assertRaisesRegex(FrostError, "Cannot print a Unit value"):
+            run('fn announce() { print("ready") }\nprint(announce(), 2)')
+
     def test_operator_precedence(self):
         self.assertEqual(run("print(2 + 3 * 4)"), ["14"])
 
