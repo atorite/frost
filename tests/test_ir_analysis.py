@@ -91,6 +91,20 @@ class IRAnalysisTests(unittest.TestCase):
         self.assertEqual(metrics.expression_count, 2501)
         self.assertEqual(metrics.maximum_expression_depth, 2501)
 
+    def test_analysis_and_call_graph_handle_deeply_nested_statement_blocks(self):
+        statement = IRStmt("return", (IRExpr("call", value="leaf"),))
+        for _ in range(1800):
+            statement = IRStmt("if", (IRExpr("constant", value=True), (statement,), ()))
+        function = IRFunction("caller", (), "Int", (statement,))
+        program = IRProgram((IRStmt("function", (function,)),))
+
+        metrics = analyze(program)
+        graph = call_graph(program).as_dict()
+
+        self.assertEqual(metrics.statement_count, 1802)
+        self.assertEqual(metrics.function_count, 1)
+        self.assertEqual(graph, {"caller": ("leaf",)})
+
     def test_call_graph_handles_deep_expression_trees(self):
         expression = IRExpr("call", value="target")
         for _ in range(2500):
