@@ -16,3 +16,14 @@ print(drop(values, 2))
 let words: List[Text] = ["pear", "apple", "banana"]
 print("Alphabetical words:")
 print(sorted(words))
+
+let flags: List<Bool> = [false, true, true]
+print("Any enabled:")
+print(any(flags))
+print("All enabled:")
+print(all(flags))
+print("Find banana:")
+print(index_of(words, "banana"))
+extend(words, ["orange"])
+print("Extended words:")
+print(words)

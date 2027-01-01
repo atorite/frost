@@ -421,6 +421,13 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_empty_list_infers_type_after_first_push(self):
         self.assertEqual(run("let values = []\npush(values, 7)\nprint(values[0])"), ["7"])
 
+    def test_collection_tools_example_runs(self):
+        example_path = Path(__file__).resolve().parents[1] / "examples" / "collection_tools.frost"
+        self.assertEqual(
+            run(example_path.read_text(encoding="utf-8")),
+            ["Original:", "[4, 2, 4, 1, 2]", "Sorted copy:", "[1, 2, 2, 4, 4]", "Unique, preserving order:", "[4, 2, 1]", "First and last:", "4", "2", "First three:", "[4, 2, 4]", "After first two:", "[4, 1, 2]", "Alphabetical words:", "[apple, banana, pear]", "Any enabled:", "True", "All enabled:", "False", "Find banana:", "2", "Extended words:", "[pear, apple, banana, orange]"],
+        )
+
     def test_text_processing_example_runs(self):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "text_processing.frost"
         self.assertEqual(
