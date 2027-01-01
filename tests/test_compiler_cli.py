@@ -44,6 +44,42 @@ class FrostCEmissionTests(unittest.TestCase):
 
             self.assertEqual(source.read_text(encoding="utf-8"), original)
 
+    def test_failed_native_build_preserves_previous_executable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            output = root / "program"
+            fake_compiler = root / "fake-compiler"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            output.write_text("previous build", encoding="utf-8")
+            fake_compiler.write_text(
+                f"#!{sys.executable}\\n"
+                "from pathlib import Path\\n"
+                "import sys\\n"
+                "Path(sys.argv[-1]).write_text('partial build', encoding='utf-8')\\n"
+                "raise SystemExit(1)\\n",
+                encoding="utf-8",
+            )
+            fake_compiler.chmod(0o755)
+
+            with self.assertRaisesRegex(RuntimeError, "partial build"):
+                compile_file(source, output, compiler=str(fake_compiler))
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
+
+    def test_failed_c_generation_preserves_previous_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "broken.frost"
+            output = root / "generated.c"
+            source.write_text("let broken =\\n", encoding="utf-8")
+            output.write_text("previous C output", encoding="utf-8")
+
+            with self.assertRaises(Exception):
+                emit_c_file(source, output)
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous C output")
+
     def test_defaults_output_to_c_extension(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
