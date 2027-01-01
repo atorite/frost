@@ -48,7 +48,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Route native C expression and statement code generation through optimized IR (the existing static checker still validates parser AST).
 - [x] Initial semantics-preserving constant folding and dead-branch simplification.
 - [ ] Broader optimization pipeline, profiling, and benchmark-driven tuning.
-- [x] Experimental C11 backend for the explicitly typed numeric/Boolean subset, including range-based for-in loops.
+- [x] Experimental C11 backend for the explicitly typed numeric/Boolean subset, including range-based for-in loops and native `abs`, `min`, and `max` helpers.
 - [x] Emit generated C source independently of invoking a native compiler.
 - [ ] Complete native backend covering the full language.
 - [ ] Debug information and profiling support.

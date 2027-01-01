@@ -310,7 +310,7 @@ for value in range(-9223372036854775807, -9223372036854775808, -2) {
 
 
     def test_native_numeric_builtins_generate_c_helpers(self):
-        generated = generate_c("print(abs(-7))\\nprint(abs(-2.5))\\nprint(min(8, 3, 5))\\nprint(max(-2, 4, 1.5))")
+        generated = generate_c("print(abs(-7))\nprint(abs(-2.5))\nprint(min(8, 3, 5))\nprint(max(-2, 4, 1.5))")
         self.assertIn("frost_abs((long long)", generated)
         self.assertIn("frost_abs_f((double)", generated)
         self.assertIn("frost_min_i(", generated)

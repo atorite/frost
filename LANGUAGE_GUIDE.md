@@ -111,6 +111,6 @@ List literals use square brackets and zero-based indexing:
 
 ## Native compiler boundary
 
-The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, and numeric/Boolean printing. It does not yet compile Text, lists, modules, or the entire reference language. It requires GCC or Clang.
+The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, numeric/Boolean printing, and the `abs`, `min`, and `max` numeric helpers. It does not yet compile Text, lists, modules, or the entire reference language. It requires GCC or Clang.
 
 The interpreter is the broader semantic prototype; native compilation support is still experimental.
