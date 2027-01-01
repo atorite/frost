@@ -152,4 +152,4 @@ cd hello
 frost main.frost
 ```
 
-The generator creates a runnable `main.frost` and a project README. This is a starter scaffold, not a web or game framework; those APIs are planned ecosystem work.
+The generator creates a runnable beginner-friendly `main.frost` (using simple assignments and `def`) and a project README. This is a starter scaffold, not a web or game framework; those APIs are planned ecosystem work.

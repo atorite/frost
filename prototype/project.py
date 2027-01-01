@@ -24,7 +24,7 @@ def create_project(name: str, destination: str | Path = ".") -> Path:
     try:
         staged_project.mkdir()
         (staged_project / "main.frost").write_text(
-            'fn main() {\n    print("Hello from FROST!")\n}\n\nmain()\n',
+            'def main():\n    language = "FROST"\n    print("Hello from " + language + "!")\n\nmain()\n',
             encoding="utf-8",
         )
         (staged_project / "README.md").write_text(

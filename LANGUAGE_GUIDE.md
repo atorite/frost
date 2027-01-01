@@ -35,7 +35,7 @@ You can write functions with either `def` or `fn`, and conditional branches with
         print("low")
     }
 
-The original explicit forms remain supported: `let`, `set`, `fn`, and `else if`. Type annotations, braces, and all existing language features remain available.
+The project generator also starts with this beginner-friendly style. The original explicit forms remain supported: `let`, `set`, `fn`, and `else if`. Type annotations, braces, and all existing language features remain available.
 
 See [examples/easy_start.frost](examples/easy_start.frost) for a complete beginner example.
 
