@@ -34,7 +34,7 @@ The editable install exposes `frost` and `frostc`. Native compilation still requ
 
 ## Learn FROST quickly
 
-FROST is designed to be approachable from the first line. Start with assignments that create variables automatically, familiar `def` functions, and `elif` branches:
+FROST has its own design: braces define code blocks, types remain available, and the language keeps its own compiler and runtime. The goal is to remove unnecessary ceremony, not to copy another language. Start with simple assignments, clear function definitions, and readable conditional branches:
 
 ```frost
 name = "FROST"

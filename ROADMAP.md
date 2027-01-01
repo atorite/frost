@@ -12,7 +12,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 ## Milestone 1 — FROST 0.1 reference prototype
 - [x] Lexer and parser for the first syntax subset.
 - [x] Variables, literals, arithmetic, and print.
-- [x] Beginner-friendly assignment syntax, optional type annotations, def/elif aliases, while retaining explicit let/set/fn/else-if forms.
+- [x] Beginner-friendly implicit assignment syntax, optional type annotations, def/elif aliases, while retaining explicit let/set/fn/else-if forms.
 - [x] A first-program tutorial example without removing typed or advanced features.
 - [x] Initial syntax and runtime error reporting.
 - [x] Automated tests and runnable examples.
