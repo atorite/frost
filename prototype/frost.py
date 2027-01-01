@@ -1147,7 +1147,13 @@ def check_source(source: str, filename: str = "<source>"):
     return statements
 
 
-def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path]):
+def _load_file_statements(
+    path: Path,
+    active: tuple[Path, ...],
+    loaded: set[Path],
+    node_spans: dict[int, SourceSpan],
+    span_sources: dict[int, tuple[SourceMap, str, list[Token]]],
+):
     resolved = path.resolve()
     if resolved in active:
         chain = " -> ".join(str(item) for item in (*active, resolved))
@@ -1158,10 +1164,16 @@ def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path
         source = resolved.read_text(encoding="utf-8")
     except OSError as error:
         raise FrostError(f"Cannot read imported module {resolved}: {error}") from error
+    source_map = SourceMap.from_source(source)
+    tokens = lex(source)
     try:
-        statements = Parser(lex(source), SourceMap.from_source(source)).parse()
+        parser = Parser(tokens, source_map)
+        statements = parser.parse()
     except FrostError as error:
         raise FrostError(f"{resolved}: {error}") from error
+    node_spans.update(parser.node_spans)
+    for span in parser.node_spans.values():
+        span_sources[id(span)] = (source_map, str(resolved), tokens)
     combined = []
     for statement in statements:
         if statement[0] == "import":
@@ -1169,7 +1181,11 @@ def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path
             candidate = requested if requested.suffix else requested.with_suffix(".frost")
             if not candidate.is_absolute():
                 candidate = resolved.parent / candidate
-            combined.extend(_load_file_statements(candidate, (*active, resolved), loaded))
+            combined.extend(
+                _load_file_statements(
+                    candidate, (*active, resolved), loaded, node_spans, span_sources
+                )
+            )
         else:
             combined.append(statement)
     loaded.add(resolved)
@@ -1178,10 +1194,18 @@ def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path
 
 def load_file(path: str | Path):
     """Load, statically check, and optimize a file with its relative imports."""
-    statements = _load_file_statements(Path(path), (), set())
+    node_spans = {}
+    span_sources = {}
+    statements = _load_file_statements(Path(path), (), set(), node_spans, span_sources)
     try:
-        static_check(statements)
+        static_check(statements, node_spans)
     except StaticTypeError as error:
+        source_info = span_sources.get(id(error.span)) if error.span is not None else None
+        if source_info is not None:
+            source_map, filename, tokens = source_info
+            message = suggest_name(str(error), tokens)
+            message = format_diagnostic(source_map, error.span.start, message, filename)
+            raise FrostError(message) from error
         raise FrostError(str(error)) from error
     return optimize(statements)
 

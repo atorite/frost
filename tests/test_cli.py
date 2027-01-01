@@ -132,6 +132,34 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn(str(module.resolve()), result.stderr)
 
+    def test_cli_reports_imported_module_type_errors_with_source_location(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            module = root / "values.frost"
+            module.write_text('let count: Int = "wrong"\n', encoding="utf-8")
+            source = root / "main.frost"
+            source.write_text('import "values"\nprint(1)\n', encoding="utf-8")
+            result = self.run_cli("--check", source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(f"{module.resolve()}:1:", result.stderr)
+            self.assertIn('let count: Int = "wrong"', result.stderr)
+            self.assertIn("^", result.stderr)
+
+    def test_cli_reports_type_errors_in_imported_function_bodies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            module = root / "math.frost"
+            module.write_text(
+                'fn broken() -> Int {\n  return "not an integer"\n}\n',
+                encoding="utf-8",
+            )
+            source = root / "main.frost"
+            source.write_text('import "math"\nprint(1)\n', encoding="utf-8")
+            result = self.run_cli("--check", source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(f"{module.resolve()}:2:", result.stderr)
+            self.assertIn("^", result.stderr)
+
     def test_cli_loads_diamond_import_only_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
