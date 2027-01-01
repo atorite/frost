@@ -71,7 +71,7 @@ class FrostPrototypeTests(unittest.TestCase):
         )
         self.assertEqual(
             diagnostic,
-            "main.frost:1:18: Unexpected character '@'\\n"
+            "main.frost:1:19: Unexpected character '@'\\n"
             "  |\\n"
             "1 | let answer = 40 + @\\n"
             "  |                  ^",
@@ -84,10 +84,10 @@ class FrostPrototypeTests(unittest.TestCase):
         )
         self.assertEqual(
             diagnostic,
-            "<source>:2:9: Unexpected character '@'\\n"
+            "<source>:2:8: Unexpected character '@'\\n"
             "  |\\n"
             "2 |     print(@)\\n"
-            "  |             ^",
+            "  |           ^",
         )
 
     def test_source_map_rejects_invalid_offsets_and_lines(self):
