@@ -101,7 +101,7 @@ if answer > 40 {
             root = Path(temporary)
             source = root / "float.frost"
             executable = root / "float"
-            source.write_text("print(2.0)\\nprint(lerp(0, 2, 0.5))", encoding="utf-8")
+            source.write_text("print(2.0)\nprint(lerp(0, 2, 0.5))", encoding="utf-8")
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), ["2.0", "1.0"])
