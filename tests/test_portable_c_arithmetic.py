@@ -40,7 +40,7 @@ class PortableIntegerArithmeticTests(unittest.TestCase):
         self.assertEqual(
             result.stdout.splitlines(),
             ["9223372036854775807", "-9223372036854775808",
-             "-922337049?"]
+             "-9223372030926249001", "9223372030926249001"]
         )
 
     def test_checked_multiplication_traps_on_overflow(self):
