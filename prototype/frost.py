@@ -133,6 +133,9 @@ class FrostError(Exception):
     """An error in FROST source or its evaluation."""
 
 
+_MISSING = object()
+
+
 @dataclass(slots=True)
 class Environment:
     values: dict[str, object]
@@ -143,8 +146,9 @@ class Environment:
         # Python's call stack just to resolve an outer variable.
         environment = self
         while environment is not None:
-            if name in environment.values:
-                return environment.values[name]
+            value = environment.values.get(name, _MISSING)
+            if value is not _MISSING:
+                return value
             environment = environment.parent
         raise FrostError(f"Unknown variable {name!r}")
 
@@ -164,7 +168,7 @@ class Environment:
     def assign(self, name: str, value: object) -> None:
         environment = self
         while environment is not None:
-            if name in environment.values:
+            if environment.values.get(name, _MISSING) is not _MISSING:
                 environment.values[name] = value
                 return
             environment = environment.parent

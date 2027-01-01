@@ -15,6 +15,8 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertTrue(current.contains("answer"))
         self.assertFalse(current.contains("missing"))
         self.assertEqual(current.get("answer"), 41)
+        root.values["unit_value"] = None
+        self.assertIsNone(current.get("unit_value"))
         current.assign("answer", 42)
         self.assertEqual(root.values["answer"], 42)
         with self.assertRaisesRegex(FrostError, "Cannot assign to unknown variable"):
