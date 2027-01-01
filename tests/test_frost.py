@@ -621,7 +621,7 @@ class FrostPrototypeTests(unittest.TestCase):
         )
 
     def test_index_of_any_all_and_extend_validate_types(self):
-        with self.assertRaisesRegex(FrostError, r"expects List\\[Bool\\]"):
+        with self.assertRaisesRegex(FrostError, r"expects List\[Bool\]"):
             run("any([1, 2])")
         with self.assertRaisesRegex(FrostError, "compatible list element"):
             run('index_of([1, 2], "one")')
@@ -659,7 +659,7 @@ class FrostPrototypeTests(unittest.TestCase):
             run("repeat_value(12, 2)")
 
     def test_static_errors_show_source_location_and_caret(self):
-        source = 'score: Int = 4\\nprint(scroe)'
+        source = 'score: Int = 4\nprint(scroe)'
         with self.assertRaises(FrostError) as caught:
             run(source)
         message = str(caught.exception)
@@ -670,11 +670,11 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_assert_checks_conditions_and_optional_messages(self):
         self.assertEqual(
-            run('assert(2 + 2 == 4)\\nprint("passed")'),
+            run('assert(2 + 2 == 4)\nprint("passed")'),
             ["passed"],
         )
         with self.assertRaisesRegex(FrostError, "Assertion failed: score must be positive"):
-            run('score = 0\\nassert(score > 0, "score must be positive")')
+            run('score = 0\nassert(score > 0, "score must be positive")')
         with self.assertRaisesRegex(FrostError, "condition must be Bool"):
             run("assert(1)")
         with self.assertRaisesRegex(FrostError, "message must be Text"):
@@ -684,7 +684,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_unknown_names_offer_careful_spelling_suggestions(self):
         with self.assertRaises(FrostError) as variable_error:
-            run('score = 42\\nprint(scroe)')
+            run('score = 42\nprint(scroe)')
         self.assertIn("Did you mean 'score'?", str(variable_error.exception))
         with self.assertRaises(FrostError) as function_error:
             run('pritn("hello")')
