@@ -85,6 +85,18 @@ Use slice, sorted, unique, reverse, and other collection helpers to work with va
     words = split("red,blue,green", ",")
     print(join(words, " / "))
 
+### Explicit conversions
+
+Convert values when data crosses a boundary, such as reading a numeric value stored as text:
+
+    raw_score = "87"
+    score: Int = to_int(raw_score)
+    ratio: Float = to_float("0.875")
+    print("Score: " + to_text(score))
+    print(to_text(ratio))
+
+`to_int` accepts Int, Float, or base-10 Text and truncates Float values toward zero. `to_float` accepts numeric values or numeric Text and rejects non-finite results. `to_text` formats any FROST value as Text. Invalid input is reported instead of silently becoming zero. These are reference-interpreter features for now.
+
 ## 7. Ask the checker before running
 
 Run:

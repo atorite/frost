@@ -1,0 +1,7 @@
+raw_score = "87"
+score: Int = to_int(raw_score)
+ratio: Float = to_float("0.875")
+
+print("Score: " + to_text(score))
+print("Ratio: " + to_text(ratio))
+print("Rounded down toward zero: " + to_text(to_int(-4.8)))
