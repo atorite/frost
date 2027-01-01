@@ -66,7 +66,7 @@ class IntermediateRepresentationTests(unittest.TestCase):
             "print(identity(values[0]))\n"
         )
         self.assertEqual(program.statements[1].args[1].op, "list")
-        call = program.statements[2].args[0]
+        call = program.statements[2].args[0][0]
         self.assertEqual(call.op, "call")
         self.assertEqual(call.value, "identity")
         self.assertEqual(call.args[0].op, "index")
@@ -102,7 +102,7 @@ class IntermediateRepresentationTests(unittest.TestCase):
             (output.span.start, output.span.end, output.span.line, output.span.column),
             (26, len(source), 2, 1),
         )
-        self.assertEqual(output.args[0].span.start, source.rindex("answer"))
+        self.assertEqual(output.args[0][0].span.start, source.rindex("answer"))
 
     def test_static_type_error_points_to_the_invalid_expression(self):
         source = "print(1 + \"wrong\")"

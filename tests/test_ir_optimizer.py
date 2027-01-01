@@ -62,7 +62,7 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertEqual(len(optimized.statements), 1)
         self.assertEqual(optimized.statements[0].op, "block")
         self.assertIsNotNone(optimized.statements[0].span)
-        self.assertEqual(optimized.statements[0].args[0][0].args[0].value, 1)
+        self.assertEqual(optimized.statements[0].args[0][0].args[0][0].value, 1)
 
 
     def test_optimizes_nested_blocks_recursively(self):
