@@ -2,6 +2,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from prototype.c_backend import CodegenError, generate_c
@@ -31,6 +32,27 @@ if answer > 40 {
     print(false)
 }
 """
+
+    def test_native_build_defaults_to_o3_and_accepts_an_override(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            with patch("prototype.compiler.subprocess.run") as run_process:
+                run_process.return_value.returncode = 0
+                compile_file(source, root / "default-build", compiler="cc")
+                default_args = run_process.call_args.args[0]
+                self.assertIn("-O3", default_args)
+                compile_file(source, root / "debug-build", compiler="cc", optimization_level="0")
+                debug_args = run_process.call_args.args[0]
+                self.assertIn("-O0", debug_args)
+
+    def test_native_build_rejects_unknown_optimization_level(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "optimization_level"):
+                compile_file(source, compiler="cc", optimization_level="fastest")
 
     def test_generates_c_for_typed_numeric_program(self):
         generated = generate_c(self.PROGRAM)
