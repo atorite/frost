@@ -530,6 +530,23 @@ def evaluate(expression, environment, functions, output, depth=0):
         if callee[0] != "variable":
             raise FrostError("Only named functions can be called in this prototype")
         name = callee[1]
+        if name == "abs":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'abs' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise FrostError("Function 'abs' expects a number")
+            return checked_integer(abs(value))
+        if name in ("min", "max"):
+            if len(argument_exprs) < 2:
+                raise FrostError(f"Function '{name}' expects at least 2 arguments")
+            values = [
+                evaluate(argument, environment, functions, output, depth)
+                for argument in argument_exprs
+            ]
+            if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+                raise FrostError(f"Function '{name}' expects numeric arguments")
+            return min(values) if name == "min" else max(values)
         if name == "len":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'len' expects 1 argument")

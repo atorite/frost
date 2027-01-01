@@ -102,6 +102,26 @@ def _infer(expression, environment, functions):
         if callee[0] != "variable":
             raise StaticTypeError("Only named functions can be called")
         name = callee[1]
+        if name == "abs":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'abs' expects 1 argument")
+            argument_type = infer(arguments[0], environment, functions)
+            if argument_type not in NUMERIC | {UNKNOWN}:
+                raise StaticTypeError("Function 'abs' expects a number")
+            return argument_type
+        if name in ("min", "max"):
+            if len(arguments) < 2:
+                raise StaticTypeError(f"Function '{name}' expects at least 2 arguments")
+            result_type = UNKNOWN
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in NUMERIC | {UNKNOWN}:
+                    raise StaticTypeError(f"Function '{name}' expects numeric arguments")
+                if result_type == UNKNOWN:
+                    result_type = argument_type
+                elif argument_type != UNKNOWN:
+                    result_type = unify(result_type, argument_type)
+            return result_type
         if name == "range":
             if len(arguments) not in (1, 2, 3):
                 raise StaticTypeError("Function 'range' expects 1, 2, or 3 arguments")

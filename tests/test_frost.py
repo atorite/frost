@@ -513,5 +513,36 @@ class FrostPrototypeTests(unittest.TestCase):
             run(source)
 
 
+    def test_abs_builtin_for_int_and_float(self):
+        self.assertEqual(run("print(abs(-7))\\nprint(abs(-2.5))"), ["7", "2.5"])
+
+    def test_abs_rejects_boolean(self):
+        with self.assertRaisesRegex(FrostError, "abs.*number"):
+            run("print(abs(true))")
+
+    def test_abs_detects_signed_integer_minimum_overflow(self):
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(abs(-9223372036854775808))")
+
+    def test_min_and_max_accept_multiple_numeric_values(self):
+        self.assertEqual(
+            run("print(min(8, 3, 5))\\nprint(max(-2, 4, 1.5))"),
+            ["3", "4"],
+        )
+
+    def test_min_and_max_reject_non_numeric_values(self):
+        with self.assertRaisesRegex(FrostError, "min.*numeric"):
+            run('print(min(1, "two"))')
+
+    def test_min_and_max_require_two_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects at least 2"):
+            run("print(max(1))")
+
+    def test_numeric_builtins_are_checked_statically(self):
+        with self.assertRaisesRegex(FrostError, "abs.*number"):
+            run('print(abs("ice"))')
+        with self.assertRaisesRegex(FrostError, "max.*numeric"):
+            run('print(max(1, false))')
+
 if __name__ == "__main__":
     unittest.main()

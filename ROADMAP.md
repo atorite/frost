@@ -25,7 +25,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Infer unannotated function return types through local bindings and nested control-flow blocks.
 - [ ] Parameter inference, richer control-flow analysis, and advanced type features.
 - [x] Boolean values, comparisons, short-circuit logic, conditional branches, reassignment, bounded while loops, and break/continue in the reference interpreter.
-- [x] Homogeneous generic lists, indexing, and len/push/range built-ins.
+- [x] Homogeneous generic lists, indexing, and len/push/range built-ins.\n- [x] Shared numeric built-ins: abs, min, and max, with static argument checks.
 - [x] For-in iteration over lists, text, and bounded ranges.
 - [ ] Maps, sets, slices, and richer collection operations.
 - [ ] Modules and imports.
@@ -61,7 +61,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 ## Milestone 5 — Ecosystem
 - [x] Minimal project generator (`frost new`) for runnable starter projects.
 - [x] Document the single-language, multi-target architecture.
-- [ ] Standard library shared by all FROST programs.
+- [ ] Expand the shared built-in set into a documented standard library.
 - [ ] Package manager.
 - [ ] Formatter and language server.
 - [ ] Documentation website.

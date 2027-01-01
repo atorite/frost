@@ -107,7 +107,7 @@ List literals use square brackets and zero-based indexing:
     push(numbers, 40)
     print(len(numbers))
 
-`len` accepts text or a list. `push` appends one value to a list. Negative indices are not supported in the current prototype.
+`len` accepts text or a list. `push` appends one value to a list. The numeric helpers `abs(value)`, `min(a, b, ...)`, and `max(a, b, ...)` accept numeric values; `min` and `max` require at least two arguments. `abs` preserves Int/Float type and reports overflow for the minimum signed 64-bit integer. `min` and `max` return the numeric minimum or maximum, with mixed Int/Float inputs producing a Float-compatible result. Negative indices are not supported in the current prototype.
 
 ## Native compiler boundary
 
