@@ -113,8 +113,8 @@ class FrostCEmissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "valid.frost"
             source.write_text(
-                "fn add(a: Int, b: Int) -> Int { return a + b }\\n"
-                "print(add(20, 22))\\n",
+                "fn add(a: Int, b: Int) -> Int { return a + b }\n"
+                "print(add(20, 22))\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -129,7 +129,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_cli_check_reports_static_errors_without_traceback(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "invalid.frost"
-            source.write_text("let value: Int = true\\n", encoding="utf-8")
+            source.write_text("let value: Int = true\n", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "prototype.compiler", str(source), "--check"],
                 capture_output=True,
