@@ -29,10 +29,19 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertIsNotNone(optimized.statements[0].args[1].span)
         self.assertIsNotNone(optimized.statements[1].args[1].span)
 
+    def test_optimizer_keeps_spans_when_it_cannot_fold(self):
+        program = parse_to_ir("let value = 1 / 0\\n")
+        expression = optimize(program).statements[0].args[1]
+        self.assertEqual(expression.op, "binary")
+        self.assertIsNotNone(expression.span)
+        self.assertEqual(expression.span.start, 12)
+
     def test_does_not_fold_division_by_zero(self):
         program = parse_to_ir("let result = 1 / 0\n")
         optimized = optimize(program)
-        self.assertEqual(optimized.statements[0].args[1].op, "binary")
+        expression = optimized.statements[0].args[1]
+        self.assertEqual(expression.op, "binary")
+        self.assertIsNotNone(expression.span)
 
     def test_simplifies_constant_branch(self):
         program = parse_to_ir("if true { print(1) } else { print(2) }\n")
