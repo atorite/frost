@@ -70,6 +70,18 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout.splitlines(), ["42"])
 
+    def test_cli_runs_conversion_example(self):
+        result = self.run_cli(ROOT / "examples" / "conversions.frost")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "Score: 87",
+                "Ratio: 0.875",
+                "Rounded down toward zero: -4",
+            ],
+        )
+
     def test_cli_runs_relative_imported_module(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
