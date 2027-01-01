@@ -143,6 +143,24 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name == "split":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'split' expects 2 arguments")
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError("Function 'split' expects Text arguments")
+            return "List[Text]"
+        if name == "join":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'join' expects 2 arguments")
+            list_type = infer(arguments[0], environment, functions)
+            separator_type = infer(arguments[1], environment, functions)
+            if list_type not in ("List[Text]", UNKNOWN):
+                raise StaticTypeError("Function 'join' expects List[Text] as its first argument")
+            if separator_type not in ("Text", UNKNOWN):
+                raise StaticTypeError("Function 'join' expects Text as its second argument")
+            return "Text"
         if name in ("starts_with", "ends_with", "replace"):
             expected = 3 if name == "replace" else 2
             if len(arguments) != expected:

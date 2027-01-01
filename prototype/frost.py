@@ -572,6 +572,23 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(value, (str, list)):
                 raise FrostError("Function 'len' expects text or a list")
             return len(value)
+        if name == "split":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'split' expects 2 arguments")
+            text, separator = [evaluate(argument, environment, functions, output, depth) for argument in argument_exprs]
+            if not isinstance(text, str) or not isinstance(separator, str):
+                raise FrostError("Function 'split' expects Text arguments")
+            if separator == "":
+                raise FrostError("Function 'split' separator cannot be empty")
+            return text.split(separator)
+        if name == "join":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'join' expects 2 arguments")
+            values = evaluate(argument_exprs[0], environment, functions, output, depth)
+            separator = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if not isinstance(values, list) or any(not isinstance(value, str) for value in values) or not isinstance(separator, str):
+                raise FrostError("Function 'join' expects List[Text] and Text arguments")
+            return separator.join(values)
         if name in ("starts_with", "ends_with", "replace"):
             expected = 3 if name == "replace" else 2
             if len(argument_exprs) != expected:

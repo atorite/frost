@@ -556,6 +556,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "numeric arguments"):
             run('print(lerp(0, "ten", 0.5))')
 
+    def test_split_and_join_text_builtins(self):
+        self.assertEqual(
+            run('let words = split("one,two,three", ",")\nprint(len(words))\nprint(join(words, " / "))\nprint(join([], ","))'),
+            ["3", "one / two / three", ""],
+        )
+
+    def test_split_and_join_validate_arguments(self):
+        with self.assertRaisesRegex(FrostError, "separator cannot be empty"):
+            run('print(split("abc", ""))')
+        with self.assertRaisesRegex(FrostError, "List[Text]"):
+            run('print(join([1, 2], ","))')
+
     def test_text_prefix_suffix_and_replace_builtins(self):
         self.assertEqual(
             run('print(starts_with("FROST language", "FROST"))\nprint(ends_with("FROST language", "language"))\nprint(ends_with("FROST", "ice"))\nprint(replace("ice ice", "ice", "snow"))'),
