@@ -101,6 +101,12 @@ class IRGenerator:
                 if any(item not in ("Int", "Float") for item in argument_types):
                     raise CodegenError(f"{name}(...) requires numeric arguments")
                 return "Float" if "Float" in argument_types else "Int"
+            if name == "lerp":
+                if len(expression.args) != 3:
+                    raise CodegenError("lerp(...) expects exactly three arguments")
+                if any(self._infer(arg, environment) not in ("Int", "Float") for arg in expression.args):
+                    raise CodegenError("lerp(...) requires numeric arguments")
+                return "Float"
             if name == "clamp":
                 if len(expression.args) != 3:
                     raise CodegenError("clamp(...) expects exactly three arguments")
@@ -174,6 +180,9 @@ class IRGenerator:
                 for value in values[1:]:
                     result = f"{helper}({result}, ({c_cast})({value}))"
                 return result
+            if name == "lerp":
+                values = [self.expression(arg, environment) for arg in node.args]
+                return f"frost_lerp_f((double)({values[0]}), (double)({values[1]}), (double)({values[2]}))"
             if name == "clamp":
                 result_type = self._infer(node, environment)
                 helper = "frost_clamp_f" if result_type == "Float" else "frost_clamp_i"
@@ -333,6 +342,7 @@ class IRGenerator:
             "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",
             "static double frost_min_f(double a, double b) { return a <= b ? a : b; }",
             "static double frost_max_f(double a, double b) { return a >= b ? a : b; }",
+            "static double frost_lerp_f(double start, double end, double amount) { return start + (end - start) * amount; }",
             'static void frost_bad_clamp(void) { fputs("FROST error: clamp lower bound exceeds upper bound\\n", stderr); exit(1); }',
             "static long long frost_clamp_i(long long value, long long lower, long long upper) { if (lower > upper) frost_bad_clamp(); return value < lower ? lower : (value > upper ? upper : value); }",
             "static double frost_clamp_f(double value, double lower, double upper) { if (lower > upper) frost_bad_clamp(); return value < lower ? lower : (value > upper ? upper : value); }",

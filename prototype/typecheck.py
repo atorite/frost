@@ -122,6 +122,14 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name == "lerp":
+            if len(arguments) != 3:
+                raise StaticTypeError("Function 'lerp' expects 3 arguments")
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in NUMERIC | {UNKNOWN}:
+                    raise StaticTypeError("Function 'lerp' expects numeric arguments")
+            return "Float"
         if name == "clamp":
             if len(arguments) != 3:
                 raise StaticTypeError("Function 'clamp' expects 3 arguments")

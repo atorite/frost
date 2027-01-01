@@ -544,6 +544,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "max.*numeric"):
             run('print(max(1, false))')
 
+    def test_lerp_interpolates_numeric_values(self):
+        self.assertEqual(
+            run('print(lerp(0, 10, 0.5))\nprint(lerp(10, 20, 0))\nprint(lerp(10, 20, 1))\nprint(lerp(10, 20, 1.5))'),
+            ["5", "10", "20", "25"],
+        )
+
+    def test_lerp_rejects_invalid_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects 3 arguments"):
+            run("print(lerp(0, 10))")
+        with self.assertRaisesRegex(FrostError, "numeric arguments"):
+            run('print(lerp(0, "ten", 0.5))')
+
     def test_contains_searches_text_and_lists(self):
         self.assertEqual(
             run('print(contains("FROST language", "language"))\nprint(contains("FROST", "ice"))\nprint(contains([2, 4, 6], 4))\nprint(contains([2, 4, 6], 5))'),

@@ -547,6 +547,14 @@ def evaluate(expression, environment, functions, output, depth=0):
             if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
                 raise FrostError(f"Function '{name}' expects numeric arguments")
             return min(values) if name == "min" else max(values)
+        if name == "lerp":
+            if len(argument_exprs) != 3:
+                raise FrostError("Function 'lerp' expects 3 arguments")
+            values = [evaluate(argument, environment, functions, output, depth) for argument in argument_exprs]
+            if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+                raise FrostError("Function 'lerp' expects numeric arguments")
+            start, end, amount = values
+            return start + (end - start) * amount
         if name == "clamp":
             if len(argument_exprs) != 3:
                 raise FrostError("Function 'clamp' expects 3 arguments")

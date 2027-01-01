@@ -352,6 +352,25 @@ print(min(2, 3.5))
             self.assertIn("Int overflow", result.stderr)
 
 
+    def test_native_lerp_generates_float_helper(self):
+        generated = generate_c("print(lerp(0, 10, 0.5))")
+        self.assertIn("frost_lerp_f(", generated)
+
+    def test_native_lerp_rejects_non_numeric_arguments(self):
+        with self.assertRaisesRegex(CodegenError, "numeric arguments"):
+            generate_c('print(lerp(0, "ten", 0.5))')
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_lerp_compile_and_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "lerp.frost"
+            executable = root / "lerp"
+            source.write_text("print(lerp(0, 10, 0.5))\nprint(lerp(10, 20, 1.5))", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["5", "25"])
+
     def test_native_clamp_generates_typed_helpers(self):
         generated = generate_c('print(clamp(12, 0, 10))\nprint(clamp(2.5, 0, 2))')
         self.assertIn('frost_clamp_i(', generated)
