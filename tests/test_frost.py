@@ -71,22 +71,22 @@ class FrostPrototypeTests(unittest.TestCase):
         )
         self.assertEqual(
             diagnostic,
-            "main.frost:1:19: Unexpected character '@'\\n"
-            "  |\\n"
-            "1 | let answer = 40 + @\\n"
+            "main.frost:1:19: Unexpected character '@'\n"
+            "  |\n"
+            "1 | let answer = 40 + @\n"
             "  |                   ^",
         )
 
     def test_format_diagnostic_handles_multiline_and_tabs(self):
-        source = "fn main() {\\n\\tprint(@)\\n}"
+        source = "fn main() {\n\tprint(@)\n}"
         diagnostic = format_diagnostic(
             SourceMap.from_source(source), source.index("@"), "Unexpected character '@'"
         )
         self.assertEqual(
             diagnostic,
-            "<source>:2:8: Unexpected character '@'\\n"
-            "  |\\n"
-            "2 |     print(@)\\n"
+            "<source>:2:8: Unexpected character '@'\n"
+            "  |\n"
+            "2 |     print(@)\n"
             "  |           ^",
         )
 
