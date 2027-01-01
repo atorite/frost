@@ -52,6 +52,20 @@ Integer overflow is reported rather than silently wrapping. A value outside the 
 
 `+` supports numbers or two text values. Boolean operators short-circuit. Conditions must be Boolean; values are never treated as truthy or falsey.
 
+## Collection helpers
+
+    let values: List<Int> = [4, 2, 4, 1, 2]
+    print(sorted(values))  # [1, 2, 2, 4, 4]
+    print(unique(values))  # [4, 2, 1]
+    print(first(values))   # 4
+    print(last(values))    # 2
+    print(take(values, 3))
+    print(drop(values, 2))
+
+`sorted` accepts homogeneous numeric or text lists and returns a new sorted list. `unique` preserves the order of first occurrences. `first` and `last` reject empty values. `take` and `drop` accept text or lists and a non-negative Int count; counts larger than the value length are allowed.
+
+These helpers currently run in the reference interpreter; the experimental native backend does not yet support lists or text.
+
 ## Functions
 
 Function parameters and return types may be annotated:

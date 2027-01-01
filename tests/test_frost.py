@@ -604,6 +604,20 @@ class FrostPrototypeTests(unittest.TestCase):
             ["[1, 1, 2, 3, 3]", "[3, 1, 2]", "3", "1", "[3, 1, 3]", "[3, 2, 1]", "FR", "OST"],
         )
 
+    def test_collection_helpers_support_text_and_preserve_original_lists(self):
+        self.assertEqual(
+            run('let words: List[Text] = ["pear", "apple", "pear", "banana"]\nprint(sorted(words))\nprint(unique(words))\nprint(words)\nprint(first("FROST"))\nprint(last("FROST"))\nprint(take([1, 2], 8))\nprint(drop([1, 2], 8))'),
+            ["[apple, banana, pear, pear]", "[pear, apple, banana]", "[pear, apple, pear, banana]", "F", "T", "[1, 2]", "[]"],
+        )
+
+    def test_collection_helpers_have_static_type_checks(self):
+        with self.assertRaisesRegex(FrostError, "expects a list"):
+            run('print(sorted("abc"))')
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("print(first(42))")
+        with self.assertRaisesRegex(FrostError, "count must be an Int"):
+            run('print(take([1, 2], "one"))')
+
     def test_collection_helpers_validate_inputs(self):
         with self.assertRaisesRegex(FrostError, "empty value"):
             run("first([])")

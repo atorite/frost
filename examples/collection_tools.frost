@@ -1,0 +1,18 @@
+let values: List<Int> = [4, 2, 4, 1, 2]
+print("Original:")
+print(values)
+print("Sorted copy:")
+print(sorted(values))
+print("Unique, preserving order:")
+print(unique(values))
+print("First and last:")
+print(first(values))
+print(last(values))
+print("First three:")
+print(take(values, 3))
+print("After first two:")
+print(drop(values, 2))
+
+let words: List[Text] = ["pear", "apple", "banana"]
+print("Alphabetical words:")
+print(sorted(words))

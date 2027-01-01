@@ -40,9 +40,10 @@ The repository includes runnable examples for the reference interpreter:
 python prototype/frost.py examples/hello.frost
 python prototype/frost.py examples/text_processing.frost
 python prototype/frost.py examples/collections.frost
+python prototype/frost.py examples/collection_tools.frost
 ```
 
-`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. These examples use the reference interpreter; the experimental native compiler does not yet support Text or lists.
+`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. `collection_tools.frost` demonstrates sorting, stable duplicate removal, endpoint access, and prefix/suffix operations. These examples use the reference interpreter; the experimental native compiler does not yet support Text or lists.
 
 ## Try the prototype
 
