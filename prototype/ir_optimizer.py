@@ -9,8 +9,8 @@ _INT_MIN = -(2**63)
 _INT_MAX = 2**63 - 1
 
 
-def _constant(value):
-    return IRExpr("constant", value=value)
+def _constant(value, span=None):
+    return IRExpr("constant", value=value, span=span)
 
 
 def optimize_expression(expression: IRExpr) -> IRExpr:
@@ -27,10 +27,10 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
                 elif expression.value == "not" and isinstance(value, bool):
                     result = not value
                 else:
-                    return IRExpr("unary", (operand,), expression.value)
+                    return IRExpr("unary", (operand,), expression.value, expression.span)
                 if isinstance(result, int) and not isinstance(result, bool) and not (_INT_MIN <= result <= _INT_MAX):
                     return IRExpr("unary", (operand,), expression.value)
-                return _constant(result)
+                return _constant(result, expression.span)
             except (ArithmeticError, OverflowError):
                 return IRExpr("unary", (operand,), expression.value)
         return IRExpr("unary", (operand,), expression.value)
@@ -48,7 +48,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
             return optimize_expression(expression.args[1])
         right = optimize_expression(expression.args[1])
         if left.op != "constant" or right.op != "constant":
-            return IRExpr("binary", (left, right), operator)
+            return IRExpr("binary", (left, right), operator, expression.span)
 
         a, b = left.value, right.value
         operations = {
@@ -78,11 +78,11 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
         return _constant(result)
 
     if expression.op in ("list",):
-        return IRExpr(expression.op, tuple(optimize_expression(item) for item in expression.args), expression.value)
+        return IRExpr(expression.op, tuple(optimize_expression(item) for item in expression.args), expression.value, expression.span)
     if expression.op == "index":
-        return IRExpr("index", tuple(optimize_expression(item) for item in expression.args), expression.value)
+        return IRExpr("index", tuple(optimize_expression(item) for item in expression.args), expression.value, expression.span)
     if expression.op == "call":
-        return IRExpr("call", tuple(optimize_expression(item) for item in expression.args), expression.value)
+        return IRExpr("call", tuple(optimize_expression(item) for item in expression.args), expression.value, expression.span)
     return expression
 
 
@@ -92,14 +92,14 @@ def optimize_statements(statements: tuple[IRStmt, ...]) -> tuple[IRStmt, ...]:
         op = statement.op
         if op == "declare":
             name, expression, annotation = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(expression), annotation)))
+            optimized.append(IRStmt(op, (name, optimize_expression(expression), annotation), statement.span))
         elif op == "assign":
             name, expression = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(expression))))
+            optimized.append(IRStmt(op, (name, optimize_expression(expression)), statement.span))
         elif op in ("print", "return", "evaluate"):
-            optimized.append(IRStmt(op, (optimize_expression(statement.args[0]),)))
+            optimized.append(IRStmt(op, (optimize_expression(statement.args[0]),), statement.span))
         elif op == "block":
-            optimized.append(IRStmt("block", (optimize_statements(statement.args[0]),)))
+            optimized.append(IRStmt("block", (optimize_statements(statement.args[0]),), statement.span))
         elif op == "if":
             condition = optimize_expression(statement.args[0])
             then_body = optimize_statements(statement.args[1])
@@ -107,25 +107,25 @@ def optimize_statements(statements: tuple[IRStmt, ...]) -> tuple[IRStmt, ...]:
             if condition.op == "constant" and isinstance(condition.value, bool):
                 selected = then_body if condition.value else else_body
                 if selected:
-                    optimized.append(IRStmt("block", (selected,)))
+                    optimized.append(IRStmt("block", (selected,), statement.span))
             else:
-                optimized.append(IRStmt("if", (condition, then_body, else_body)))
+                optimized.append(IRStmt("if", (condition, then_body, else_body), statement.span))
         elif op == "while":
             condition = optimize_expression(statement.args[0])
             body = optimize_statements(statement.args[1])
             if condition.op == "constant" and condition.value is False:
                 continue
-            optimized.append(IRStmt("while", (condition, body)))
+            optimized.append(IRStmt("while", (condition, body), statement.span))
         elif op == "for_each":
             name, iterable, body = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(iterable), optimize_statements(body))))
+            optimized.append(IRStmt(op, (name, optimize_expression(iterable), optimize_statements(body)), statement.span))
         elif op == "function":
             function = statement.args[0]
             from .ir import IRFunction
             optimized.append(IRStmt("function", (IRFunction(
                 function.name, function.parameters, function.return_type,
                 optimize_statements(function.body),
-            ),)))
+            ),), statement.span))
         else:
             optimized.append(statement)
     return tuple(optimized)
