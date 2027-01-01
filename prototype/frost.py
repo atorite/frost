@@ -117,6 +117,16 @@ def format_diagnostic(
     )
 
 
+@dataclass(frozen=True)
+class SourceSpan:
+    """Half-open source range retained for a parsed syntax node."""
+
+    start: int
+    end: int
+    line: int
+    column: int
+
+
 class FrostError(Exception):
     """An error in FROST source or its evaluation."""
 
@@ -196,8 +206,10 @@ def lex(source: str) -> list[Token]:
 
 
 class Parser:
-    def __init__(self, tokens: list[Token]):
+    def __init__(self, tokens: list[Token], source_map: SourceMap | None = None):
         self.tokens = tokens
+        self.source_map = source_map
+        self.node_spans: dict[int, SourceSpan] = {}
         self.index = 0
         self.function_depth = 0
         self.loop_depth = 0
@@ -268,6 +280,16 @@ class Parser:
         return tuple(statements)
 
     def statement(self):
+        start = self.current()
+        node = self._statement()
+        if self.source_map is not None:
+            end = self.tokens[self.index - 1]
+            self.node_spans[id(node)] = SourceSpan(
+                start.start, end.end, start.line, start.column
+            )
+        return node
+
+    def _statement(self):
         token = self.current()
         if token.kind == "IDENT" and token.value == "let":
             self.take()
@@ -379,6 +401,16 @@ class Parser:
         raise FrostError(f"Unknown statement {token.value!r} at {token.line}:{token.column}")
 
     def expression(self, minimum_precedence: int = 0):
+        start = self.current()
+        node = self._expression(minimum_precedence)
+        if self.source_map is not None:
+            end = self.tokens[self.index - 1]
+            self.node_spans[id(node)] = SourceSpan(
+                start.start, end.end, start.line, start.column
+            )
+        return node
+
+    def _expression(self, minimum_precedence: int = 0):
         token = self.take()
         if token.kind == "NUMBER":
             left = ("literal", float(token.value) if "." in token.value else int(token.value))
