@@ -340,6 +340,8 @@ class IRGenerator:
         main_lines = self.emit_block(self.program.statements, dict(self.global_types), 4, top_level=True)
         return "\n".join([
             "#include <stdbool.h>", "#include <limits.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
+            '_Static_assert(LLONG_MAX == 9223372036854775807LL, "FROST requires a 64-bit long long");',
+            '_Static_assert(LLONG_MIN == (-9223372036854775807LL - 1LL), "FROST requires a 64-bit long long");',
             "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             "static long long frost_add(long long a, long long b) { if ((b > 0 && a > LLONG_MAX - b) || (b < 0 && a < LLONG_MIN - b)) frost_overflow(); return a + b; }",

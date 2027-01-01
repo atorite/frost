@@ -358,6 +358,11 @@ for value in range(-9223372036854775807, -9223372036854775808, -2) {
 
 
 
+    def test_native_backend_requires_exact_64_bit_integer_range(self):
+        generated = generate_c("print(1)")
+        self.assertIn('_Static_assert(LLONG_MAX == 9223372036854775807LL', generated)
+        self.assertIn('_Static_assert(LLONG_MIN == (-9223372036854775807LL - 1LL)', generated)
+
     def test_native_numeric_builtins_generate_c_helpers(self):
         generated = generate_c("print(abs(-7))\nprint(abs(-2.5))\nprint(min(8, 3, 5))\nprint(max(-2, 4, 1.5))")
         self.assertIn("frost_abs((long long)", generated)
