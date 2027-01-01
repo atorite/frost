@@ -48,6 +48,22 @@ class PortableIntegerArithmeticTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Int overflow", result.stderr)
 
+    def test_checked_addition_and_subtraction_trap_on_overflow(self):
+        programs = (
+            "print(9223372036854775807 + 1)",
+            "print(-9223372036854775807 - 2)",
+        )
+        for source in programs:
+            with self.subTest(source=source):
+                result = self._run(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Int overflow", result.stderr)
+
+    def test_negative_by_negative_multiplication_traps_on_overflow(self):
+        result = self._run("print(-4611686018427387904 * -2)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Int overflow", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
