@@ -46,3 +46,19 @@ Run:
 The harness compiles `benchmarks/numeric_loop.frost`, runs the same program through the reference interpreter and the native backend, verifies identical output, and reports local median execution times plus compilation time.
 
 Benchmark results depend on the machine, operating system, Python version, C compiler, and compiler flags. Record those conditions and the exact source revision. These harnesses are measurement tools, not evidence that FROST is faster than another language.
+
+
+## Range-loop scaling
+
+Run:
+
+    python -m benchmarks.ranges --sizes 1000 10000 100000 --repeats 5
+
+This runs ascending and strided integer-range workloads at each requested size.
+For every case it verifies that the interpreter and native executable produce
+identical output, then reports their median end-to-end run times and the native
+compile time. The interpreter measurement includes parsing and static checking;
+the native measurement includes starting the compiled process. Treat the
+figures as local workload measurements, not isolated instruction throughput.
+The harness uses the same source for both execution paths and prints the
+platform and compiler details needed to record a result.

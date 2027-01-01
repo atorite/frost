@@ -36,3 +36,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Smoke-test IR pipeline benchmark
         run: python -m benchmarks.ir --lines 25 --repeats 2
+      - name: Smoke-test native range benchmark
+        run: python -m benchmarks.ranges --sizes 100 --repeats 1
