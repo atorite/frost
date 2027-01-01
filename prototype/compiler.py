@@ -45,7 +45,7 @@ def compile_file(
     with tempfile.TemporaryDirectory(prefix="frost-build-") as temporary:
         c_path = Path(temporary) / "program.c"
         c_path.write_text(generated, encoding="utf-8")
-        command = [compiler_path, "-std=c11", f"-O{optimization_level}"]
+        command = [compiler_path, "-std=c11", "-pedantic-errors", f"-O{optimization_level}"]
         if native_cpu:
             command.append("-march=native")
         command.extend(["-Wall", "-Wextra", str(c_path), "-o", str(output_path)])
