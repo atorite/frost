@@ -25,7 +25,14 @@ def emit_c_file(source_path: str | Path, output_path: str | Path | None = None) 
     return output_path
 
 
-def compile_file(source_path: str | Path, output_path: str | Path | None = None, compiler: str | None = None) -> Path:
+def compile_file(
+    source_path: str | Path,
+    output_path: str | Path | None = None,
+    compiler: str | None = None,
+    optimization_level: str = "3",
+) -> Path:
+    if optimization_level not in {"0", "1", "2", "3", "s"}:
+        raise ValueError("optimization_level must be one of: 0, 1, 2, 3, s")
     source_path = Path(source_path)
     output_path = Path(output_path) if output_path is not None else source_path.with_suffix("")
     compiler_path = compiler or shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
@@ -38,7 +45,7 @@ def compile_file(source_path: str | Path, output_path: str | Path | None = None,
         c_path = Path(temporary) / "program.c"
         c_path.write_text(generated, encoding="utf-8")
         result = subprocess.run(
-            [compiler_path, "-std=c11", "-O2", "-Wall", "-Wextra", str(c_path), "-o", str(output_path)],
+            [compiler_path, "-std=c11", f"-O{optimization_level}", "-Wall", "-Wextra", str(c_path), "-o", str(output_path)],
             capture_output=True,
             text=True,
             check=False,
@@ -55,6 +62,7 @@ def main() -> int:
     parser.add_argument("--version", action="version", version=f"FROST compiler {__version__}")
     parser.add_argument("-o", "--output", help="Output C file (with --emit-c) or executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
+    parser.add_argument("--opt-level", choices=("0", "1", "2", "3", "s"), default="3", help="Native optimization level (default: 3)")
     parser.add_argument("--emit-c", action="store_true", help="Write generated C source without compiling it")
     parser.add_argument("--dump-ir", action="store_true", help="Print a readable representation of the lowered IR")
     parser.add_argument("--dump-ir-stats", action="store_true", help="Print structural metrics for the lowered IR")
@@ -86,7 +94,7 @@ def main() -> int:
             output = emit_c_file(args.source, args.output)
             action = "Generated"
         else:
-            output = compile_file(args.source, args.output, args.cc)
+            output = compile_file(args.source, args.output, args.cc, args.opt_level)
             action = "Built"
     except (OSError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
         parser.exit(1, f"FROST compiler error: {error}\n")
