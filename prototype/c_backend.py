@@ -195,17 +195,22 @@ class IRGenerator:
             return f"f_fn_{name}({arguments})"
         raise CodegenError(f"Native backend does not support expression node {op!r}")
 
-    def emit_print(self, expression, environment, indent):
-        value_type = self._infer(expression, environment)
-        value = self.expression(expression, environment)
+    def emit_print(self, expressions, environment, indent):
         pad = " " * indent
-        if value_type == "Int":
-            return [f'{pad}printf("%lld\\n", (long long)({value}));']
-        if value_type == "Float":
-            return [f'{pad}frost_print_float((double)({value}));']
-        if value_type == "Bool":
-            return [f'{pad}printf("%s\\n", ({value}) ? "True" : "False");']
-        raise CodegenError(f"Native print does not yet support type {value_type}")
+        lines = []
+        for index, expression in enumerate(expressions):
+            value_type = self._infer(expression, environment)
+            value = self.expression(expression, environment)
+            suffix = "\\n" if index == len(expressions) - 1 else " "
+            if value_type == "Int":
+                lines.append(f'{pad}printf("%lld%s", (long long)({value}), "{suffix}");')
+            elif value_type == "Float":
+                lines.append(f'{pad}frost_print_float((double)({value}), {1 if index == len(expressions) - 1 else 0});')
+            elif value_type == "Bool":
+                lines.append(f'{pad}printf("%s%s", ({value}) ? "True" : "False", "{suffix}");')
+            else:
+                raise CodegenError(f"Native print does not yet support type {value_type}")
+        return lines
 
     def emit_block(self, statements, environment, indent=4, top_level=False):
         lines = []
@@ -331,7 +336,7 @@ class IRGenerator:
         main_lines = self.emit_block(self.program.statements, dict(self.global_types), 4, top_level=True)
         return "\n".join([
             "#include <stdbool.h>", "#include <limits.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
-            "static void frost_print_float(double value) { char buffer[64]; snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0\\n\", buffer); else printf(\"%s\\n\", buffer); }",
+            "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             "static long long frost_add(long long a, long long b) { long long r; if (__builtin_add_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_sub(long long a, long long b) { long long r; if (__builtin_sub_overflow(a, b, &r)) frost_overflow(); return r; }",

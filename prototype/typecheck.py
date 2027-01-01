@@ -531,9 +531,10 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 if expected == "Unknown":
                     environment[name] = actual
         elif kind == "print":
-            printed_type = infer(statement[1], environment, functions)
-            if printed_type == "Unit":
-                _raise_at(statement[1], "Cannot print a Unit value")
+            for expression in statement[1]:
+                printed_type = infer(expression, environment, functions)
+                if printed_type == "Unit":
+                    _raise_at(expression, "Cannot print a Unit value")
         elif kind == "expression":
             infer(statement[1], environment, functions)
         elif kind == "return":

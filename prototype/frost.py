@@ -353,9 +353,11 @@ class Parser:
         if token.kind == "IDENT" and token.value == "print":
             self.take()
             self.expect("OP", "(", "Expected '(' after print")
-            value = self.expression()
-            self.expect("OP", ")", "Expected ')' after print expression")
-            return ("print", value)
+            values = [self.expression()]
+            while self.match("OP", ","):
+                values.append(self.expression())
+            self.expect("OP", ")", "Expected ')' after print values")
+            return ("print", tuple(values))
         if token.kind == "IDENT" and token.value in ("if", "elif"):
             self.take()
             condition = self.expression()
@@ -1000,7 +1002,8 @@ def execute(statements, environment, functions, output, depth=0):
             else:
                 environment.declare(name, value)
         elif statement[0] == "print":
-            output.append(format_value(evaluate(statement[1], environment, functions, output, depth)))
+            values = [format_value(evaluate(expression, environment, functions, output, depth)) for expression in statement[1]]
+            output.append(" ".join(values))
         elif statement[0] == "return":
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))
         elif statement[0] == "break":

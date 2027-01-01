@@ -104,8 +104,10 @@ def optimize_statements(statements):
             optimized.append(("let", statement[1], fold_expression(statement[2]), statement[3]))
         elif kind == "set":
             optimized.append(("set", statement[1], fold_expression(statement[2])))
-        elif kind in ("print", "return"):
-            optimized.append((kind, fold_expression(statement[1])))
+        elif kind == "print":
+            optimized.append(("print", tuple(fold_expression(item) for item in statement[1])))
+        elif kind == "return":
+            optimized.append(("return", fold_expression(statement[1])))
         elif kind == "expression":
             optimized.append(("expression", fold_expression(statement[1])))
         elif kind == "if":

@@ -98,7 +98,7 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
     if op == "set":
         return IRStmt("assign", (statement[1], lower_expression(statement[2], spans)), span=span)
     if op == "print":
-        return IRStmt("print", (lower_expression(statement[1], spans),), span=span)
+        return IRStmt("print", (tuple(lower_expression(item, spans) for item in statement[1]),), span=span)
     if op == "return":
         return IRStmt("return", (lower_expression(statement[1], spans),), span=span)
     if op == "expression":
