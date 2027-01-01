@@ -1,0 +1,15 @@
+# Copying a list keeps the original independent.
+original: List[Int] = [3, 6, 9]
+working = copy(original)
+
+push(working, 12)
+set working[0] = 99
+
+print("Original:")
+print(original)
+print("Working copy:")
+print(working)
+
+# Text is immutable, so copy(text) returns the same text value.
+label = "FROST"
+print(copy(label))
