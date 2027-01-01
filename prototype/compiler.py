@@ -30,6 +30,7 @@ def compile_file(
     output_path: str | Path | None = None,
     compiler: str | None = None,
     optimization_level: str = "3",
+    native_cpu: bool = False,
 ) -> Path:
     if optimization_level not in {"0", "1", "2", "3", "s"}:
         raise ValueError("optimization_level must be one of: 0, 1, 2, 3, s")
@@ -44,8 +45,12 @@ def compile_file(
     with tempfile.TemporaryDirectory(prefix="frost-build-") as temporary:
         c_path = Path(temporary) / "program.c"
         c_path.write_text(generated, encoding="utf-8")
+        command = [compiler_path, "-std=c11", f"-O{optimization_level}"]
+        if native_cpu:
+            command.append("-march=native")
+        command.extend(["-Wall", "-Wextra", str(c_path), "-o", str(output_path)])
         result = subprocess.run(
-            [compiler_path, "-std=c11", f"-O{optimization_level}", "-Wall", "-Wextra", str(c_path), "-o", str(output_path)],
+            command,
             capture_output=True,
             text=True,
             check=False,
@@ -63,6 +68,7 @@ def main() -> int:
     parser.add_argument("-o", "--output", help="Output C file (with --emit-c) or executable path")
     parser.add_argument("--cc", help="C compiler executable (defaults to cc, clang, or gcc)")
     parser.add_argument("--opt-level", choices=("0", "1", "2", "3", "s"), default="3", help="Native optimization level (default: 3)")
+    parser.add_argument("--native-cpu", action="store_true", help="Tune the executable for the build machine; may reduce portability")
     parser.add_argument("--emit-c", action="store_true", help="Write generated C source without compiling it")
     parser.add_argument("--dump-ir", action="store_true", help="Print a readable representation of the lowered IR")
     parser.add_argument("--dump-ir-stats", action="store_true", help="Print structural metrics for the lowered IR")
@@ -94,7 +100,7 @@ def main() -> int:
             output = emit_c_file(args.source, args.output)
             action = "Generated"
         else:
-            output = compile_file(args.source, args.output, args.cc, args.opt_level)
+            output = compile_file(args.source, args.output, args.cc, args.opt_level, args.native_cpu)
             action = "Built"
     except (OSError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
         parser.exit(1, f"FROST compiler error: {error}\n")
