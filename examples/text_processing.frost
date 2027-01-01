@@ -1,0 +1,14 @@
+let title = "  FROST makes text useful  "
+let clean = trim(title)
+print(clean)
+print(upper(clean))
+print(lower("BUILD WITH FROST"))
+print(starts_with(clean, "FROST"))
+print(ends_with(clean, "useful"))
+print(replace(clean, "useful", "powerful"))
+
+let tags = split("compiler,interpreter,tooling", ",")
+print(len(tags))
+print(join(tags, " | "))
+print(count("banana", "an"))
+print(reverse("FROST"))

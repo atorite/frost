@@ -1,0 +1,20 @@
+let scores: List<Int> = [12, 18, 7, 18, 25]
+print("Score count:")
+print(len(scores))
+print("Total:")
+print(sum(scores))
+print("Average:")
+print(average(scores))
+print("Number of 18s:")
+print(count(scores, 18))
+print("Contains 25:")
+print(contains(scores, 25))
+print("Reversed scores:")
+print(reverse(scores))
+
+let total = 0
+for score in scores {
+    set total = total + score
+}
+print("Loop total:")
+print(total)

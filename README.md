@@ -32,6 +32,18 @@ frostc examples/native_numeric.frost -o native-program
 
 The editable install exposes `frost` and `frostc`. Native compilation still requires GCC or Clang.
 
+## Examples
+
+The repository includes runnable examples for the reference interpreter:
+
+```bash
+python prototype/frost.py examples/hello.frost
+python prototype/frost.py examples/text_processing.frost
+python prototype/frost.py examples/collections.frost
+```
+
+`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. These examples use the reference interpreter; the experimental native compiler does not yet support Text or lists.
+
 ## Try the prototype
 
 The prototype requires Python 3.10 or newer (CI-tested on Python 3.10–3.13). It supports variables, reassignment, arithmetic, Boolean logic, comparisons, conditional branches, bounded while/for-in loops, typed lists and indexing, printing, named functions, positional arguments, return values, an early static checker with optional type annotations, a small constant-folding optimizer, and checked signed 64-bit integer arithmetic in the reference runtime. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
