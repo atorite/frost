@@ -568,6 +568,32 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "empty list"):
             run("print(average([]))")
 
+    def test_reverse_text_and_lists(self):
+        self.assertEqual(
+            run('print(reverse("FROST"))\nprint(reverse([1, 2, 3]))'),
+            ["TSORF", "[3, 2, 1]"],
+        )
+
+    def test_reverse_preserves_list_type_and_rejects_invalid_values(self):
+        with self.assertRaisesRegex(FrostError, "text or a list"):
+            run("print(reverse(42))")
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            run('print(reverse("a", "b"))')
+
+    def test_count_text_and_list_matches(self):
+        self.assertEqual(
+            run('print(count("banana", "an"))\nprint(count([1, 2, 1, 1], 1))\nprint(count([], 9))'),
+            ["2", "3", "0"],
+        )
+
+    def test_count_rejects_invalid_searches(self):
+        with self.assertRaisesRegex(FrostError, "empty text"):
+            run('print(count("abc", ""))')
+        with self.assertRaisesRegex(FrostError, "second argument"):
+            run('print(count("abc", 1))')
+        with self.assertRaisesRegex(FrostError, "compatible list element"):
+            run('print(count([1, 2], "one"))')
+
     def test_upper_lower_and_trim_text_builtins(self):
         self.assertEqual(
             run('print(upper("frost"))\nprint(lower("FROST"))\nprint(trim("  frost  "))'),

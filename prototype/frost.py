@@ -565,6 +565,27 @@ def evaluate(expression, environment, functions, output, depth=0):
             if lower > upper:
                 raise FrostError("Function 'clamp' lower bound cannot exceed upper bound")
             return max(lower, min(value, upper))
+        if name == "reverse":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'reverse' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if isinstance(value, str):
+                return value[::-1]
+            if isinstance(value, list):
+                return list(reversed(value))
+            raise FrostError("Function 'reverse' expects text or a list")
+        if name == "count":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'count' expects 2 arguments")
+            target = evaluate(argument_exprs[0], environment, functions, output, depth)
+            value = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if isinstance(target, str) and isinstance(value, str):
+                if value == "":
+                    raise FrostError("Function 'count' cannot search for empty text")
+                return target.count(value)
+            if isinstance(target, list):
+                return sum(1 for item in target if item == value)
+            raise FrostError("Function 'count' expects Text/Text or List/element arguments")
         if name == "len":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'len' expects 1 argument")

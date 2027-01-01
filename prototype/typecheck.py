@@ -216,6 +216,32 @@ def _infer(expression, environment, functions):
                 if argument_type not in ("Int", UNKNOWN):
                     raise StaticTypeError("Function 'range' expects Int arguments")
             return "List[Int]"
+        if name == "reverse":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'reverse' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type == "Text" or value_type == UNKNOWN:
+                return value_type
+            if value_type.startswith("List["):
+                return value_type
+            raise StaticTypeError("Function 'reverse' expects text or a list")
+        if name == "count":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'count' expects 2 arguments")
+            target_type = infer(arguments[0], environment, functions)
+            value_type = infer(arguments[1], environment, functions)
+            if target_type == "Text":
+                if value_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError("Function 'count' expects Text as its second argument")
+                return "Int"
+            if target_type.startswith("List["):
+                element_type = target_type[5:-1]
+                if element_type != UNKNOWN and value_type not in (element_type, UNKNOWN) and not (element_type in NUMERIC and value_type in NUMERIC):
+                    raise StaticTypeError("Function 'count' expects a compatible list element")
+                return "Int"
+            if target_type == UNKNOWN:
+                return "Int"
+            raise StaticTypeError("Function 'count' expects Text or a list as its first argument")
         if name == "len":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'len' expects 1 argument")
