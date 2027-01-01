@@ -22,7 +22,7 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual((print_token.line, print_token.column), (2, 1))
 
     def test_source_map_resolves_offsets_across_lines(self):
-        source = "first\\nsecond\\nthird"
+        source = "first\nsecond\nthird"
         source_map = SourceMap.from_source(source)
         location = source_map.location(source.index("third") + 2)
         self.assertEqual((location.offset, location.line, location.column), (15, 3, 3))
@@ -31,7 +31,7 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_source_map_handles_empty_and_trailing_lines(self):
         empty = SourceMap.from_source("")
         self.assertEqual((empty.location(0).line, empty.location(0).column), (1, 1))
-        source_map = SourceMap.from_source("one\\n")
+        source_map = SourceMap.from_source("one\n")
         self.assertEqual(source_map.line_text(2), "")
         self.assertEqual((source_map.location(4).line, source_map.location(4).column), (2, 1))
 
