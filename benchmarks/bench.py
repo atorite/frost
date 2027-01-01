@@ -31,7 +31,7 @@ def measure(repeats: int = 3) -> None:
     with tempfile.TemporaryDirectory(prefix="frost-benchmark-") as temporary:
         executable = Path(temporary) / "numeric-loop"
         compile_started = time.perf_counter()
-        compile_file(SOURCE, executable, compiler=compiler)
+        compile_file(SOURCE, executable, compiler=compiler, native_cpu=True)
         compile_seconds = time.perf_counter() - compile_started
 
         interpreter_times = []
@@ -52,6 +52,7 @@ def measure(repeats: int = 3) -> None:
     print(f"Platform: {platform.platform()}")
     print(f"Python: {platform.python_version()}")
     print(f"C compiler: {compiler}")
+    print("Native flags: -O3 -march=native")
     print(f"Repeats: {repeats}")
     print(f"Native compile time: {compile_seconds * 1000:.2f} ms")
     print(f"Interpreter median: {statistics.median(interpreter_times) * 1000:.2f} ms")
