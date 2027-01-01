@@ -34,7 +34,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
                 return _constant(result, expression.span)
             except (ArithmeticError, OverflowError):
                 return IRExpr("unary", (operand,), expression.value, expression.span)
-        return IRExpr("unary", (operand,), expression.value)
+        return IRExpr("unary", (operand,), expression.value, expression.span)
 
     if expression.op == "binary":
         left = optimize_expression(expression.args[0])
@@ -46,7 +46,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
         if operator == "and" and left.op == "constant" and left.value is True:
             return replace(optimize_expression(expression.args[1]), span=expression.span)
         if operator == "or" and left.op == "constant" and left.value is False:
-            return optimize_expression(expression.args[1])
+            return replace(optimize_expression(expression.args[1]), span=expression.span)
         right = optimize_expression(expression.args[1])
         if left.op != "constant" or right.op != "constant":
             return IRExpr("binary", (left, right), operator, expression.span)
@@ -73,9 +73,9 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
         except (ArithmeticError, OverflowError, TypeError, ValueError):
             return IRExpr("binary", (left, right), operator, expression.span)
         if isinstance(result, int) and not isinstance(result, bool) and not (_INT_MIN <= result <= _INT_MAX):
-            return IRExpr("binary", (left, right), operator)
+            return IRExpr("binary", (left, right), operator, expression.span)
         if isinstance(result, float) and not math.isfinite(result):
-            return IRExpr("binary", (left, right), operator)
+            return IRExpr("binary", (left, right), operator, expression.span)
         return _constant(result, expression.span)
 
     if expression.op in ("list",):
