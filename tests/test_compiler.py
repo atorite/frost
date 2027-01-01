@@ -498,5 +498,41 @@ print(min(2, 3.5))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("FROST error: invariant broken", result.stderr)
 
+
+    def test_native_numeric_conversions_generate_checked_helpers(self):
+        generated = generate_c("print(to_int(4.9))\\nprint(to_float(7))")
+        self.assertIn("frost_to_int((double)", generated)
+        self.assertIn("((double)", generated)
+        self.assertIn("#include <math.h>", generated)
+
+    def test_native_numeric_conversions_reject_text(self):
+        with self.assertRaisesRegex(CodegenError, "requires a numeric argument"):
+            generate_c('print(to_int("42"))')
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_numeric_conversions_compile_and_run(self):
+        source_text = "print(to_int(4.9))\\nprint(to_int(-4.9))\\nprint(to_float(7))\\nprint(to_float(2.25))"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "conversions.frost"
+            executable = root / "conversions"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["4", "-4", "7.0", "2.25"])
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_to_int_rejects_out_of_range_float(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "conversion-overflow.frost"
+            executable = root / "conversion-overflow"
+            source.write_text("print(to_int(1e30))", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("to_int result is outside", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
