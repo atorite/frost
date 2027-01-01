@@ -172,6 +172,24 @@ class FrostCliTests(unittest.TestCase):
             self.assertIn(str(module.resolve()), result.stderr)
             self.assertIn("Unexpected character", result.stderr)
 
+    def test_cli_preserves_locations_through_nested_imports(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            leaf = root / "leaf.frost"
+            leaf.write_text(
+                'fn broken() -> Int {\\n  return "wrong"\\n}\\n',
+                encoding="utf-8",
+            )
+            middle = root / "middle.frost"
+            middle.write_text('import "leaf"\\n', encoding="utf-8")
+            source = root / "main.frost"
+            source.write_text('import "middle"\\n', encoding="utf-8")
+            result = self.run_cli("--check", source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(f"{leaf.resolve()}:2:", result.stderr)
+            self.assertIn('return "wrong"', result.stderr)
+            self.assertIn("^", result.stderr)
+
     def test_cli_loads_diamond_import_only_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
