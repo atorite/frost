@@ -108,6 +108,9 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_print_multiple_values_with_spaces(self):
         self.assertEqual(run('name = "FROST"\nscore = 42\nprint(name, score, true)'), ["FROST 42 True"])
 
+    def test_print_allows_empty_arguments_and_trailing_comma(self):
+        self.assertEqual(run('print()\nprint("ready", 42,)'), ["", "ready 42"])
+
     def test_print_multiple_values_evaluates_left_to_right_once(self):
         source = "let count = 0\nfn next() -> Int { set count = count + 1; return count }\nprint(next(), next(), count)"
         self.assertEqual(run(source), ["1 2 2"])

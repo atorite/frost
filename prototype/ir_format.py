@@ -38,7 +38,8 @@ def _block(statements: tuple[IRStmt, ...], depth: int) -> list[str]:
         elif op == "assign":
             lines.append(f"{pad}assign {args[0]} = {_expression(args[1])}")
         elif op == "print":
-            lines.append(f"{pad}print " + ", ".join(_expression(item) for item in args[0]))
+            values = ", ".join(_expression(item) for item in args[0])
+            lines.append(f"{pad}print" + (f" {values}" if values else ""))
         elif op in ("return", "evaluate"):
             label = {"return": "return", "evaluate": "evaluate"}[op]
             lines.append(f"{pad}{label} {_expression(args[0])}")

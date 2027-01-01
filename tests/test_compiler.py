@@ -95,6 +95,18 @@ if answer > 40 {
             self.assertEqual(result.stdout, "42 1.5 True False\n")
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_empty_and_trailing_comma_print(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "empty-print.frost"
+            executable = root / "empty-print"
+            source.write_text('print()\\nprint("ready", 42,)', encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, "\\nready 42\\n")
+            self.assertEqual(result.stdout.splitlines(), run(source.read_text(encoding="utf-8")))
+
     def test_native_backend_rejects_text_program(self):
         with self.assertRaisesRegex(CodegenError, "Text literals"):
             generate_c('print("hello")')
@@ -107,7 +119,6 @@ if answer > 40 {
         with self.assertRaisesRegex(CodegenError, "does not yet support type List"):
             generate_c("let values = [1, 2]\nprint(values[0])")
 
-    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_float_print_keeps_float_identity(self):
         with tempfile.TemporaryDirectory() as temporary:

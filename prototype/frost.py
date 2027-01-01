@@ -353,10 +353,15 @@ class Parser:
         if token.kind == "IDENT" and token.value == "print":
             self.take()
             self.expect("OP", "(", "Expected '(' after print")
-            values = [self.expression()]
-            while self.match("OP", ","):
-                values.append(self.expression())
-            self.expect("OP", ")", "Expected ')' after print values")
+            values = []
+            if not self.match("OP", ")"):
+                while True:
+                    values.append(self.expression())
+                    if not self.match("OP", ","):
+                        self.expect("OP", ")", "Expected ')' after print values")
+                        break
+                    if self.match("OP", ")"):
+                        break
             return ("print", tuple(values))
         if token.kind == "IDENT" and token.value in ("if", "elif"):
             self.take()

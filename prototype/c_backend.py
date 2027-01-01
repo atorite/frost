@@ -198,6 +198,8 @@ class IRGenerator:
     def emit_print(self, expressions, environment, indent):
         pad = " " * indent
         lines = []
+        if not expressions:
+            return [f'{pad}printf("\\n");']
         for index, expression in enumerate(expressions):
             value_type = self._infer(expression, environment)
             value = self.expression(expression, environment)

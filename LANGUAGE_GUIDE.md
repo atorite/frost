@@ -141,7 +141,7 @@ A `for-in` loop iterates over a list, text, or range:
 
 ## Printing several values
 
-Pass multiple expressions to one `print` call. FROST evaluates them from left to right and separates their displayed values with a space:
+Use `print()` for a blank line, or pass multiple expressions to one `print` call. FROST evaluates arguments from left to right and separates their displayed values with a space. A trailing comma is allowed:
 
     name = "FROST"
     score = 42
