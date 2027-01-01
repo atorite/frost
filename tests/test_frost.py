@@ -666,7 +666,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_slice_returns_a_copy_and_does_not_mutate_source(self):
         self.assertEqual(
-            run('let values: List[Int] = [1, 2, 3]\nlet part = slice(values, 0, 2)\nset part = push(part, 9)\nprint(values)\nprint(part)'),
+            run('let values: List[Int] = [1, 2, 3]\nlet part = slice(values, 0, 2)\npush(part, 9)\nprint(values)\nprint(part)'),
             ["[1, 2, 3]", "[1, 2, 9]"],
         )
 
