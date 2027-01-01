@@ -544,6 +544,22 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "max.*numeric"):
             run('print(max(1, false))')
 
+    def test_contains_searches_text_and_lists(self):
+        self.assertEqual(
+            run('print(contains("FROST language", "language"))\nprint(contains("FROST", "ice"))\nprint(contains([2, 4, 6], 4))\nprint(contains([2, 4, 6], 5))'),
+            ["True", "False", "True", "False"],
+        )
+
+    def test_contains_rejects_invalid_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects 2 arguments"):
+            run('print(contains("text"))')
+        with self.assertRaisesRegex(FrostError, "expects Text or a list"):
+            run("print(contains(42, 2))")
+        with self.assertRaisesRegex(FrostError, "second argument"):
+            run('print(contains("text", 2))')
+        with self.assertRaisesRegex(FrostError, "list element"):
+            run('print(contains([1, 2], "two"))')
+
     def test_clamp_builtin(self):
         self.assertEqual(run('print(clamp(12, 0, 10))\nprint(clamp(-2, 0, 10))\nprint(clamp(4, 0, 10))'), ['10', '0', '4'])
 

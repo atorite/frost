@@ -564,6 +564,16 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(value, (str, list)):
                 raise FrostError("Function 'len' expects text or a list")
             return len(value)
+        if name == "contains":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'contains' expects 2 arguments")
+            target = evaluate(argument_exprs[0], environment, functions, output, depth)
+            value = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if isinstance(target, str) and isinstance(value, str):
+                return value in target
+            if isinstance(target, list):
+                return value in target
+            raise FrostError("Function 'contains' expects Text/Text or List/element arguments")
         if name == "range":
             if len(argument_exprs) not in (1, 2, 3):
                 raise FrostError("Function 'range' expects 1, 2, or 3 arguments")

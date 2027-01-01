@@ -135,6 +135,23 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name == "contains":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'contains' expects 2 arguments")
+            target_type = infer(arguments[0], environment, functions)
+            value_type = infer(arguments[1], environment, functions)
+            if target_type == "Text":
+                if value_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError("Function 'contains' expects Text as its second argument")
+                return "Bool"
+            if target_type.startswith("List["):
+                element_type = target_type[5:-1]
+                if value_type not in (element_type, UNKNOWN) and not (element_type in NUMERIC and value_type in NUMERIC):
+                    raise StaticTypeError(f"Function 'contains' expects a {element_type} list element")
+                return "Bool"
+            if target_type == UNKNOWN:
+                return "Bool"
+            raise StaticTypeError("Function 'contains' expects Text or a list as its first argument")
         if name == "range":
             if len(arguments) not in (1, 2, 3):
                 raise StaticTypeError("Function 'range' expects 1, 2, or 3 arguments")
