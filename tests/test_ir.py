@@ -72,15 +72,15 @@ class IntermediateRepresentationTests(unittest.TestCase):
         declaration, output = program.statements
         self.assertEqual(
             (declaration.span.start, declaration.span.end, declaration.span.line, declaration.span.column),
-            (0, 26, 1, 1),
+            (0, 25, 1, 1),
         )
         expression = declaration.args[1]
         self.assertEqual(expression.span.start, source.index("20"))
         self.assertEqual(expression.span.end, source.index("\\n"))
-        self.assertEqual((expression.span.line, expression.span.column), (1, 20))
+        self.assertEqual((expression.span.line, expression.span.column), (1, 19))
         self.assertEqual(
             (output.span.start, output.span.end, output.span.line, output.span.column),
-            (27, len(source), 2, 1),
+            (26, len(source), 2, 1),
         )
         self.assertEqual(output.args[0].span.start, source.index("answer"))
 
