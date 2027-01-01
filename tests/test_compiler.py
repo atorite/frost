@@ -7,7 +7,7 @@ from pathlib import Path
 
 from prototype.c_backend import CodegenError, generate_c
 from prototype.compiler import compile_file
-from prototype.frost import run
+from prototype.frost import FrostError, run
 
 
 class FrostNativeCompilerTests(unittest.TestCase):
@@ -317,9 +317,9 @@ for value in range(-9223372036854775807, -9223372036854775808, -2) {
         self.assertIn("frost_max_f(", generated)
 
     def test_native_numeric_builtins_reject_non_numeric_arguments(self):
-        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+        with self.assertRaisesRegex(FrostError, "expects a number"):
             generate_c('print(abs("ice"))')
-        with self.assertRaisesRegex(CodegenError, "numeric arguments"):
+        with self.assertRaisesRegex(FrostError, "expects numeric arguments"):
             generate_c("print(min(1, false))")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")

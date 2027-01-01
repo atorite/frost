@@ -95,7 +95,7 @@ class IntermediateRepresentationTests(unittest.TestCase):
             (output.span.start, output.span.end, output.span.line, output.span.column),
             (26, len(source), 2, 1),
         )
-        self.assertEqual(output.args[0].span.start, source.index("answer"))
+        self.assertEqual(output.args[0].span.start, source.rindex("answer"))
 
     def test_static_type_error_points_to_the_invalid_expression(self):
         source = "print(1 + \"wrong\")"
@@ -103,7 +103,7 @@ class IntermediateRepresentationTests(unittest.TestCase):
             parse_to_ir(source)
         message = str(raised.exception)
         self.assertIn("<source>:1:7:", message)
-        self.assertIn("Operator '+' requires numbers", message)
+        self.assertIn("Operator '+' requires two numbers or two text values", message)
         self.assertIn("1 | print(1 + \"wrong\")", message)
         self.assertIn("^", message)
 

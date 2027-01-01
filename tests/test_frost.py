@@ -514,7 +514,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
 
     def test_abs_builtin_for_int_and_float(self):
-        self.assertEqual(run("print(abs(-7))\\nprint(abs(-2.5))"), ["7", "2.5"])
+        self.assertEqual(run("print(abs(-7))\nprint(abs(-2.5))"), ["7", "2.5"])
 
     def test_abs_rejects_boolean(self):
         with self.assertRaisesRegex(FrostError, "abs.*number"):
@@ -526,7 +526,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_min_and_max_accept_multiple_numeric_values(self):
         self.assertEqual(
-            run("print(min(8, 3, 5))\\nprint(max(-2, 4, 1.5))"),
+            run("print(min(8, 3, 5))\nprint(max(-2, 4, 1.5))"),
             ["3", "4"],
         )
 

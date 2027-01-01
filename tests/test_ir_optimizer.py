@@ -30,14 +30,14 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertIsNotNone(optimized.statements[1].args[1].span)
 
     def test_optimizer_keeps_spans_when_it_cannot_fold(self):
-        program = parse_to_ir("let value = 1 / 0\\n")
+        program = parse_to_ir("let value = 1 / 0\n")
         expression = optimize(program).statements[0].args[1]
         self.assertEqual(expression.op, "binary")
         self.assertIsNotNone(expression.span)
         self.assertEqual(expression.span.start, 12)
 
     def test_preserves_spans_for_unary_and_boolean_identity_fallbacks(self):
-        program = parse_to_ir("let negative = -value\\nlet truth = false or flag\\n")
+        program = parse_to_ir("let negative = -value\nlet truth = false or flag\n")
         optimized = optimize(program)
         unary = optimized.statements[0].args[1]
         boolean = optimized.statements[1].args[1]
