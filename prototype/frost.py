@@ -96,6 +96,27 @@ class SourceMap:
         return self.source[start:end]
 
 
+def format_diagnostic(
+    source_map: SourceMap,
+    offset: int,
+    message: str,
+    filename: str = "<source>",
+) -> str:
+    """Render a compact, source-aware diagnostic with a caret under the location."""
+    location = source_map.location(offset)
+    line = source_map.line_text(location.line)
+    expanded_prefix = line[: location.column - 1].expandtabs(4)
+    expanded_line = line.expandtabs(4)
+    gutter = str(location.line)
+    width = len(gutter)
+    return (
+        f"{filename}:{location.line}:{location.column}: {message}\\n"
+        f"{' ' * width} |\\n"
+        f"{gutter} | {expanded_line}\\n"
+        f"{' ' * width} | {' ' * len(expanded_prefix)}^"
+    )
+
+
 class FrostError(Exception):
     """An error in FROST source or its evaluation."""
 
