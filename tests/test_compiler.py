@@ -358,7 +358,7 @@ print(min(2, 3.5))
         self.assertIn('frost_clamp_f(', generated)
 
     def test_native_clamp_rejects_non_numeric_arguments(self):
-        with self.assertRaisesRegex(CodegenError, 'numeric arguments'):
+        with self.assertRaisesRegex(FrostError, 'expects numeric arguments'):
             generate_c('print(clamp(1, false, 3))')
 
     @unittest.skipUnless(shutil.which('cc') or shutil.which('clang') or shutil.which('gcc'), 'C compiler unavailable')
