@@ -521,7 +521,7 @@ class FrostPrototypeTests(unittest.TestCase):
             run("print(abs(true))")
 
     def test_abs_detects_signed_integer_minimum_overflow(self):
-        with self.assertRaisesRegex(FrostError, "Int overflow"):
+        with self.assertRaisesRegex(FrostError, "outside the signed 64-bit range"):
             run("print(abs(-9223372036854775808))")
 
     def test_min_and_max_accept_multiple_numeric_values(self):
