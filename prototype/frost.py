@@ -365,13 +365,18 @@ class Parser:
             self.take()
             self.expect("OP", "(", "Expected '(' after print")
             values = []
-            if not self.match("OP", ")"):
+            if self.current().kind == "OP" and self.current().value == ")":
+                self.take()
+            else:
                 while True:
                     values.append(self.expression())
-                    if not self.match("OP", ","):
-                        self.expect("OP", ")", "Expected ')' after print values")
-                        break
-                    if self.match("OP", ")"):
+                    if self.current().kind == "OP" and self.current().value == ",":
+                        self.take()
+                        if self.current().kind == "OP" and self.current().value == ")":
+                            self.take()
+                            break
+                    else:
+                        self.expect("OP", ")", "Expected closing parenthesis after print values")
                         break
             return ("print", tuple(values))
         if token.kind == "IDENT" and token.value in ("if", "elif"):
