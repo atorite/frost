@@ -658,6 +658,30 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "expects text or a list"):
             run("repeat(12, 2)")
 
+    def test_python_friendly_assignment_declares_then_updates(self):
+        self.assertEqual(
+            run('score = 10\nscore = score + 5\nprint(score)\nname: Text = "FROST"\nprint(name)'),
+            ["15", "FROST"],
+        )
+
+    def test_python_friendly_assignment_respects_types_and_scopes(self):
+        with self.assertRaisesRegex(FrostError, "Cannot assign Text"):
+            run('score: Int = 3\nscore = "three"')
+        self.assertEqual(
+            run('value = 2\nif true {\n    value = 8\n}\nprint(value)'),
+            ["8"],
+        )
+        self.assertEqual(
+            run('outer = 4\nif true {\n    fresh = 9\n}\nprint(outer)'),
+            ["4"],
+        )
+
+    def test_def_and_elif_are_readable_aliases(self):
+        self.assertEqual(
+            run('def double(value: Int) -> Int {\n    return value * 2\n}\nscore = 4\nif score < 0 {\n    print("negative")\n} elif score == 4 {\n    print(double(score))\n} else {\n    print("other")\n}'),
+            ["8"],
+        )
+
     def test_is_empty_supports_text_and_lists(self):
         self.assertEqual(
             run('print(is_empty(""))\nprint(is_empty("FROST"))\nprint(is_empty([]))\nprint(is_empty([1]))'),

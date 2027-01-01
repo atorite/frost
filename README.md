@@ -32,6 +32,30 @@ frostc examples/native_numeric.frost -o native-program
 
 The editable install exposes `frost` and `frostc`. Native compilation still requires GCC or Clang.
 
+## Learn FROST quickly
+
+FROST is designed to be approachable from the first line. Start with assignments that create variables automatically, familiar `def` functions, and `elif` branches:
+
+```frost
+name = "FROST"
+score = 10
+
+def greet(person):
+    return "Hello, " + person
+
+if score >= 10 {
+    print(greet(name))
+} elif score > 0 {
+    print("Getting started")
+} else {
+    print("Try again")
+}
+```
+
+You can still use explicit `let`, `set`, `fn`, type annotations, and the complete existing language. The beginner syntax is an easier entry point, not a separate or reduced language.
+
+Run [examples/easy_start.frost](examples/easy_start.frost) with the reference interpreter.
+
 ## Examples
 
 The repository includes runnable examples for the reference interpreter:

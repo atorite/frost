@@ -498,16 +498,27 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 _raise_at(expression, f"Variable {name!r} is declared {annotation} but initialized with {actual}")
             environment[name] = annotation or actual
             declared_names.add(name)
-        elif kind == "set":
-            _, name, expression = statement
-            if name not in environment:
-                raise StaticTypeError(f"Cannot assign to unknown variable {name!r}")
+        elif kind in ("set", "assign"):
+            if kind == "set":
+                _, name, expression = statement
+                annotation = None
+            else:
+                _, name, expression, annotation = statement
             actual = infer(expression, environment, functions)
-            expected = environment[name]
-            if not compatible(expected, actual):
-                _raise_at(expression, f"Cannot assign {actual} to variable {name!r} of type {expected}")
-            if expected == "Unknown":
-                environment[name] = actual
+            if name not in environment:
+                if kind == "set":
+                    raise StaticTypeError(f"Cannot assign to unknown variable {name!r}")
+                if annotation is not None and not compatible(annotation, actual):
+                    _raise_at(expression, f"Variable {name!r} is declared {annotation} but initialized with {actual}")
+                environment[name] = annotation or actual
+            else:
+                expected = environment[name]
+                if annotation is not None and expected != annotation:
+                    raise StaticTypeError(f"Variable {name!r} already has type {expected}, not {annotation}")
+                if not compatible(expected, actual):
+                    _raise_at(expression, f"Cannot assign {actual} to variable {name!r} of type {expected}")
+                if expected == "Unknown":
+                    environment[name] = actual
         elif kind == "print":
             printed_type = infer(statement[1], environment, functions)
             if printed_type == "Unit":
@@ -527,8 +538,8 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 _raise_at(condition, "An if condition must be a boolean")
             left_env = dict(environment)
             right_env = dict(environment)
-            left_locals = {item[1] for item in then_body if item[0] == "let"}
-            right_locals = {item[1] for item in else_body if item[0] == "let"}
+            left_locals = {item[1] for item in then_body if item[0] in ("let", "assign") and item[1] not in environment}
+            right_locals = {item[1] for item in else_body if item[0] in ("let", "assign") and item[1] not in environment}
             check_block(then_body, left_env, functions, in_function, return_type, set())
             check_block(else_body, right_env, functions, in_function, return_type, set())
             for name in environment:
@@ -544,7 +555,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
             if condition_type not in ("Bool", UNKNOWN):
                 _raise_at(condition, "A while condition must be a boolean")
             loop_env = dict(environment)
-            loop_locals = {item[1] for item in body if item[0] == "let"}
+            loop_locals = {item[1] for item in body if item[0] in ("let", "assign") and item[1] not in environment}
             check_block(body, loop_env, functions, in_function, return_type, set())
             for name in environment:
                 if name in loop_locals:
@@ -578,10 +589,15 @@ def collect_return_types(statements, environment, functions):
             _, name, expression, annotation = statement
             actual = infer(expression, environment, functions)
             environment[name] = annotation or actual
-        elif kind == "set":
-            _, name, expression = statement
+        elif kind in ("set", "assign"):
+            if kind == "set":
+                _, name, expression = statement
+            else:
+                _, name, expression, annotation = statement
             actual = infer(expression, environment, functions)
-            if name in environment and environment[name] == UNKNOWN:
+            if name not in environment:
+                environment[name] = annotation or actual
+            elif environment[name] == UNKNOWN:
                 environment[name] = actual
         elif kind == "return":
             found.append(infer(statement[1], environment, functions))
@@ -642,8 +658,11 @@ def _check(statements):
     # Infer obvious top-level declarations before checking function bodies.
     globals_env = {}
     for statement in statements:
-        if statement[0] == "let":
-            _, name, expression, annotation = statement
+        if statement[0] in ("let", "assign"):
+            if statement[0] == "let":
+                _, name, expression, annotation = statement
+            else:
+                _, name, expression, annotation = statement
             try:
                 inferred = infer(expression, globals_env, functions)
             except StaticTypeError:

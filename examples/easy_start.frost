@@ -1,0 +1,34 @@
+# Your first FROST program — no declarations required.
+
+name = "FROST"
+visits = 3
+print("Hello, " + name)
+
+# Change a value with the same simple assignment.
+visits = visits + 1
+print(visits)
+
+# Functions can use familiar def syntax.
+def greet(person):
+    return "Welcome, " + person
+
+print(greet("developer"))
+
+# Conditions support elif.
+if visits > 5 {
+    print("A lot of visits")
+} elif visits == 4 {
+    print("Exactly four")
+} else {
+    print("Just getting started")
+}
+
+# Lists and loops stay part of the same language.
+tools = ["games", "websites", "apps"]
+for tool in tools {
+    print(tool)
+}
+
+# Add types whenever you want more explicit guarantees.
+score: Int = 100
+print(score)

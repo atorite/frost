@@ -148,6 +148,9 @@ class Environment:
             raise FrostError(f"Variable {name!r} is already declared")
         self.values[name] = value
 
+    def contains(self, name: str) -> bool:
+        return name in self.values or (self.parent is not None and self.parent.contains(name))
+
     def assign(self, name: str, value: object) -> None:
         if name in self.values:
             self.values[name] = value
@@ -305,6 +308,18 @@ class Parser:
             name = self.take("IDENT").value
             self.expect("OP", "=", "Expected '=' after variable name")
             return ("set", name, self.expression())
+        # Python-friendly assignment: first assignment declares; later ones update.
+        if token.kind == "IDENT" and self.index + 1 < len(self.tokens):
+            following = self.tokens[self.index + 1]
+            if following.kind == "OP" and following.value in (":", "="):
+                name = self.take("IDENT").value
+                annotation = None
+                if self.current().kind == "OP" and self.current().value == ":":
+                    self.take()
+                    annotation = self.parse_type()
+                self.expect("OP", "=", "Expected '=' after variable name")
+                expression = self.expression()
+                return ("assign", name, expression, annotation)
         if token.kind == "IDENT" and token.value == "while":
             self.take()
             condition = self.expression()
@@ -336,7 +351,7 @@ class Parser:
             value = self.expression()
             self.expect("OP", ")", "Expected ')' after print expression")
             return ("print", value)
-        if token.kind == "IDENT" and token.value == "if":
+        if token.kind == "IDENT" and token.value in ("if", "elif"):
             self.take()
             condition = self.expression()
             then_body = self.block()
@@ -360,7 +375,7 @@ class Parser:
             ):
                 return ("return", ("literal", None))
             return ("return", self.expression())
-        if token.kind == "IDENT" and token.value == "fn":
+        if token.kind == "IDENT" and token.value in ("fn", "def"):
             self.take()
             name = self.take("IDENT").value
             self.expect("OP", "(", "Expected '(' after function name")
@@ -909,6 +924,28 @@ def evaluate(expression, environment, functions, output, depth=0):
 MAX_LOOP_ITERATIONS = 100_000
 
 
+def runtime_type_name(value):
+    if value is None: return "Unit"
+    if isinstance(value, bool): return "Bool"
+    if isinstance(value, int): return "Int"
+    if isinstance(value, float): return "Float"
+    if isinstance(value, str): return "Text"
+    if isinstance(value, list):
+        if not value: return "List[Unknown]"
+        return f"List[{runtime_type_name(value[0])}]"
+    return "Unknown"
+
+
+def runtime_type_compatible(expected, actual):
+    if expected == actual or actual == "Unknown":
+        return True
+    if expected == "Float" and actual == "Int":
+        return True
+    if expected.startswith("List[") and actual.startswith("List["):
+        return runtime_type_compatible(expected[5:-1], actual[5:-1])
+    return False
+
+
 def execute(statements, environment, functions, output, depth=0):
     for statement in statements:
         if statement[0] == "let":
@@ -917,6 +954,17 @@ def execute(statements, environment, functions, output, depth=0):
         elif statement[0] == "set":
             _, name, expression = statement
             environment.assign(name, evaluate(expression, environment, functions, output, depth))
+        elif statement[0] == "assign":
+            _, name, expression, _annotation = statement
+            value = evaluate(expression, environment, functions, output, depth)
+            if _annotation is not None:
+                actual = runtime_type_name(value)
+                if not runtime_type_compatible(_annotation, actual):
+                    raise FrostError(f"Variable {name!r} is declared {_annotation} but initialized with {actual}")
+            if environment.contains(name):
+                environment.assign(name, value)
+            else:
+                environment.declare(name, value)
         elif statement[0] == "print":
             output.append(str(evaluate(statement[1], environment, functions, output, depth)))
         elif statement[0] == "return":
