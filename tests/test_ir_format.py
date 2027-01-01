@@ -15,7 +15,7 @@ class IRFormattingTests(unittest.TestCase):
 
     def test_formats_optimized_constant_branch_blocks(self):
         program = optimize(parse_to_ir("if true { print(40 + 2) } else { print(0) }"))
-        self.assertEqual(format_ir(program), "FROST IR\\n  print constant(42)")
+        self.assertEqual(format_ir(program), "FROST IR\n  print constant(42)")
 
     def test_formats_nested_program_deterministically(self):
         program = parse_to_ir(

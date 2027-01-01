@@ -108,8 +108,8 @@ class IRAnalysisTests(unittest.TestCase):
 
     def test_analyzes_optimized_constant_branch_blocks(self):
         program = optimize(parse_to_ir(
-            "fn helper() -> Int { return 42 }\\n"
-            "fn main() -> Int { if true { print(helper()) } else { print(0) } return helper() }\\n"
+            "fn helper() -> Int { return 42 }\n"
+            "fn main() -> Int { if true { print(helper()) } else { print(0) } return helper() }\n"
         ))
 
         metrics = analyze(program)
