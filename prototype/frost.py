@@ -1045,11 +1045,16 @@ def execute(statements, environment, functions, output, depth=0):
 __version__ = "0.8.0-dev"
 
 
-def check_source(source: str):
-    statements = Parser(lex(source)).parse()
+def check_source(source: str, filename: str = "<source>"):
+    source_map = SourceMap.from_source(source)
+    parser = Parser(lex(source), source_map)
+    statements = parser.parse()
     try:
-        static_check(statements)
+        static_check(statements, parser.node_spans)
     except StaticTypeError as error:
+        if error.span is not None:
+            message = format_diagnostic(source_map, error.span.start, str(error), filename)
+            raise FrostError(message) from error
         raise FrostError(str(error)) from error
     return statements
 
@@ -1085,9 +1090,10 @@ def main() -> int:
     try:
         source = path.read_text(encoding="utf-8")
         if args.check:
-            check_source(source)
+            check_source(source, str(path))
             print(f"FROST check passed: {path}")
             return 0
+        check_source(source, str(path))
         for result in run(source):
             print(result)
     except (OSError, FrostError) as error:

@@ -658,6 +658,22 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "expects text or a list"):
             run("repeat_value(12, 2)")
 
+    def test_static_errors_show_source_location_and_caret(self):
+        source = 'score: Int = 4\\nprint(scroe)'
+        with self.assertRaises(FrostError) as caught:
+            run(source)
+        message = str(caught.exception)
+        self.assertIn("<source>:2:", message)
+        self.assertIn("print(scroe)", message)
+        self.assertIn("^", message)
+        self.assertIn("Unknown variable 'scroe'", message)
+
+    def test_check_source_accepts_filename_for_diagnostics(self):
+        from prototype.frost import check_source
+        with self.assertRaises(FrostError) as caught:
+            check_source('print(missing)', "lesson.frost")
+        self.assertIn("lesson.frost:1:", str(caught.exception))
+
     def test_python_friendly_assignment_declares_then_updates(self):
         self.assertEqual(
             run('score = 10\nscore = score + 5\nprint(score)\nname: Text = "FROST"\nprint(name)'),

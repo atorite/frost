@@ -53,7 +53,7 @@ if score >= 10 {
 }
 ```
 
-You can still use explicit `let`, `set`, `fn`, type annotations, and the complete existing language. The beginner syntax is an easier entry point, not a separate or reduced language.
+You can still use explicit `let`, `set`, `fn`, type annotations, and the complete existing language. Static type errors now include the source filename, line, column, and a caret pointing to the expression that needs attention. The beginner syntax is an easier entry point, not a separate or reduced language.
 
 Run [examples/easy_start.frost](examples/easy_start.frost) with the reference interpreter.
 
