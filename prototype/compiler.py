@@ -77,7 +77,10 @@ def compile_file(
     with tempfile.TemporaryDirectory(prefix=".frost-build-", dir=output_path.parent) as temporary:
         build_dir = Path(temporary)
         c_path = build_dir / "program.c"
-        temporary_output = build_dir / "program"
+        # MinGW/GCC on Windows appends .exe when the -o path has no
+        # executable suffix. Name the staged artifact accordingly so the
+        # atomic publish step moves the file the compiler actually produced.
+        temporary_output = build_dir / ("program.exe" if os.name == "nt" else "program")
         c_path.write_text(generated, encoding="utf-8")
         command = [compiler_path, "-std=c11", "-pedantic-errors", f"-O{optimization_level}"]
         if native_cpu:
