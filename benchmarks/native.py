@@ -54,6 +54,7 @@ def measure(repeats: int) -> int:
                     compiler,
                     "-std=c11",
                     "-O3",
+                    "-march=native",
                     "-Wall",
                     "-Wextra",
                     str(generated_path),
@@ -87,6 +88,7 @@ def measure(repeats: int) -> int:
     print(f"Python:               {platform.python_version()}")
     print(f"C compiler:           {compiler}")
     print("Optimization level:    -O3")
+    print("CPU tuning:            -march=native")
     print(f"Source bytes:         {len(source.encode('utf-8')):,}")
     print(f"Repetitions:          {repeats}")
     print(f"Median IR/C generation: {median_ms(generation_samples):.3f} ms")
