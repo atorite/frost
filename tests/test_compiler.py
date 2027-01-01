@@ -465,18 +465,18 @@ print(min(2, 3.5))
 
 
     def test_native_assert_generates_checked_runtime_call(self):
-        generated = generate_c('assert(2 < 3)\\nassert(false, "not ready")')
+        generated = generate_c('assert(2 < 3)\nassert(false, "not ready")')
         self.assertIn("frost_assert((bool)", generated)
         self.assertIn("FROST assertion failed", generated)
         self.assertIn("not ready", generated)
 
     def test_native_assert_rejects_dynamic_text_message(self):
         with self.assertRaisesRegex(CodegenError, "Text literals"):
-            generate_c('let message = "not ready"\\nassert(false, message)')
+            generate_c('let message = "not ready"\nassert(false, message)')
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_assert_compile_and_run(self):
-        source_text = 'assert(2 < 3)\\nprint(42)\\nassert(true, "still valid")'
+        source_text = 'assert(2 < 3)\nprint(42)\nassert(true, "still valid")'
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "assert.frost"
