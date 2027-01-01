@@ -124,8 +124,12 @@ def main() -> int:
             raise ValueError("--check-native cannot be combined with --emit-c or IR inspection options")
         if args.emit_c and (args.dump_ir or args.dump_ir_stats or args.dump_call_graph):
             raise ValueError("--emit-c cannot be combined with IR inspection options")
-        if inspection_requested and (args.output or args.cc or args.opt_level or args.native_cpu):
-            raise ValueError("build-only options (--output, --cc, --opt-level, --native-cpu) cannot be used with check, emit, or inspection modes")
+        if (args.check or args.check_native or args.dump_ir or args.dump_ir_stats or args.dump_call_graph) and (
+            args.output or args.cc or args.opt_level or args.native_cpu
+        ):
+            raise ValueError("build-only options (--output, --cc, --opt-level, --native-cpu) cannot be used with check or inspection modes")
+        if args.emit_c and (args.cc or args.opt_level or args.native_cpu):
+            raise ValueError("--cc, --opt-level, and --native-cpu apply only to native executable builds")
         if args.check:
             parse_to_ir(Path(args.source).read_text(encoding="utf-8"))
             print(f"FROST source check passed: {args.source}")
