@@ -111,14 +111,16 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
                 tuple(lower_statement(item, spans) for item in statement[2]),
                 tuple(lower_statement(item, spans) for item in statement[3]),
             ),
+            span=span,
         )
     if op == "while":
         return IRStmt(
             "while",
             (
-                lower_expression(statement[1]),
-                tuple(lower_statement(item) for item in statement[2]),
+                lower_expression(statement[1], spans),
+                tuple(lower_statement(item, spans) for item in statement[2]),
             ),
+            span=span,
         )
     if op == "for":
         return IRStmt(
@@ -126,8 +128,9 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
             (
                 statement[1],
                 lower_expression(statement[2], spans),
-                tuple(lower_statement(item) for item in statement[3]),
+                tuple(lower_statement(item, spans) for item in statement[3]),
             ),
+            span=span,
         )
     if op in ("break", "continue"):
         return IRStmt(op, span=span)
