@@ -35,6 +35,29 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual(source_map.line_text(2), "")
         self.assertEqual((source_map.location(4).line, source_map.location(4).column), (2, 1))
 
+    def test_lexer_accepts_windows_crlf_line_endings_and_preserves_offsets(self):
+        source = "let value = 1\\r\\nprint(value)"
+        tokens = lex(source)
+        print_token = next(token for token in tokens if token.value == "print")
+        self.assertEqual(source[print_token.start:print_token.end], "print")
+        self.assertEqual((print_token.line, print_token.column), (2, 1))
+
+    def test_lexer_accepts_old_mac_cr_line_endings(self):
+        source = "let value = 1\\rprint(value)"
+        tokens = lex(source)
+        print_token = next(token for token in tokens if token.value == "print")
+        self.assertEqual((print_token.line, print_token.column), (2, 1))
+
+    def test_source_map_handles_crlf_and_cr_line_endings(self):
+        source = "one\\r\\ntwo\\rthree"
+        source_map = SourceMap.from_source(source)
+        offset = source.index("three") + 2
+        location = source_map.location(offset)
+        self.assertEqual((location.line, location.column), (3, 3))
+        self.assertEqual(source_map.line_text(1), "one")
+        self.assertEqual(source_map.line_text(2), "two")
+        self.assertEqual(source_map.line_text(3), "three")
+
     def test_source_map_rejects_invalid_offsets_and_lines(self):
         source_map = SourceMap.from_source("one")
         with self.assertRaises(ValueError):
