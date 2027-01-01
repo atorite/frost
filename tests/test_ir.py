@@ -97,6 +97,16 @@ class IntermediateRepresentationTests(unittest.TestCase):
         )
         self.assertEqual(output.args[0].span.start, source.index("answer"))
 
+    def test_static_type_error_points_to_the_invalid_expression(self):
+        source = "print(1 + \"wrong\")"
+        with self.assertRaises(StaticTypeError) as raised:
+            parse_to_ir(source)
+        message = str(raised.exception)
+        self.assertIn("<source>:1:7:", message)
+        self.assertIn("Operator '+' requires numbers", message)
+        self.assertIn("1 | print(1 + \"wrong\")", message)
+        self.assertIn("^", message)
+
     def test_rejects_invalid_program_before_lowering(self):
         with self.assertRaises(StaticTypeError):
             parse_to_ir("let value: Int = true\n")
