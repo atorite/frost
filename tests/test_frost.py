@@ -42,6 +42,12 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual(source[print_token.start:print_token.end], "print")
         self.assertEqual((print_token.line, print_token.column), (2, 1))
 
+    def test_interpreter_runs_programs_with_crlf_and_cr_line_endings(self):
+        for newline in ("\\r\\n", "\\r"):
+            with self.subTest(newline=repr(newline)):
+                source = newline.join(("let value = 20", "set value = value + 22", "print(value)"))
+                self.assertEqual(run(source), ["42"])
+
     def test_lexer_accepts_old_mac_cr_line_endings(self):
         source = "let value = 1\rprint(value)"
         tokens = lex(source)
