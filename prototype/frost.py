@@ -63,7 +63,7 @@ class SourceMap:
     @classmethod
     def from_source(cls, source: str) -> "SourceMap":
         starts = [0]
-        starts.extend(index + 1 for index, char in enumerate(source) if char == "\\n")
+        starts.extend(index + 1 for index, char in enumerate(source) if char == "\n")
         return cls(source, tuple(starts))
 
     def location(self, offset: int) -> SourceLocation:
@@ -80,7 +80,7 @@ class SourceMap:
         if not 1 <= line <= len(self.line_starts):
             raise ValueError("Source line is outside the source text")
         start = self.line_starts[line - 1]
-        end = self.source.find("\\n", start)
+        end = self.source.find("\n", start)
         if end == -1:
             end = len(self.source)
         return self.source[start:end]
