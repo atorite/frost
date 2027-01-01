@@ -38,7 +38,7 @@ The repository includes a small constant-folding pass and a C11 code generator/c
 - Invocation: python -m prototype.compiler program.frost -o program
 - The tool requires a local C compiler such as GCC or Clang.
 - The optimizer folds safe constant expressions, simplifies constant branches, and removes constant-false loops while preserving lexical scopes.
-- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing. Code generation now runs parse → static validation → IR lowering → IR optimization → C emission.
+- The current native subset is limited to explicitly typed numeric/Boolean functions and variables, arithmetic, comparisons, if/else, while loops, range-based for-in loops, break/continue, and basic printing. Code generation now runs parse → static validation → IR lowering → IR optimization → C emission. Native builds default to the C compiler's `-O3` optimization level; the CLI allows selecting another supported level.
 - Native Int operations use checked arithmetic helpers; floating division checks for division by zero. Range iteration uses saturating internal stepping at signed 64-bit boundaries, avoiding overflow when the next value is already beyond the exclusive stop.
 - Text, lists, general collection iteration, modules, and a complete native backend are not implemented.
 
