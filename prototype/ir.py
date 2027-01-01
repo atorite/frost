@@ -163,10 +163,18 @@ def lower(statements: list[tuple] | tuple[tuple, ...], spans: dict[int, Any] | N
 def parse_to_ir(source: str) -> IRProgram:
     """Parse and statically validate source, then lower it into IR."""
     from .frost import Parser, SourceMap, lex
-    from .typecheck import check
+    from .frost import format_diagnostic
+    from .typecheck import StaticTypeError, check
 
     source_map = SourceMap.from_source(source)
     parser = Parser(lex(source), source_map=source_map)
     parsed = parser.parse()
-    check(parsed)
+    try:
+        check(parsed, parser.node_spans)
+    except StaticTypeError as error:
+        if error.span is None:
+            raise
+        raise StaticTypeError(
+            format_diagnostic(source_map, error.span.start, str(error))
+        ) from error
     return lower(parsed, parser.node_spans)
