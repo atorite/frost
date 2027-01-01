@@ -95,6 +95,8 @@ def compile_file(
         if result.returncode:
             details = result.stderr.strip() or result.stdout.strip() or "C compiler failed"
             raise RuntimeError(details)
+        if not temporary_output.is_file():
+            raise RuntimeError("C compiler reported success but did not create the expected executable")
         temporary_output.replace(output_path)
     return output_path
 
