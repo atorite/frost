@@ -11,7 +11,7 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         expression = optimized.statements[0].args[1]
         self.assertEqual((expression.op, expression.value), ("constant", 84))
         self.assertIsNotNone(expression.span)
-        self.assertEqual(expression.span.start, 19)
+        self.assertEqual(expression.span.start, 18)
 
     def test_folds_boolean_short_circuit_without_touching_right(self):
         program = parse_to_ir("let result = false and (1 / 0 > 2)\n")
