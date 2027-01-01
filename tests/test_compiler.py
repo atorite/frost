@@ -120,7 +120,7 @@ if answer > 40 {
             self.assertEqual(result.stdout.splitlines(), run(source.read_text(encoding="utf-8")))
 
     def test_native_backend_rejects_text_program(self):
-        with self.assertRaisesRegex(CodegenError, "type Text"):
+        with self.assertRaisesRegex(CodegenError, "Text literals"):
             generate_c('print("hello")')
 
     def test_native_backend_requires_typed_function_signatures(self):
@@ -481,7 +481,7 @@ print(min(2, 3.5))
         self.assertIn("not ready", generated)
 
     def test_native_assert_rejects_dynamic_text_message(self):
-        with self.assertRaisesRegex(CodegenError, "Text literals"):
+        with self.assertRaisesRegex(CodegenError, "type Text"):
             generate_c('let message = "not ready"\nassert(false, message)')
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
