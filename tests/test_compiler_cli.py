@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from prototype.compiler import compile_file, emit_c_file
+from prototype.frost import FrostError
 
 
 class FrostCEmissionTests(unittest.TestCase):
@@ -57,12 +58,13 @@ class FrostCEmissionTests(unittest.TestCase):
                 "from pathlib import Path\\n"
                 "import sys\\n"
                 "Path(sys.argv[-1]).write_text('partial build', encoding='utf-8')\\n"
+                "print('intentional compiler failure', file=sys.stderr)\\n"
                 "raise SystemExit(1)\\n",
                 encoding="utf-8",
             )
             fake_compiler.chmod(0o755)
 
-            with self.assertRaisesRegex(RuntimeError, "partial build"):
+            with self.assertRaisesRegex(RuntimeError, "intentional compiler failure"):
                 compile_file(source, output, compiler=str(fake_compiler))
 
             self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
@@ -75,7 +77,7 @@ class FrostCEmissionTests(unittest.TestCase):
             source.write_text("let broken =\\n", encoding="utf-8")
             output.write_text("previous C output", encoding="utf-8")
 
-            with self.assertRaises(Exception):
+            with self.assertRaises(FrostError):
                 emit_c_file(source, output)
 
             self.assertEqual(output.read_text(encoding="utf-8"), "previous C output")
