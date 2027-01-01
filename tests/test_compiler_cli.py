@@ -69,6 +69,26 @@ class FrostCEmissionTests(unittest.TestCase):
 
             self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
 
+    def test_compiler_success_without_executable_preserves_previous_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            output = root / "program"
+            fake_compiler = root / "fake-compiler"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            output.write_text("previous build", encoding="utf-8")
+            fake_compiler.write_text(
+                f"#!{sys.executable}\\n"
+                "raise SystemExit(0)\\n",
+                encoding="utf-8",
+            )
+            fake_compiler.chmod(0o755)
+
+            with self.assertRaisesRegex(RuntimeError, "did not create the expected executable"):
+                compile_file(source, output, compiler=str(fake_compiler))
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
+
     def test_failed_c_generation_preserves_previous_output(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
