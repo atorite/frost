@@ -249,6 +249,33 @@ def _infer(expression, environment, functions):
             if argument_type != "Text" and not argument_type.startswith("List[") and argument_type != UNKNOWN:
                 raise StaticTypeError("Function 'len' expects text or a list")
             return "Int"
+        if name == "insert":
+            if len(arguments) != 3:
+                raise StaticTypeError("Function 'insert' expects 3 arguments")
+            list_type = infer(arguments[0], environment, functions)
+            index_type = infer(arguments[1], environment, functions)
+            value_type = infer(arguments[2], environment, functions)
+            if list_type != UNKNOWN and not list_type.startswith("List["):
+                raise StaticTypeError("Function 'insert' expects a list as its first argument")
+            if index_type not in ("Int", UNKNOWN):
+                raise StaticTypeError("Function 'insert' index must be an Int")
+            if list_type.startswith("List[") and not compatible(list_type[5:-1], value_type):
+                raise StaticTypeError(f"Cannot insert {value_type} into {list_type}")
+            if list_type == "List[Unknown]" and arguments[0][0] == "variable" and value_type != UNKNOWN:
+                environment[arguments[0][1]] = f"List[{value_type}]"
+            return "Unit"
+        if name in ("pop", "remove_at"):
+            expected = 1 if name == "pop" else 2
+            if len(arguments) != expected:
+                raise StaticTypeError(f"Function '{name}' expects {expected} argument(s)")
+            list_type = infer(arguments[0], environment, functions)
+            if list_type != UNKNOWN and not list_type.startswith("List["):
+                raise StaticTypeError(f"Function '{name}' expects a list")
+            if name == "remove_at":
+                index_type = infer(arguments[1], environment, functions)
+                if index_type not in ("Int", UNKNOWN):
+                    raise StaticTypeError("Function 'remove_at' index must be an Int")
+            return list_type[5:-1] if list_type.startswith("List[") else UNKNOWN
         if name == "push":
             if len(arguments) != 2:
                 raise StaticTypeError("Function 'push' expects 2 arguments")

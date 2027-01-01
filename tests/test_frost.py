@@ -568,6 +568,22 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "empty list"):
             run("print(average([]))")
 
+    def test_insert_pop_and_remove_at_mutate_lists(self):
+        self.assertEqual(
+            run('let values: List[Int] = [1, 3]\ninsert(values, 1, 2)\nprint(values)\nprint(pop(values))\nprint(remove_at(values, 0))\nprint(values)'),
+            ["[1, 2, 3]", "3", "1", "[2]"],
+        )
+
+    def test_list_mutation_checks_indexes_and_types(self):
+        with self.assertRaisesRegex(FrostError, "index is out of range"):
+            run("let values = [1, 2]\ninsert(values, 3, 4)")
+        with self.assertRaisesRegex(FrostError, "index must be an Int"):
+            run('let values = [1, 2]\nremove_at(values, "zero")')
+        with self.assertRaisesRegex(FrostError, "Cannot insert"):
+            run('let values: List[Int] = [1]\ninsert(values, 0, "text")')
+        with self.assertRaisesRegex(FrostError, "index is out of range"):
+            run("let values = [1]\npop(values)\npop(values)")
+
     def test_reverse_text_and_lists(self):
         self.assertEqual(
             run('print(reverse("FROST"))\nprint(reverse([1, 2, 3]))'),

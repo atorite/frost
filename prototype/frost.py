@@ -669,6 +669,33 @@ def evaluate(expression, environment, functions, output, depth=0):
                 return list(result)
             except OverflowError as error:
                 raise FrostError("Range exceeds maximum collection size") from error
+        if name == "insert":
+            if len(argument_exprs) != 3:
+                raise FrostError("Function 'insert' expects 3 arguments")
+            target, index, value = [evaluate(arg, environment, functions, output, depth) for arg in argument_exprs]
+            if not isinstance(target, list):
+                raise FrostError("Function 'insert' expects a list as its first argument")
+            if isinstance(index, bool) or not isinstance(index, int):
+                raise FrostError("Function 'insert' index must be an Int")
+            if index < 0 or index > len(target):
+                raise FrostError("Function 'insert' index is out of range")
+            if len(target) >= MAX_LOOP_ITERATIONS:
+                raise FrostError("List exceeds maximum collection size")
+            target.insert(index, value)
+            return None
+        if name in ("pop", "remove_at"):
+            expected = 1 if name == "pop" else 2
+            if len(argument_exprs) != expected:
+                raise FrostError(f"Function '{name}' expects {expected} argument(s)")
+            target = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(target, list):
+                raise FrostError(f"Function '{name}' expects a list")
+            index = len(target) - 1 if name == "pop" else evaluate(argument_exprs[1], environment, functions, output, depth)
+            if isinstance(index, bool) or not isinstance(index, int):
+                raise FrostError(f"Function '{name}' index must be an Int")
+            if index < 0 or index >= len(target):
+                raise FrostError(f"Function '{name}' index is out of range")
+            return target.pop(index)
         if name == "push":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'push' expects 2 arguments")
