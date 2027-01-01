@@ -70,6 +70,33 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout.splitlines(), ["42"])
 
+    def test_cli_runs_relative_imported_module(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "math.frost").write_text("fn double(value: Int) -> Int { return value * 2 }\n", encoding="utf-8")
+            (root / "main.frost").write_text('import "math"\nprint(double(21))', encoding="utf-8")
+            result = self.run_cli(root / "main.frost")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), ["42"])
+
+    def test_cli_checks_imported_module(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "math.frost").write_text("fn double(value: Int) -> Int { return value * 2 }\n", encoding="utf-8")
+            (root / "main.frost").write_text('import "math"\nprint(double(21))', encoding="utf-8")
+            result = self.run_cli("--check", root / "main.frost")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("FROST check passed", result.stdout)
+
+    def test_cli_reports_import_cycles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "a.frost").write_text('import "b"\n', encoding="utf-8")
+            (root / "b.frost").write_text('import "a"\n', encoding="utf-8")
+            result = self.run_cli(root / "a.frost")
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Import cycle detected", result.stderr)
+
     def test_new_command_creates_runnable_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             result = self.run_cli("new", "demo", "--directory", temporary)

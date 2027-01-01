@@ -299,6 +299,17 @@ class Parser:
 
     def _statement(self):
         token = self.current()
+        if token.kind == "IDENT" and token.value == "import":
+            self.take()
+            path_token = self.take("STRING")
+            try:
+                import ast
+                module_path = ast.literal_eval(path_token.value)
+            except (SyntaxError, ValueError) as error:
+                raise FrostError(f"Invalid import path at {path_token.line}:{path_token.column}") from error
+            if not isinstance(module_path, str) or not module_path or "\0" in module_path:
+                raise FrostError(f"Import path must be non-empty text at {path_token.line}:{path_token.column}")
+            return ("import", module_path)
         if token.kind == "IDENT" and token.value == "let":
             self.take()
             name = self.take("IDENT").value
@@ -1120,8 +1131,45 @@ def check_source(source: str, filename: str = "<source>"):
     return statements
 
 
-def run(source: str, filename: str = "<source>") -> list[str]:
-    statements = optimize(check_source(source, filename))
+def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path]):
+    resolved = path.resolve()
+    if resolved in active:
+        chain = " -> ".join(str(item) for item in (*active, resolved))
+        raise FrostError(f"Import cycle detected: {chain}")
+    if resolved in loaded:
+        return []
+    try:
+        source = resolved.read_text(encoding="utf-8")
+    except OSError as error:
+        raise FrostError(f"Cannot read imported module {resolved}: {error}") from error
+    statements = Parser(lex(source), SourceMap.from_source(source)).parse()
+    combined = []
+    for statement in statements:
+        if statement[0] == "import":
+            requested = Path(statement[1])
+            candidate = requested if requested.suffix else requested.with_suffix(".frost")
+            if not candidate.is_absolute():
+                candidate = resolved.parent / candidate
+            combined.extend(_load_file_statements(candidate, (*active, resolved), loaded))
+        else:
+            combined.append(statement)
+    loaded.add(resolved)
+    return combined
+
+
+def load_file(path: str | Path):
+    """Load, statically check, and optimize a file with its relative imports."""
+    statements = _load_file_statements(Path(path), (), set())
+    try:
+        static_check(statements)
+    except StaticTypeError as error:
+        raise FrostError(str(error)) from error
+    return optimize(statements)
+
+
+def run_file(path: str | Path) -> list[str]:
+    """Run a .frost entry file with relative module imports."""
+    statements = load_file(path)
     functions = {}
     for statement in statements:
         if statement[0] == "function":
@@ -1149,12 +1197,11 @@ def main() -> int:
     args = parser.parse_args()
     path = Path(args.source)
     try:
-        source = path.read_text(encoding="utf-8")
         if args.check:
-            check_source(source, str(path))
+            load_file(path)
             print(f"FROST check passed: {path}")
             return 0
-        for result in run(source, str(path)):
+        for result in run_file(path):
             print(result)
     except (OSError, FrostError) as error:
         print(f"FROST error: {error}", file=sys.stderr)

@@ -27,6 +27,8 @@ Example:
 
 The prototype has a conservative static checker with optional explicit annotations for variables and function signatures. It checks annotated function arguments, return expressions, and complete return paths, plus inferred primitive operations. Unannotated function parameters remain Unknown; function return types are inferred when the checker can prove them. A first experimental C11 backend can compile a typed numeric/Boolean subset to a native executable through GCC or Clang, including `abs`, `min`, `max`, and `clamp` for numeric values. It does not yet support text, lists, general collection iteration, modules, or the complete language.
 
+The reference interpreter supports relative import statements. Modules are loaded once, nested imports are supported, and import cycles are rejected. All modules currently share one namespace; top-level statements execute once. The native backend does not yet support modules.
+
 ## Planned features
 Complete static typing and inference, richer collections, modules, structured runtime errors, a complete native compiler, advanced optimization, debugging support, and a finished standard library are not yet implemented. The current static checker, immutable IR, optimizer, and limited C11 backend are early foundations, not finished versions of those systems.
 

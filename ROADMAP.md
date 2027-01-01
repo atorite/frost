@@ -32,7 +32,8 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Shared numeric built-ins: `abs`, `min`, `max`, `clamp`, and `lerp`, with static argument checks.
 - [x] For-in iteration over lists, text, and bounded ranges.
 - [ ] Maps, sets, and richer collection operations. (A first text/list `slice` helper is implemented; general slice syntax remains planned.)
-- [ ] Modules and imports.
+- [x] Initial reference-interpreter modules with relative imports, nested loading, import-once behavior, and cycle detection.
+- [ ] Namespaced exports, package resolution, and native module linking.
 - [ ] Consistent diagnostics.
 
 ## Milestone 3 — Memory safety

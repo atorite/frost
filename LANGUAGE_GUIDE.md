@@ -40,6 +40,15 @@ The checker points to the source line and column, suggests a likely spelling whe
 
 See [examples/easy_start.frost](examples/easy_start.frost) for a complete beginner example.
 
+## Modules and imports
+
+The reference interpreter supports relative file imports. Import a sibling module by its filename, with the optional .frost extension omitted:
+
+    import "math"
+    print(double(21))
+
+Imports resolve relative to the importing file, nested imports are supported, and each file is loaded once per program. Cycles and missing files produce clear errors. Modules currently share one namespace, and top-level statements in imported files execute once. The experimental native compiler does not yet support modules.
+
 ## Statements and comments
 
 Statements are separated by a newline or semicolon. A hash starts a comment:
