@@ -46,7 +46,7 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
         if operator == "and" and left.op == "constant" and left.value is True:
             return optimize_expression(expression.args[1])
         if operator == "or" and left.op == "constant" and left.value is False:
-            return replace(optimize_expression(expression.args[1]), span=expression.span)
+            return optimize_expression(expression.args[1])
         right = optimize_expression(expression.args[1])
         if left.op != "constant" or right.op != "constant":
             return IRExpr("binary", (left, right), operator, expression.span)
