@@ -216,6 +216,44 @@ def _infer(expression, environment, functions):
                 if argument_type not in ("Int", UNKNOWN):
                     raise StaticTypeError("Function 'range' expects Int arguments")
             return "List[Int]"
+        if name == "index_of":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'index_of' expects 2 arguments")
+            target_type = infer(arguments[0], environment, functions)
+            value_type = infer(arguments[1], environment, functions)
+            if target_type == "Text":
+                if value_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError("Function 'index_of' expects Text as its second argument")
+                return "Int"
+            if target_type.startswith("List["):
+                element_type = target_type[5:-1]
+                if element_type != UNKNOWN and not compatible(element_type, value_type):
+                    raise StaticTypeError("Function 'index_of' expects a compatible list element")
+                return "Int"
+            if target_type == UNKNOWN:
+                return "Int"
+            raise StaticTypeError("Function 'index_of' expects Text or a list")
+        if name in ("any", "all"):
+            if len(arguments) != 1:
+                raise StaticTypeError(f"Function '{name}' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type not in ("List[Bool]", "List[Unknown]", UNKNOWN):
+                raise StaticTypeError(f"Function '{name}' expects List[Bool]")
+            return "Bool"
+        if name == "extend":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'extend' expects 2 arguments")
+            target_type = infer(arguments[0], environment, functions)
+            source_type = infer(arguments[1], environment, functions)
+            if target_type != UNKNOWN and not target_type.startswith("List["):
+                raise StaticTypeError("Function 'extend' expects two lists")
+            if source_type != UNKNOWN and not source_type.startswith("List["):
+                raise StaticTypeError("Function 'extend' expects two lists")
+            if target_type.startswith("List[") and source_type.startswith("List[") and not compatible(target_type[5:-1], source_type[5:-1]):
+                raise StaticTypeError("Function 'extend' requires compatible list element types")
+            if target_type == "List[Unknown]" and source_type.startswith("List[") and arguments[0][0] == "variable":
+                environment[arguments[0][1]] = source_type
+            return "Unit"
         if name == "sorted":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'sorted' expects 1 argument")

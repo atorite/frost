@@ -598,6 +598,20 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "index is out of range"):
             run("let values = [1]\npop(values)\npop(values)")
 
+    def test_index_of_any_all_and_extend(self):
+        self.assertEqual(
+            run('let values: List<Int> = [2, 4]\nextend(values, [6, 8])\nprint(values)\nprint(index_of(values, 6))\nprint(index_of(values, 9))\nprint(index_of("FROST", "OS"))\nprint(any([false, true, false]))\nprint(all([true, true]))\nprint(any([]))\nprint(all([]))'),
+            ["[2, 4, 6, 8]", "2", "-1", "2", "True", "True", "False", "True"],
+        )
+
+    def test_index_of_any_all_and_extend_validate_types(self):
+        with self.assertRaisesRegex(FrostError, "expects List[Bool]"):
+            run("any([1, 2])")
+        with self.assertRaisesRegex(FrostError, "compatible list element"):
+            run('index_of([1, 2], "one")')
+        with self.assertRaisesRegex(FrostError, "compatible list element types"):
+            run('let values: List[Int] = [1]\nextend(values, ["two"])')
+
     def test_sorted_unique_first_last_take_and_drop(self):
         self.assertEqual(
             run('let values: List[Int] = [3, 1, 3, 2, 1]\nprint(sorted(values))\nprint(unique(values))\nprint(first(values))\nprint(last(values))\nprint(take(values, 3))\nprint(drop(values, 2))\nprint(take("FROST", 2))\nprint(drop("FROST", 2))'),

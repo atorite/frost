@@ -565,6 +565,36 @@ def evaluate(expression, environment, functions, output, depth=0):
             if lower > upper:
                 raise FrostError("Function 'clamp' lower bound cannot exceed upper bound")
             return max(lower, min(value, upper))
+        if name == "index_of":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'index_of' expects 2 arguments")
+            target = evaluate(argument_exprs[0], environment, functions, output, depth)
+            value = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if isinstance(target, str) and isinstance(value, str):
+                return target.find(value)
+            if isinstance(target, list):
+                try:
+                    return target.index(value)
+                except ValueError:
+                    return -1
+            raise FrostError("Function 'index_of' expects Text/Text or List/element arguments")
+        if name in ("any", "all"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            values = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(values, list) or any(not isinstance(value, bool) for value in values):
+                raise FrostError(f"Function '{name}' expects List[Bool]")
+            return any(values) if name == "any" else all(values)
+        if name == "extend":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'extend' expects 2 arguments")
+            target, values = [evaluate(arg, environment, functions, output, depth) for arg in argument_exprs]
+            if not isinstance(target, list) or not isinstance(values, list):
+                raise FrostError("Function 'extend' expects two lists")
+            if len(target) + len(values) > MAX_LOOP_ITERATIONS:
+                raise FrostError("List exceeds maximum collection size")
+            target.extend(values)
+            return None
         if name == "sorted":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'sorted' expects 1 argument")

@@ -62,7 +62,7 @@ Integer overflow is reported rather than silently wrapping. A value outside the 
     print(take(values, 3))
     print(drop(values, 2))
 
-`sorted` accepts homogeneous numeric or text lists and returns a new sorted list. `unique` preserves the order of first occurrences. `first` and `last` reject empty values. `take` and `drop` accept text or lists and a non-negative Int count; counts larger than the value length are allowed.
+`index_of(target, value)` returns the first zero-based match or -1; it supports text and lists. `any(list)` and `all(list)` evaluate Boolean lists (including empty lists). `extend(target, source)` appends another compatible list to the target. `sorted` accepts homogeneous numeric or text lists and returns a new sorted list. `unique` preserves the order of first occurrences. `first` and `last` reject empty values. `take` and `drop` accept text or lists and a non-negative Int count; counts larger than the value length are allowed.
 
 These helpers currently run in the reference interpreter; the experimental native backend does not yet support lists or text.
 
