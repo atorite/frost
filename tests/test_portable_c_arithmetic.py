@@ -83,6 +83,11 @@ class PortableIntegerArithmeticTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Int overflow", result.stderr)
 
+    def test_negating_minimum_integer_traps_on_overflow(self):
+        result = self._run("print(-(-9223372036854775808))")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Int overflow", result.stderr)
+
     def test_negative_by_negative_multiplication_traps_on_overflow(self):
         result = self._run("print(-4611686018427387904 * -2)")
         self.assertNotEqual(result.returncode, 0)
