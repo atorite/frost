@@ -59,7 +59,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [ ] Reproducible benchmarks against established external language baselines.
 
 ## Milestone 5 — Ecosystem
-- [ ] Standard library.
+- [x] Minimal project generator (`frost new`) for runnable starter projects.\n- [ ] Standard library.
 - [ ] Package manager.
 - [ ] Formatter and language server.
 - [ ] Documentation website.

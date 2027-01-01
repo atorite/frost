@@ -727,6 +727,12 @@ def run(source: str) -> list[str]:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "new":
+        try:
+            from .project import main as project_main
+        except ImportError:
+            from project import main as project_main
+        return project_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description="Run or statically check a FROST source file.")
     parser.add_argument("source", help="Input .frost source file")
     parser.add_argument("--check", action="store_true", help="Check the program without executing it")

@@ -71,5 +71,32 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.stdout.splitlines(), ["42"])
 
 
+    def test_new_command_creates_runnable_project(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result = self.run_cli("new", "demo", "--directory", temporary)
+            root = Path(temporary) / "demo"
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((root / "main.frost").is_file())
+            self.assertTrue((root / "README.md").is_file())
+            run_result = self.run_cli(root / "main.frost")
+            self.assertEqual(run_result.returncode, 0, run_result.stderr)
+            self.assertEqual(run_result.stdout.splitlines(), ["Hello from FROST!"])
+
+    def test_new_command_refuses_to_overwrite_project(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "demo"
+            root.mkdir()
+            marker = root / "keep.txt"
+            marker.write_text("keep", encoding="utf-8")
+            result = self.run_cli("new", "demo", "--directory", temporary)
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(marker.exists())
+
+    def test_new_command_validates_project_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result = self.run_cli("new", "../outside", "--directory", temporary)
+            self.assertEqual(result.returncode, 1)
+            self.assertFalse((Path(temporary).parent / "outside").exists())
+
 if __name__ == "__main__":
     unittest.main()

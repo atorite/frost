@@ -103,3 +103,16 @@ python -m benchmarks.bench --repeats 5
 ```
 
 The harness verifies matching output before reporting timings. Results are machine-specific and are not proof of superiority over other languages. See [benchmarks/README.md](benchmarks/README.md).
+
+
+## Create a project
+
+After installing FROST, create a starter project:
+
+```sh
+frost new hello
+cd hello
+frost main.frost
+```
+
+The generator creates a runnable `main.frost` and a project README. This is a starter scaffold, not a web or game framework; those APIs are planned ecosystem work.
