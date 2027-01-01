@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import ast
 import bisect
+import difflib
 import re
 import sys
 from dataclasses import dataclass
@@ -1045,6 +1046,34 @@ def execute(statements, environment, functions, output, depth=0):
 __version__ = "0.8.0-dev"
 
 
+def suggest_name(message: str, tokens: list[Token]) -> str:
+    """Add a restrained spelling hint when an unknown name closely matches a used name."""
+    match = re.search(r"Unknown (variable|function) '([^']+)'", message)
+    if match is None:
+        return message
+    kind, unknown = match.groups()
+    reserved = {
+        "let", "set", "if", "elif", "else", "while", "for", "in", "break",
+        "continue", "return", "fn", "def", "true", "false", "and", "or", "not",
+        "print", "range", "len", "concat", "repeat_value", "is_empty", "clear",
+        "push", "insert", "pop", "remove_at", "extend", "contains", "index_of",
+        "any", "all", "sorted", "unique", "first", "last", "take", "drop",
+        "slice", "reverse", "count", "starts_with", "ends_with", "replace",
+        "upper", "lower", "trim", "split", "join", "sum", "average", "abs",
+        "min", "max", "clamp", "lerp",
+    }
+    candidates = sorted({
+        token.value for token in tokens
+        if token.kind == "IDENT" and token.value != unknown and token.value not in reserved
+    })
+    if kind == "function":
+        candidates.extend(name for name in ("print", "range", "len", "push", "pop", "contains", "is_empty") if name != unknown)
+    matches = difflib.get_close_matches(unknown, sorted(set(candidates)), n=1, cutoff=0.78)
+    if matches:
+        return f"{message}. Did you mean {matches[0]!r}?"
+    return message
+
+
 def check_source(source: str, filename: str = "<source>"):
     source_map = SourceMap.from_source(source)
     parser = Parser(lex(source), source_map)
@@ -1053,7 +1082,8 @@ def check_source(source: str, filename: str = "<source>"):
         static_check(statements, parser.node_spans)
     except StaticTypeError as error:
         if error.span is not None:
-            message = format_diagnostic(source_map, error.span.start, str(error), filename)
+            message = suggest_name(str(error), parser.tokens)
+            message = format_diagnostic(source_map, error.span.start, message, filename)
             raise FrostError(message) from error
         raise FrostError(str(error)) from error
     return statements

@@ -36,7 +36,7 @@ You can write functions with either `def` or `fn`, and conditional branches with
         print("low")
     }
 
-The checker points to the source line and column, prints the relevant line, and marks the error location with a caret. This makes beginner mistakes easier to find without hiding the underlying type rules. The project generator also starts with this beginner-friendly style. The original explicit forms remain supported: `let`, `set`, `fn`, and `else if`. Type annotations, braces, and all existing language features remain available.
+The checker points to the source line and column, suggests a likely spelling when an unknown name closely matches another name, prints the relevant line, and marks the error location with a caret. This makes beginner mistakes easier to find without hiding the underlying type rules. The project generator also starts with this beginner-friendly style. The original explicit forms remain supported: `let`, `set`, `fn`, and `else if`. Type annotations, braces, and all existing language features remain available.
 
 See [examples/easy_start.frost](examples/easy_start.frost) for a complete beginner example.
 

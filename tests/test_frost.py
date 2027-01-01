@@ -668,6 +668,17 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertIn("^", message)
         self.assertIn("Unknown variable 'scroe'", message)
 
+    def test_unknown_names_offer_careful_spelling_suggestions(self):
+        with self.assertRaises(FrostError) as variable_error:
+            run('score = 42\\nprint(scroe)')
+        self.assertIn("Did you mean 'score'?", str(variable_error.exception))
+        with self.assertRaises(FrostError) as function_error:
+            run('pritn("hello")')
+        self.assertIn("Did you mean 'print'?", str(function_error.exception))
+        with self.assertRaises(FrostError) as unrelated_error:
+            run('print(unknown_value)')
+        self.assertNotIn("Did you mean", str(unrelated_error.exception))
+
     def test_check_source_accepts_filename_for_diagnostics(self):
         from prototype.frost import check_source
         with self.assertRaises(FrostError) as caught:
