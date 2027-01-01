@@ -74,7 +74,7 @@ class FrostPrototypeTests(unittest.TestCase):
             "main.frost:1:19: Unexpected character '@'\\n"
             "  |\\n"
             "1 | let answer = 40 + @\\n"
-            "  |                  ^",
+            "  |                   ^",
         )
 
     def test_format_diagnostic_handles_multiline_and_tabs(self):
