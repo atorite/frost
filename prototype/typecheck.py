@@ -342,6 +342,33 @@ def _infer(expression, environment, functions):
             if value_type != UNKNOWN and not value_type.startswith("List["):
                 raise StaticTypeError("Function 'clear' expects a list")
             return "Unit"
+        if name == "concat":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'concat' expects 2 arguments")
+            left_type = infer(arguments[0], environment, functions)
+            right_type = infer(arguments[1], environment, functions)
+            if left_type == "Text" and right_type in ("Text", UNKNOWN):
+                return "Text"
+            if right_type == "Text" and left_type == UNKNOWN:
+                return "Text"
+            if left_type.startswith("List[") and right_type.startswith("List["):
+                left_element, right_element = left_type[5:-1], right_type[5:-1]
+                if not compatible(left_element, right_element):
+                    raise StaticTypeError("Function 'concat' expects compatible list element types")
+                return left_type if left_element != UNKNOWN else right_type
+            if left_type == UNKNOWN or right_type == UNKNOWN:
+                return UNKNOWN
+            raise StaticTypeError("Function 'concat' expects two Text values or two compatible lists")
+        if name == "repeat":
+            if len(arguments) != 2:
+                raise StaticTypeError("Function 'repeat' expects 2 arguments")
+            value_type = infer(arguments[0], environment, functions)
+            count_type = infer(arguments[1], environment, functions)
+            if value_type != "Text" and not value_type.startswith("List[") and value_type != UNKNOWN:
+                raise StaticTypeError("Function 'repeat' expects text or a list")
+            if count_type not in ("Int", UNKNOWN):
+                raise StaticTypeError("Function 'repeat' count must be an Int")
+            return value_type
         if name == "len":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'len' expects 1 argument")

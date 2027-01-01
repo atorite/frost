@@ -692,6 +692,31 @@ def evaluate(expression, environment, functions, output, depth=0):
                 raise FrostError("Function 'clear' expects a list")
             value.clear()
             return None
+        if name == "concat":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'concat' expects 2 arguments")
+            left, right = [evaluate(arg, environment, functions, output, depth) for arg in argument_exprs]
+            if isinstance(left, str) and isinstance(right, str):
+                return left + right
+            if isinstance(left, list) and isinstance(right, list):
+                if len(left) + len(right) > MAX_LOOP_ITERATIONS:
+                    raise FrostError("List exceeds maximum collection size")
+                return left + right
+            raise FrostError("Function 'concat' expects two Text values or two lists")
+        if name == "repeat":
+            if len(argument_exprs) != 2:
+                raise FrostError("Function 'repeat' expects 2 arguments")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            count = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if not isinstance(value, (str, list)):
+                raise FrostError("Function 'repeat' expects text or a list")
+            if isinstance(count, bool) or not isinstance(count, int):
+                raise FrostError("Function 'repeat' count must be an Int")
+            if count < 0:
+                raise FrostError("Function 'repeat' count cannot be negative")
+            if len(value) * count > MAX_LOOP_ITERATIONS:
+                raise FrostError("Repeated value exceeds maximum collection size")
+            return value * count
         if name == "len":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'len' expects 1 argument")

@@ -42,3 +42,11 @@ print(is_empty(queue))
 print(queue)
 push(queue, 10)
 print(queue)
+
+# concat and repeat create new values rather than mutating their inputs.
+let base: List[Int] = [2, 4]
+let joined = concat(base, [6, 8])
+print(joined)
+print(base)
+print(repeat("FROST ", 2))
+print(repeat(base, 2))
