@@ -95,6 +95,17 @@ if answer > 40 {
             generate_c("let values = [1, 2]\nprint(values[0])")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_float_print_keeps_float_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "float.frost"
+            executable = root / "float"
+            source.write_text("print(2.0)\\nprint(lerp(0, 2, 0.5))", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["2.0", "1.0"])
+
     def test_native_float_division(self):
         source_text = "fn ratio(a: Int, b: Int) -> Float { return a / b }\nprint(ratio(1, 2))"
         with tempfile.TemporaryDirectory() as temporary:
@@ -337,7 +348,7 @@ print(min(2, 3.5))
             source.write_text(source_text, encoding="utf-8")
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.splitlines(), ["7", "2.5", "3", "4", "2"])
+            self.assertEqual(result.stdout.splitlines(), ["7", "2.5", "3", "4.0", "2.0"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_abs_detects_integer_minimum_overflow(self):
@@ -395,7 +406,7 @@ print(min(2, 3.5))
             source.write_text(source_text, encoding='utf-8')
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.splitlines(), ['10', '0', '2'])
+            self.assertEqual(result.stdout.splitlines(), ['10', '0', '2.0'])
 
     @unittest.skipUnless(shutil.which('cc') or shutil.which('clang') or shutil.which('gcc'), 'C compiler unavailable')
     def test_native_clamp_rejects_reversed_bounds_at_runtime(self):
