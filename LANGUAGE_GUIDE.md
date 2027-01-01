@@ -107,10 +107,10 @@ List literals use square brackets and zero-based indexing:
     push(numbers, 40)
     print(len(numbers))
 
-`len` accepts text or a list. `push` appends one value to a list. The numeric helpers `abs(value)`, `min(a, b, ...)`, and `max(a, b, ...)` accept numeric values; `min` and `max` require at least two arguments. `abs` preserves Int/Float type and reports overflow for the minimum signed 64-bit integer. `min` and `max` return the numeric minimum or maximum, with mixed Int/Float inputs producing a Float-compatible result. Negative indices are not supported in the current prototype.
+`len` accepts text or a list. `push` appends one value to a list. The numeric helpers `abs(value)`, `min(a, b, ...)`, `max(a, b, ...)`, and `clamp(value, lower, upper)` accept numeric values; `min` and `max` require at least two arguments. `clamp` requires exactly three arguments and rejects a lower bound greater than its upper bound. `abs` preserves Int/Float type and reports overflow for the minimum signed 64-bit integer. `min` and `max` return the numeric minimum or maximum, with mixed Int/Float inputs producing a Float-compatible result. Negative indices are not supported in the current prototype.
 
 ## Native compiler boundary
 
-The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, numeric/Boolean printing, and the `abs`, `min`, and `max` numeric helpers. It does not yet compile Text, lists, modules, or the entire reference language. It requires GCC or Clang.
+The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, numeric/Boolean printing, and the `abs`, `min`, `max`, and `clamp` numeric helpers. It does not yet compile Text, lists, modules, or the entire reference language. It requires GCC or Clang.
 
 The interpreter is the broader semantic prototype; native compilation support is still experimental.

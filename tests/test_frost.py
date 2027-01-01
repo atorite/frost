@@ -544,5 +544,16 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "max.*numeric"):
             run('print(max(1, false))')
 
+    def test_clamp_builtin(self):
+        self.assertEqual(run('print(clamp(12, 0, 10))\nprint(clamp(-2, 0, 10))\nprint(clamp(4, 0, 10))'), ['10', '0', '4'])
+
+    def test_clamp_rejects_invalid_arguments(self):
+        with self.assertRaisesRegex(FrostError, 'expects 3 arguments'):
+            run('print(clamp(1, 0))')
+        with self.assertRaisesRegex(FrostError, 'numeric arguments'):
+            run('print(clamp(1, false, 3))')
+        with self.assertRaisesRegex(FrostError, 'lower bound'):
+            run('print(clamp(2, 5, 1))')
+
 if __name__ == "__main__":
     unittest.main()

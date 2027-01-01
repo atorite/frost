@@ -352,5 +352,38 @@ print(min(2, 3.5))
             self.assertIn("Int overflow", result.stderr)
 
 
+    def test_native_clamp_generates_typed_helpers(self):
+        generated = generate_c('print(clamp(12, 0, 10))\nprint(clamp(2.5, 0, 2))')
+        self.assertIn('frost_clamp_i(', generated)
+        self.assertIn('frost_clamp_f(', generated)
+
+    def test_native_clamp_rejects_non_numeric_arguments(self):
+        with self.assertRaisesRegex(CodegenError, 'numeric arguments'):
+            generate_c('print(clamp(1, false, 3))')
+
+    @unittest.skipUnless(shutil.which('cc') or shutil.which('clang') or shutil.which('gcc'), 'C compiler unavailable')
+    def test_native_clamp_compile_and_run(self):
+        source_text = 'print(clamp(12, 0, 10))\nprint(clamp(-2, 0, 10))\nprint(clamp(2.5, 0, 2))'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'clamp.frost'
+            executable = root / 'clamp'
+            source.write_text(source_text, encoding='utf-8')
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ['10', '0', '2'])
+
+    @unittest.skipUnless(shutil.which('cc') or shutil.which('clang') or shutil.which('gcc'), 'C compiler unavailable')
+    def test_native_clamp_rejects_reversed_bounds_at_runtime(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'clamp-invalid.frost'
+            executable = root / 'clamp-invalid'
+            source.write_text('print(clamp(2, 5, 1))', encoding='utf-8')
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('clamp lower bound', result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
