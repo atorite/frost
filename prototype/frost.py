@@ -638,6 +638,24 @@ def evaluate(expression, environment, functions, output, depth=0):
             if amount < 0:
                 raise FrostError(f"Function '{name}' count cannot be negative")
             return value[:amount] if name == "take" else value[amount:]
+        if name == "slice":
+            if len(argument_exprs) != 3:
+                raise FrostError("Function 'slice' expects 3 arguments")
+            value, start, end = [
+                evaluate(arg, environment, functions, output, depth)
+                for arg in argument_exprs
+            ]
+            if not isinstance(value, (str, list)):
+                raise FrostError("Function 'slice' expects text or a list")
+            if isinstance(start, bool) or not isinstance(start, int):
+                raise FrostError("Function 'slice' start must be an Int")
+            if isinstance(end, bool) or not isinstance(end, int):
+                raise FrostError("Function 'slice' end must be an Int")
+            if start < 0 or end < 0:
+                raise FrostError("Function 'slice' indexes cannot be negative")
+            if end < start:
+                raise FrostError("Function 'slice' end cannot be less than start")
+            return value[start:end]
         if name == "reverse":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'reverse' expects 1 argument")

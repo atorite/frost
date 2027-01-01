@@ -658,6 +658,36 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "numbers or text"):
             run("sorted([true, false])")
 
+    def test_slice_text_and_lists(self):
+        self.assertEqual(
+            run('print(slice("FROST", 1, 4))\nprint(slice([10, 20, 30, 40], 1, 3))\nprint(slice("FROST", 3, 99))\nprint(slice([1, 2], 2, 2))'),
+            ["ROS", "[20, 30]", "ST", "[]"],
+        )
+
+    def test_slice_returns_a_copy_and_does_not_mutate_source(self):
+        self.assertEqual(
+            run('let values: List[Int] = [1, 2, 3]\nlet part = slice(values, 0, 2)\nset part = push(part, 9)\nprint(values)\nprint(part)'),
+            ["[1, 2, 3]", "[1, 2, 9]"],
+        )
+
+    def test_slice_validates_types_bounds_and_arity(self):
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("slice(12, 0, 1)")
+        with self.assertRaisesRegex(FrostError, "start must be an Int"):
+            run('slice("abc", "0", 2)')
+        with self.assertRaisesRegex(FrostError, "indexes cannot be negative"):
+            run('slice("abc", -1, 2)')
+        with self.assertRaisesRegex(FrostError, "end cannot be less than start"):
+            run('slice("abc", 2, 1)')
+        with self.assertRaisesRegex(FrostError, "expects 3 arguments"):
+            run('slice("abc", 1)')
+
+    def test_slice_has_static_type_checks(self):
+        with self.assertRaisesRegex(FrostError, "indexes must be Int"):
+            run('slice("abc", 0, "2")')
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("slice(true, 0, 1)")
+
     def test_reverse_text_and_lists(self):
         self.assertEqual(
             run('print(reverse("FROST"))\nprint(reverse([1, 2, 3]))'),

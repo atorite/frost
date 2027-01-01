@@ -291,6 +291,17 @@ def _infer(expression, environment, functions):
             if amount_type not in ("Int", UNKNOWN):
                 raise StaticTypeError(f"Function '{name}' count must be an Int")
             return value_type
+        if name == "slice":
+            if len(arguments) != 3:
+                raise StaticTypeError("Function 'slice' expects 3 arguments")
+            value_type = infer(arguments[0], environment, functions)
+            start_type = infer(arguments[1], environment, functions)
+            end_type = infer(arguments[2], environment, functions)
+            if value_type not in ("Text", UNKNOWN) and not value_type.startswith("List["):
+                raise StaticTypeError("Function 'slice' expects text or a list")
+            if start_type not in ("Int", UNKNOWN) or end_type not in ("Int", UNKNOWN):
+                raise StaticTypeError("Function 'slice' indexes must be Int")
+            return value_type
         if name == "reverse":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'reverse' expects 1 argument")
