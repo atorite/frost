@@ -877,7 +877,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_numeric_conversion_boundaries_and_whitespace(self):
         self.assertEqual(
-            run('print(to_int("  +42  "))\\nprint(to_int(-4.8))\\nprint(to_float("  .25  "))'),
+            run('print(to_int("  +42  "))\nprint(to_int(-4.8))\nprint(to_float("  .25  "))'),
             ["42", "-4", "0.25"],
         )
         with self.assertRaisesRegex(FrostError, "invalid numeric text"):
