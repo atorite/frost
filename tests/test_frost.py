@@ -693,6 +693,12 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaises(FrostError) as function_error:
             run('pritn("hello")')
         self.assertIn("Did you mean 'print'?", str(function_error.exception))
+        with self.assertRaises(FrostError) as builtin_error:
+            run('asert(true)')
+        self.assertIn("Did you mean 'assert'?", str(builtin_error.exception))
+        with self.assertRaises(FrostError) as collection_error:
+            run('sroted([3, 1])')
+        self.assertIn("Did you mean 'sorted'?", str(collection_error.exception))
         with self.assertRaises(FrostError) as unrelated_error:
             run('print(unknown_value)')
         self.assertNotIn("Did you mean", str(unrelated_error.exception))

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "frost-language"
 version = "0.8.0.dev0"
-description = "An experimental programming language with a Python reference interpreter and an early native backend"
+description = "An experimental general-purpose programming language with a reference interpreter and an early native backend"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

@@ -1082,7 +1082,15 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
         if token.kind == "IDENT" and token.value != unknown and token.value not in reserved
     })
     if kind == "function":
-        candidates.extend(name for name in ("print", "range", "len", "push", "pop", "contains", "is_empty") if name != unknown)
+        builtins = (
+            "print", "assert", "range", "len", "concat", "repeat_value", "is_empty",
+            "clear", "push", "insert", "pop", "remove_at", "extend", "contains",
+            "index_of", "any", "all", "sorted", "unique", "first", "last", "take",
+            "drop", "slice", "reverse", "count", "starts_with", "ends_with",
+            "replace", "upper", "lower", "trim", "split", "join", "sum",
+            "average", "abs", "min", "max", "clamp", "lerp",
+        )
+        candidates.extend(name for name in builtins if name != unknown)
     matches = difflib.get_close_matches(unknown, sorted(set(candidates)), n=1, cutoff=0.78)
     if matches:
         return f"{message}. Did you mean {matches[0]!r}?"
