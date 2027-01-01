@@ -883,7 +883,7 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "invalid numeric text"):
             run('print(to_int("4.2"))')
         with self.assertRaisesRegex(FrostError, "outside the signed 64-bit range"):
-            run("print(to_int(1e100))")
+            run('print(to_int("999999999999999999999"))')
         with self.assertRaisesRegex(FrostError, "must be finite"):
             run('print(to_float("1e999"))')
 
