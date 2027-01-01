@@ -97,6 +97,47 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("Import cycle detected", result.stderr)
 
+    def test_cli_rejects_import_inside_function(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.frost"
+            source.write_text('fn main() {\n  import "math"\n}\n', encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Imports are only allowed at the top level", result.stderr)
+
+    def test_cli_rejects_import_inside_conditional(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.frost"
+            source.write_text('if true { import "math" }\n', encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Imports are only allowed at the top level", result.stderr)
+
+    def test_cli_reports_missing_imported_module(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.frost"
+            source.write_text('import "missing"\n', encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Cannot read imported module", result.stderr)
+
+    def test_cli_loads_diamond_import_only_once(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "common.frost").write_text(
+                'print("loaded")\nfn answer() -> Int { return 42 }\n',
+                encoding="utf-8",
+            )
+            (root / "left.frost").write_text('import "common"\n', encoding="utf-8")
+            (root / "right.frost").write_text('import "common"\n', encoding="utf-8")
+            (root / "main.frost").write_text(
+                'import "left"\nimport "right"\nprint(answer())\n',
+                encoding="utf-8",
+            )
+            result = self.run_cli(root / "main.frost")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), ["loaded", "42"])
+
     def test_new_command_creates_runnable_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             result = self.run_cli("new", "demo", "--directory", temporary)

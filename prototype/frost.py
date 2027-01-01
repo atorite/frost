@@ -217,6 +217,7 @@ class Parser:
         self.index = 0
         self.function_depth = 0
         self.loop_depth = 0
+        self.block_depth = 0
 
     def current(self) -> Token:
         return self.tokens[self.index]
@@ -270,22 +271,26 @@ class Parser:
 
     def block(self):
         self.expect("OP", "{", "Expected '{'")
-        self.skip_separators()
-        statements = []
-        while self.current().kind != "EOF" and not (
-            self.current().kind == "OP" and self.current().value == "}"
-        ):
-            statements.append(self.statement())
-            if self.current().kind not in ("NEWLINE", "SEMICOLON") and not (
+        self.block_depth += 1
+        try:
+            self.skip_separators()
+            statements = []
+            while self.current().kind != "EOF" and not (
                 self.current().kind == "OP" and self.current().value == "}"
             ):
-                token = self.current()
-                raise FrostError(
-                    f"Expected a statement separator at {token.line}:{token.column}"
-                )
-            self.skip_separators()
-        self.expect("OP", "}", "Expected '}' to close block")
-        return tuple(statements)
+                statements.append(self.statement())
+                if self.current().kind not in ("NEWLINE", "SEMICOLON") and not (
+                    self.current().kind == "OP" and self.current().value == "}"
+                ):
+                    token = self.current()
+                    raise FrostError(
+                        f"Expected a statement separator at {token.line}:{token.column}"
+                    )
+                self.skip_separators()
+            self.expect("OP", "}", "Expected '}' to close block")
+            return tuple(statements)
+        finally:
+            self.block_depth -= 1
 
     def statement(self):
         start = self.current()
@@ -300,6 +305,10 @@ class Parser:
     def _statement(self):
         token = self.current()
         if token.kind == "IDENT" and token.value == "import":
+            if self.block_depth:
+                raise FrostError(
+                    f"Imports are only allowed at the top level at {token.line}:{token.column}"
+                )
             self.take()
             path_token = self.take("STRING")
             try:
