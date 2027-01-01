@@ -27,7 +27,7 @@ This roadmap is a plan, not a claim that the listed features already exist.
 - [x] Infer unannotated function return types through local bindings and nested control-flow blocks.
 - [ ] Parameter inference, richer control-flow analysis, and advanced type features.
 - [x] Boolean values, comparisons, short-circuit logic, conditional branches, reassignment, bounded while loops, and break/continue in the reference interpreter.
-- [x] Homogeneous generic lists, indexing, and len/concat/repeat/is_empty/clear/push/insert/pop/remove_at/extend/range/contains/index_of/any/all/sorted/unique/first/last/take/drop built-ins.
+- [x] Homogeneous generic lists, indexing, and len/concat/repeat_value/is_empty/clear/push/insert/pop/remove_at/extend/range/contains/index_of/any/all/sorted/unique/first/last/take/drop built-ins.
 - [x] Reference-interpreter Text helpers: `sorted`, `unique`, `first`, `last`, `take`, `drop`, `slice`, `reverse`, `count`, `starts_with`, `ends_with`, `replace`, `upper`, `lower`, `trim`, `split`, `join`, `sum`, and `average`.
 - [x] Shared numeric built-ins: `abs`, `min`, `max`, `clamp`, and `lerp`, with static argument checks.
 - [x] For-in iteration over lists, text, and bounded ranges.

@@ -48,5 +48,5 @@ let base: List[Int] = [2, 4]
 let joined = concat(base, [6, 8])
 print(joined)
 print(base)
-print(repeat("FROST ", 2))
-print(repeat(base, 2))
+print(repeat_value("FROST ", 2))
+print(repeat_value(base, 2))

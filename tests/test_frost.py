@@ -635,7 +635,7 @@ class FrostPrototypeTests(unittest.TestCase):
         )
 
     def test_concat_rejects_incompatible_values(self):
-        with self.assertRaisesRegex(FrostError, "two Text values or two lists"):
+        with self.assertRaisesRegex(FrostError, "two Text values or two compatible lists"):
             run('concat("text", [1])')
         with self.assertRaisesRegex(FrostError, "compatible list element types"):
             run('concat([1], ["two"])')
@@ -644,19 +644,19 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_repeat_supports_text_and_lists_without_mutating_source(self):
         self.assertEqual(
-            run('let values: List[Int] = [1, 2]\nprint(repeat("ha", 3))\nprint(repeat(values, 2))\nprint(values)\nprint(repeat("x", 0))'),
+            run('let values: List[Int] = [1, 2]\nprint(repeat_value("ha", 3))\nprint(repeat_value(values, 2))\nprint(values)\nprint(repeat_value("x", 0))'),
             ["hahaha", "[1, 2, 1, 2]", "[1, 2]", ""],
         )
 
     def test_repeat_validates_count_type_sign_and_size(self):
         with self.assertRaisesRegex(FrostError, "count must be an Int"):
-            run('repeat("x", true)')
+            run('repeat_value("x", true)')
         with self.assertRaisesRegex(FrostError, "count cannot be negative"):
-            run('repeat("x", -1)')
+            run('repeat_value("x", -1)')
         with self.assertRaisesRegex(FrostError, "maximum collection size"):
-            run('repeat("xx", 60000)')
+            run('repeat_value("xx", 60000)')
         with self.assertRaisesRegex(FrostError, "expects text or a list"):
-            run("repeat(12, 2)")
+            run("repeat_value(12, 2)")
 
     def test_python_friendly_assignment_declares_then_updates(self):
         self.assertEqual(

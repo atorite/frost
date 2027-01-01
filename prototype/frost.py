@@ -242,9 +242,13 @@ class Parser:
         token = self.take("IDENT")
         allowed = {"Int", "Float", "Text", "Bool", "Unit"}
         if token.value == "List":
-            self.expect("OP", "<", "Expected '<' after List")
+            opening = self.current()
+            if opening.kind != "OP" or opening.value not in ("<", "["):
+                raise FrostError("Expected '<' or '[' after List")
+            self.take()
+            closing = ">" if opening.value == "<" else "]"
             element_type = self.parse_type()
-            self.expect("OP", ">", "Expected '>' after list element type")
+            self.expect("OP", closing, f"Expected '{closing}' after list element type")
             return f"List[{element_type}]"
         if token.value not in allowed:
             raise FrostError(f"Unknown type {token.value!r} at {token.line}:{token.column}")
@@ -721,9 +725,9 @@ def evaluate(expression, environment, functions, output, depth=0):
                     raise FrostError("List exceeds maximum collection size")
                 return left + right
             raise FrostError("Function 'concat' expects two Text values or two lists")
-        if name == "repeat":
+        if name == "repeat_value":
             if len(argument_exprs) != 2:
-                raise FrostError("Function 'repeat' expects 2 arguments")
+                raise FrostError("Function 'repeat_value' expects 2 arguments")
             value = evaluate(argument_exprs[0], environment, functions, output, depth)
             count = evaluate(argument_exprs[1], environment, functions, output, depth)
             if not isinstance(value, (str, list)):

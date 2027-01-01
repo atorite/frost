@@ -359,9 +359,9 @@ def _infer(expression, environment, functions):
             if left_type == UNKNOWN or right_type == UNKNOWN:
                 return UNKNOWN
             raise StaticTypeError("Function 'concat' expects two Text values or two compatible lists")
-        if name == "repeat":
+        if name == "repeat_value":
             if len(arguments) != 2:
-                raise StaticTypeError("Function 'repeat' expects 2 arguments")
+                raise StaticTypeError("Function 'repeat_value' expects 2 arguments")
             value_type = infer(arguments[0], environment, functions)
             count_type = infer(arguments[1], environment, functions)
             if value_type != "Text" and not value_type.startswith("List[") and value_type != UNKNOWN:
