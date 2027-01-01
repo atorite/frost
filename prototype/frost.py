@@ -133,7 +133,7 @@ class FrostError(Exception):
     """An error in FROST source or its evaluation."""
 
 
-@dataclass
+@dataclass(slots=True)
 class Environment:
     values: dict[str, object]
     parent: "Environment | None" = None
