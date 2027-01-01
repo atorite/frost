@@ -558,8 +558,8 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_contains_searches_text_and_lists(self):
         self.assertEqual(
-            run('print(contains("FROST language", "language"))\nprint(contains("FROST", "ice"))\nprint(contains([2, 4, 6], 4))\nprint(contains([2, 4, 6], 5))'),
-            ["True", "False", "True", "False"],
+            run('print(contains("FROST language", "language"))\nprint(contains("FROST", "ice"))\nprint(contains([2, 4, 6], 4))\nprint(contains([2, 4, 6], 5))\nprint(contains([], 5))'),
+            ["True", "False", "True", "False", "False"],
         )
 
     def test_contains_rejects_invalid_arguments(self):

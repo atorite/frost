@@ -154,7 +154,7 @@ def _infer(expression, environment, functions):
                 return "Bool"
             if target_type.startswith("List["):
                 element_type = target_type[5:-1]
-                if value_type not in (element_type, UNKNOWN) and not (element_type in NUMERIC and value_type in NUMERIC):
+                if element_type != UNKNOWN and value_type not in (element_type, UNKNOWN) and not (element_type in NUMERIC and value_type in NUMERIC):
                     raise StaticTypeError(f"Function 'contains' expects a {element_type} list element")
                 return "Bool"
             if target_type == UNKNOWN:
