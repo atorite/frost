@@ -177,7 +177,7 @@ def _infer(expression, environment, functions):
                 raise StaticTypeError("Function 'join' expects 2 arguments")
             list_type = infer(arguments[0], environment, functions)
             separator_type = infer(arguments[1], environment, functions)
-            if list_type not in ("List[Text]", UNKNOWN):
+            if list_type != UNKNOWN and not (list_type.startswith("List[") and list_type[5:-1] in ("Text", UNKNOWN)):
                 raise StaticTypeError("Function 'join' expects List[Text] as its first argument")
             if separator_type not in ("Text", UNKNOWN):
                 raise StaticTypeError("Function 'join' expects Text as its second argument")

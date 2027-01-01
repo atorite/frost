@@ -369,7 +369,7 @@ print(min(2, 3.5))
             source.write_text("print(lerp(0, 10, 0.5))\nprint(lerp(10, 20, 1.5))", encoding="utf-8")
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.splitlines(), ["5", "25"])
+            self.assertEqual(result.stdout.splitlines(), ["5.0", "25.0"])
 
     def test_native_clamp_generates_typed_helpers(self):
         generated = generate_c('print(clamp(12, 0, 10))\nprint(clamp(2.5, 0, 2))')

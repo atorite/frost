@@ -37,15 +37,16 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertEqual(expression.span.start, 12)
 
     def test_preserves_spans_for_unary_and_boolean_identity_fallbacks(self):
-        program = parse_to_ir("let negative = -value\nlet truth = false or flag\n")
+        source = "let value: Int = 2\nlet flag: Bool = false\nlet negative = -value\nlet truth = false or flag\n"
+        program = parse_to_ir(source)
         optimized = optimize(program)
-        unary = optimized.statements[0].args[1]
-        boolean = optimized.statements[1].args[1]
+        unary = optimized.statements[2].args[1]
+        boolean = optimized.statements[3].args[1]
         self.assertEqual(unary.op, "unary")
         self.assertIsNotNone(unary.span)
         self.assertEqual(boolean.op, "load")
         self.assertIsNotNone(boolean.span)
-        self.assertEqual(boolean.span.start, 32)
+        self.assertEqual(boolean.span.start, source.index("flag"))
 
     def test_does_not_fold_division_by_zero(self):
         program = parse_to_ir("let result = 1 / 0\n")

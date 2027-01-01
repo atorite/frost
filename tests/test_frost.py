@@ -425,7 +425,7 @@ class FrostPrototypeTests(unittest.TestCase):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "hello.frost"
         self.assertEqual(
             run(example_path.read_text(encoding="utf-8")),
-            ["Hello, FROST", "42", "3", "1", "3", "6"],
+            ["Hello, FROST", "42", "3", "1", "3", "6", "12", "3", "4", "10"],
         )
 
     def test_for_loop_over_list(self):
@@ -547,7 +547,7 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_lerp_interpolates_numeric_values(self):
         self.assertEqual(
             run('print(lerp(0, 10, 0.5))\nprint(lerp(10, 20, 0))\nprint(lerp(10, 20, 1))\nprint(lerp(10, 20, 1.5))'),
-            ["5", "10", "20", "25"],
+            ["5.0", "10.0", "20.0", "25.0"],
         )
 
     def test_lerp_rejects_invalid_arguments(self):
@@ -559,7 +559,7 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_sum_and_average_numeric_list_builtins(self):
         self.assertEqual(
             run('print(sum([1, 2, 3]))\nprint(sum([1.5, 2.5]))\nprint(average([2, 4, 6]))'),
-            ["6", "4", "4"],
+            ["6", "4.0", "4.0"],
         )
 
     def test_sum_and_average_reject_invalid_lists(self):
@@ -629,7 +629,7 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_split_and_join_validate_arguments(self):
         with self.assertRaisesRegex(FrostError, "separator cannot be empty"):
             run('print(split("abc", ""))')
-        with self.assertRaisesRegex(FrostError, "List[Text]"):
+        with self.assertRaisesRegex(FrostError, r"List\[Text\]"):
             run('print(join([1, 2], ","))')
 
     def test_text_prefix_suffix_and_replace_builtins(self):

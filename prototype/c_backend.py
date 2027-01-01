@@ -202,7 +202,7 @@ class IRGenerator:
         if value_type == "Int":
             return [f'{pad}printf("%lld\\n", (long long)({value}));']
         if value_type == "Float":
-            return [f'{pad}printf("%g\\n", (double)({value}));']
+            return [f'{pad}frost_print_float((double)({value}));']
         if value_type == "Bool":
             return [f'{pad}printf("%s\\n", ({value}) ? "True" : "False");']
         raise CodegenError(f"Native print does not yet support type {value_type}")
@@ -330,7 +330,8 @@ class IRGenerator:
                 definitions.append(self.emit_function(function))
         main_lines = self.emit_block(self.program.statements, dict(self.global_types), 4, top_level=True)
         return "\n".join([
-            "#include <stdbool.h>", "#include <limits.h>", "#include <stdio.h>", "#include <stdlib.h>", "",
+            "#include <stdbool.h>", "#include <limits.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
+            'static void frost_print_float(double value) { char buffer[64]; snprintf(buffer, sizeof(buffer), "%.17g", value); if (strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf("%s.0\\n", buffer); else printf("%s\\n", buffer); }',
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             "static long long frost_add(long long a, long long b) { long long r; if (__builtin_add_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_sub(long long a, long long b) { long long r; if (__builtin_sub_overflow(a, b, &r)) frost_overflow(); return r; }",
