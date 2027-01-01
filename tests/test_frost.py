@@ -628,6 +628,26 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "compatible list element types"):
             run('let values: List[Int] = [1]\nextend(values, ["two"])')
 
+    def test_is_empty_supports_text_and_lists(self):
+        self.assertEqual(
+            run('print(is_empty(""))\nprint(is_empty("FROST"))\nprint(is_empty([]))\nprint(is_empty([1]))'),
+            ["True", "False", "True", "False"],
+        )
+
+    def test_clear_mutates_list_and_keeps_it_typed(self):
+        self.assertEqual(
+            run('let values: List[Int] = [1, 2, 3]\nclear(values)\nprint(values)\nprint(is_empty(values))\npush(values, 9)\nprint(values)'),
+            ["[]", "True", "[9]"],
+        )
+
+    def test_is_empty_and_clear_validate_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("is_empty(42)")
+        with self.assertRaisesRegex(FrostError, "expects a list"):
+            run('clear("text")')
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            run("clear([], [])")
+
     def test_sorted_unique_first_last_take_and_drop(self):
         self.assertEqual(
             run('let values: List[Int] = [3, 1, 3, 2, 1]\nprint(sorted(values))\nprint(unique(values))\nprint(first(values))\nprint(last(values))\nprint(take(values, 3))\nprint(drop(values, 2))\nprint(take("FROST", 2))\nprint(drop("FROST", 2))'),

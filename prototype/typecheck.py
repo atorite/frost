@@ -328,6 +328,20 @@ def _infer(expression, environment, functions):
             if target_type == UNKNOWN:
                 return "Int"
             raise StaticTypeError("Function 'count' expects Text or a list as its first argument")
+        if name == "is_empty":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'is_empty' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type != "Text" and not value_type.startswith("List[") and value_type != UNKNOWN:
+                raise StaticTypeError("Function 'is_empty' expects text or a list")
+            return "Bool"
+        if name == "clear":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'clear' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type != UNKNOWN and not value_type.startswith("List["):
+                raise StaticTypeError("Function 'clear' expects a list")
+            return "Unit"
         if name == "len":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'len' expects 1 argument")
