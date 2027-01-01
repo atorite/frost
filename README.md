@@ -40,9 +40,10 @@ FROST is designed to be approachable from the first line. Start with assignments
 name = "FROST"
 score = 10
 
-def greet(person):
+def greet(person) {
     return "Hello, " + person
-
+}
+ 
 if score >= 10 {
     print(greet(name))
 } elif score > 0 {

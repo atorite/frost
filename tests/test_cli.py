@@ -78,7 +78,7 @@ class FrostCliTests(unittest.TestCase):
             self.assertTrue((root / "main.frost").is_file())
             self.assertTrue((root / "README.md").is_file())
             starter = (root / "main.frost").read_text(encoding="utf-8")
-            self.assertIn("def main():", starter)
+            self.assertIn("def main() {", starter)
             self.assertNotIn("let ", starter)
             self.assertNotIn("set ", starter)
             run_result = self.run_cli(root / "main.frost")

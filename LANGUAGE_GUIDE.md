@@ -24,8 +24,9 @@ You do not need to write `let` or `set` for ordinary variables. The first assign
 
 You can write functions with either `def` or `fn`, and conditional branches with either `elif` or `else if`. Both spellings use the same FROST functions, types, compiler and runtime.
 
-    def greet(person):
+    def greet(person) {
         return "Hello, " + person
+    }
 
     if score > 10 {
         print("high")

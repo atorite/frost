@@ -9,8 +9,9 @@ visits = visits + 1
 print(visits)
 
 # Functions can use familiar def syntax.
-def greet(person):
+def greet(person) {
     return "Welcome, " + person
+}
 
 print(greet("developer"))
 
