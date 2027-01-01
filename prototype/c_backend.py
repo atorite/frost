@@ -1,6 +1,8 @@
 """Experimental C11 backend for FROST's explicitly typed numeric subset."""
 from __future__ import annotations
 
+import json
+
 from .typecheck import StaticTypeError, check as static_check
 from .ir import IRProgram, lower
 from .ir_optimizer import optimize as optimize_ir
@@ -87,6 +89,14 @@ class IRGenerator:
             name = expression.value
             if name == "range":
                 return "List[Int]"
+            if name == "assert":
+                if len(expression.args) not in (1, 2):
+                    raise CodegenError("assert(...) expects one condition and an optional literal Text message")
+                if self._infer(expression.args[0], environment) != "Bool":
+                    raise CodegenError("assert(...) requires a Bool condition")
+                if len(expression.args) == 2 and (expression.args[1].op != "constant" or not isinstance(expression.args[1].value, str)):
+                    raise CodegenError("Native assert messages must be Text literals")
+                return "Unit"
             if name == "abs":
                 if len(expression.args) != 1:
                     raise CodegenError("abs(...) expects exactly one argument")
@@ -165,6 +175,10 @@ class IRGenerator:
             return f"({left} {symbol} {right})"
         if op == "call":
             name = node.value
+            if name == "assert":
+                condition = self.expression(node.args[0], environment)
+                message = "FROST assertion failed" if len(node.args) == 1 else node.args[1].value
+                return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
             if name == "abs":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -344,6 +358,7 @@ class IRGenerator:
             '_Static_assert(LLONG_MIN == (-9223372036854775807LL - 1LL), "FROST requires a 64-bit long long");',
             "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
+            'static void frost_assert(bool condition, const char *message) { if (!condition) { fprintf(stderr, "FROST error: %s\\n", message); exit(1); } }',
             "static long long frost_add(long long a, long long b) { if ((b > 0 && a > LLONG_MAX - b) || (b < 0 && a < LLONG_MIN - b)) frost_overflow(); return a + b; }",
             "static long long frost_sub(long long a, long long b) { if ((b < 0 && a > LLONG_MAX + b) || (b > 0 && a < LLONG_MIN + b)) frost_overflow(); return a - b; }",
             "static long long frost_mul(long long a, long long b) { if (a > 0) { if ((b > 0 && a > LLONG_MAX / b) || (b < 0 && b < LLONG_MIN / a)) frost_overflow(); } else if (a < 0) { if ((b > 0 && a < LLONG_MIN / b) || (b < 0 && b < LLONG_MAX / a)) frost_overflow(); } return a * b; }",
