@@ -57,7 +57,7 @@ You can also inspect or compile the generated C yourself. This mode only needs P
 python -m prototype.compiler examples/native_numeric.frost --emit-c -o native-program.c
 ```
 
-The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
+The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool, including the `abs`, `min`, and `max` numeric built-ins—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
 
 ## Compiler internals
 

@@ -308,5 +308,49 @@ for value in range(-9223372036854775807, -9223372036854775808, -2) {
             self.assertEqual(result.stdout.splitlines(), expected)
 
 
+
+    def test_native_numeric_builtins_generate_c_helpers(self):
+        generated = generate_c("print(abs(-7))\\nprint(abs(-2.5))\\nprint(min(8, 3, 5))\\nprint(max(-2, 4, 1.5))")
+        self.assertIn("frost_abs((long long)", generated)
+        self.assertIn("frost_abs_f((double)", generated)
+        self.assertIn("frost_min_i(", generated)
+        self.assertIn("frost_max_f(", generated)
+
+    def test_native_numeric_builtins_reject_non_numeric_arguments(self):
+        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+            generate_c('print(abs("ice"))')
+        with self.assertRaisesRegex(CodegenError, "numeric arguments"):
+            generate_c("print(min(1, false))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_numeric_builtins_compile_and_run(self):
+        source_text = """print(abs(-7))
+print(abs(-2.5))
+print(min(8, 3, 5))
+print(max(-2, 4, 1.5))
+print(min(2, 3.5))
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "builtins.frost"
+            executable = root / "builtins"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["7", "2.5", "3", "4", "2"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_abs_detects_integer_minimum_overflow(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "abs-overflow.frost"
+            executable = root / "abs-overflow"
+            source.write_text("print(abs(-9223372036854775808))", encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Int overflow", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

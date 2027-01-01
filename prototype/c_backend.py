@@ -87,6 +87,20 @@ class IRGenerator:
             name = expression.value
             if name == "range":
                 return "List[Int]"
+            if name == "abs":
+                if len(expression.args) != 1:
+                    raise CodegenError("abs(...) expects exactly one argument")
+                argument_type = self._infer(expression.args[0], environment)
+                if argument_type not in ("Int", "Float"):
+                    raise CodegenError("abs(...) requires a numeric argument")
+                return argument_type
+            if name in ("min", "max"):
+                if len(expression.args) < 2:
+                    raise CodegenError(f"{name}(...) expects at least two arguments")
+                argument_types = [self._infer(arg, environment) for arg in expression.args]
+                if any(item not in ("Int", "Float") for item in argument_types):
+                    raise CodegenError(f"{name}(...) requires numeric arguments")
+                return "Float" if "Float" in argument_types else "Int"
             if name not in self.functions:
                 raise CodegenError(f"Native calls to {name!r} are not supported")
             return self.functions[name][1]
@@ -137,10 +151,26 @@ class IRGenerator:
             symbol = {"and": "&&", "or": "||"}.get(operator, operator)
             return f"({left} {symbol} {right})"
         if op == "call":
-            if node.value not in self.functions:
-                raise CodegenError(f"Native calls to {node.value!r} are not supported")
+            name = node.value
+            if name == "abs":
+                argument = node.args[0]
+                value = self.expression(argument, environment)
+                if self._infer(argument, environment) == "Int":
+                    return f"frost_abs((long long)({value}))"
+                return f"frost_abs_f((double)({value}))"
+            if name in ("min", "max"):
+                result_type = self._infer(node, environment)
+                helper = f"frost_{name}_{'f' if result_type == 'Float' else 'i'}"
+                values = [self.expression(arg, environment) for arg in node.args]
+                c_cast = "double" if result_type == "Float" else "long long"
+                result = f"({c_cast})({values[0]})"
+                for value in values[1:]:
+                    result = f"{helper}({result}, ({c_cast})({value}))"
+                return result
+            if name not in self.functions:
+                raise CodegenError(f"Native calls to {name!r} are not supported")
             arguments = ", ".join(self.expression(arg, environment) for arg in node.args)
-            return f"f_fn_{node.value}({arguments})"
+            return f"f_fn_{name}({arguments})"
         raise CodegenError(f"Native backend does not support expression node {op!r}")
 
     def emit_print(self, expression, environment, indent):
@@ -284,6 +314,12 @@ class IRGenerator:
             "static long long frost_sub(long long a, long long b) { long long r; if (__builtin_sub_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_mul(long long a, long long b) { long long r; if (__builtin_mul_overflow(a, b, &r)) frost_overflow(); return r; }",
             "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
+            "static long long frost_abs(long long a) { if (a == LLONG_MIN) frost_overflow(); return a < 0 ? -a : a; }",
+            "static double frost_abs_f(double a) { return a < 0.0 ? -a : a; }",
+            "static long long frost_min_i(long long a, long long b) { return a <= b ? a : b; }",
+            "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",
+            "static double frost_min_f(double a, double b) { return a <= b ? a : b; }",
+            "static double frost_max_f(double a, double b) { return a >= b ? a : b; }",
             "static long long frost_range_advance(long long value, long long step) { if (step > 0 && value > LLONG_MAX - step) return LLONG_MAX; if (step < 0 && value < LLONG_MIN - step) return LLONG_MIN; return value + step; }",
             "static double frost_div(double left, double right) {",
             '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
