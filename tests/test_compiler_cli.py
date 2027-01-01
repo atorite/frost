@@ -92,6 +92,25 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertEqual(result, source.with_suffix(".c"))
             self.assertTrue(result.is_file())
 
+    def test_cli_reports_source_output_collision_without_traceback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            original = "print(42)\n"
+            source.write_text(original, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    sys.executable, "-m", "prototype.compiler", str(source),
+                    "--emit-c", "-o", str(source),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("output path must be different", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(source.read_text(encoding="utf-8"), original)
+
     def test_cli_emit_c_does_not_require_native_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

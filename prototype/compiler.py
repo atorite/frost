@@ -142,7 +142,7 @@ def main() -> int:
         else:
             output = compile_file(args.source, args.output, args.cc, args.opt_level, args.native_cpu)
             action = "Built"
-    except (OSError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
+    except (OSError, ValueError, FrostError, StaticTypeError, CodegenError, RuntimeError) as error:
         parser.exit(1, f"FROST compiler error: {error}\n")
     print(f"{action} {output}")
     return 0
