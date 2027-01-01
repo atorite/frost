@@ -1009,5 +1009,24 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, 'lower bound'):
             run('print(clamp(2, 5, 1))')
 
+
+    def test_sum_checks_signed_64_bit_integer_overflow(self):
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(sum([9223372036854775807, 1]))")
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(sum([-9223372036854775808, -1]))")
+
+    def test_sum_preserves_float_results_and_rejects_boolean_values(self):
+        self.assertEqual(run("print(sum([1, 2.5, 3]))"), ["6.5"])
+        with self.assertRaisesRegex(FrostError, "numeric list"):
+            run("print(sum([1, true]))")
+
+    def test_average_rejects_empty_and_non_numeric_lists(self):
+        with self.assertRaisesRegex(FrostError, "cannot average an empty list"):
+            run("print(average([]))")
+        with self.assertRaisesRegex(FrostError, "numeric list"):
+            run('print(average([1, "two"]))')
+
+
 if __name__ == "__main__":
     unittest.main()
