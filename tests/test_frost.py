@@ -861,7 +861,7 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_explicit_value_conversions(self):
         self.assertEqual(
-            run('print(to_int("42"))\\nprint(to_int(-3.9))\\nprint(to_float("2.5"))\\nprint(to_text([1, 2]))\\nprint(to_text(true))'),
+            run('print(to_int("42"))\nprint(to_int(-3.9))\nprint(to_float("2.5"))\nprint(to_text([1, 2]))\nprint(to_text(true))'),
             ["42", "-3", "2.5", "[1, 2]", "True"],
         )
 
@@ -876,7 +876,7 @@ class FrostPrototypeTests(unittest.TestCase):
             run("print(to_float(1, 2))")
 
     def test_value_conversions_have_static_result_types(self):
-        source = 'let whole: Int = to_int("12")\\nlet decimal: Float = to_float(whole)\\nlet label: Text = to_text(decimal)\\nprint(label)'
+        source = 'let whole: Int = to_int("12")\nlet decimal: Float = to_float(whole)\nlet label: Text = to_text(decimal)\nprint(label)'
         self.assertEqual(run(source), ["12.0"])
         with self.assertRaisesRegex(FrostError, "expects a number or Text"):
             run("print(to_float([1, 2]))")
