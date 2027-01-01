@@ -10,16 +10,26 @@ from typing import Any
 
 
 @dataclass(frozen=True)
+class IRSourceSpan:
+    start: int
+    end: int
+    line: int
+    column: int
+
+
+@dataclass(frozen=True)
 class IRExpr:
     op: str
     args: tuple[Any, ...] = ()
     value: Any = None
+    span: IRSourceSpan | None = None
 
 
 @dataclass(frozen=True)
 class IRStmt:
     op: str
     args: tuple[Any, ...] = ()
+    span: IRSourceSpan | None = None
 
 
 @dataclass(frozen=True)
@@ -41,24 +51,28 @@ class IRProgram:
     statements: tuple[IRStmt, ...]
 
 
-def lower_expression(node: tuple) -> IRExpr:
-    """Lower one parser expression tuple into a backend-neutral IR expression."""
+def lower_expression(node: tuple, spans: dict[int, Any] | None = None) -> IRExpr:
+    """Lower one parser expression tuple and retain its source span."""
+    spans = spans or {}
+    source_span = spans.get(id(node))
+    span = IRSourceSpan(source_span.start, source_span.end, source_span.line, source_span.column) if source_span else None
     op = node[0]
     if op == "literal":
-        return IRExpr("constant", value=node[1])
+        return IRExpr("constant", value=node[1], span=span)
     if op == "variable":
-        return IRExpr("load", value=node[1])
+        return IRExpr("load", value=node[1], span=span)
     if op == "list":
-        return IRExpr("list", tuple(lower_expression(item) for item in node[1]))
+        return IRExpr("list", tuple(lower_expression(item, spans) for item in node[1]), span=span)
     if op == "index":
-        return IRExpr("index", (lower_expression(node[1]), lower_expression(node[2])))
+        return IRExpr("index", (lower_expression(node[1], spans), lower_expression(node[2], spans)), span=span)
     if op == "unary":
-        return IRExpr("unary", (lower_expression(node[2]),), value=node[1])
+        return IRExpr("unary", (lower_expression(node[2], spans),), value=node[1], span=span)
     if op == "binary":
         return IRExpr(
             "binary",
-            (lower_expression(node[2]), lower_expression(node[3])),
+            (lower_expression(node[2], spans), lower_expression(node[3], spans)),
             value=node[1],
+            span=span,
         )
     if op == "call":
         callee = node[1]
@@ -66,21 +80,25 @@ def lower_expression(node: tuple) -> IRExpr:
             raise ValueError("FROST IR currently requires named function calls")
         return IRExpr(
             "call",
-            tuple(lower_expression(arg) for arg in node[2]),
+            tuple(lower_expression(arg, spans) for arg in node[2]),
             value=callee[1],
+            span=span,
         )
     raise ValueError(f"Unsupported FROST expression node: {op!r}")
 
 
-def lower_statement(statement: tuple) -> IRStmt:
-    """Lower one parser statement tuple, recursively lowering nested blocks."""
+def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IRStmt:
+    """Lower one parser statement tuple and recursively retain source spans."""
+    spans = spans or {}
+    source_span = spans.get(id(statement))
+    span = IRSourceSpan(source_span.start, source_span.end, source_span.line, source_span.column) if source_span else None
     op = statement[0]
     if op == "let":
-        return IRStmt("declare", (statement[1], lower_expression(statement[2]), statement[3]))
+        return IRStmt("declare", (statement[1], lower_expression(statement[2], spans), statement[3]))
     if op == "set":
         return IRStmt("assign", (statement[1], lower_expression(statement[2])))
     if op == "print":
-        return IRStmt("print", (lower_expression(statement[1]),))
+        return IRStmt("print", (lower_expression(statement[1], spans),))
     if op == "return":
         return IRStmt("return", (lower_expression(statement[1]),))
     if op == "expression":
@@ -89,9 +107,9 @@ def lower_statement(statement: tuple) -> IRStmt:
         return IRStmt(
             "if",
             (
-                lower_expression(statement[1]),
-                tuple(lower_statement(item) for item in statement[2]),
-                tuple(lower_statement(item) for item in statement[3]),
+                lower_expression(statement[1], spans),
+                tuple(lower_statement(item, spans) for item in statement[2]),
+                tuple(lower_statement(item, spans) for item in statement[3]),
             ),
         )
     if op == "while":
@@ -107,7 +125,7 @@ def lower_statement(statement: tuple) -> IRStmt:
             "for_each",
             (
                 statement[1],
-                lower_expression(statement[2]),
+                lower_expression(statement[2], spans),
                 tuple(lower_statement(item) for item in statement[3]),
             ),
         )
@@ -126,23 +144,25 @@ def lower_statement(statement: tuple) -> IRStmt:
                     function.name,
                     parameters,
                     function.return_type,
-                    tuple(lower_statement(item) for item in function.body),
+                    tuple(lower_statement(item, spans) for item in function.body),
                 ),
             ),
         )
     raise ValueError(f"Unsupported FROST statement node: {op!r}")
 
 
-def lower(statements: list[tuple] | tuple[tuple, ...]) -> IRProgram:
-    """Lower a parsed FROST program into immutable IR."""
-    return IRProgram(tuple(lower_statement(statement) for statement in statements))
+def lower(statements: list[tuple] | tuple[tuple, ...], spans: dict[int, Any] | None = None) -> IRProgram:
+    """Lower a parsed FROST program into immutable IR with source locations."""
+    return IRProgram(tuple(lower_statement(statement, spans) for statement in statements))
 
 
 def parse_to_ir(source: str) -> IRProgram:
     """Parse and statically validate source, then lower it into IR."""
-    from .frost import Parser, lex
+    from .frost import Parser, SourceMap, lex
     from .typecheck import check
 
-    parsed = Parser(lex(source)).parse()
+    source_map = SourceMap.from_source(source)
+    parser = Parser(lex(source), source_map=source_map)
+    parsed = parser.parse()
     check(parsed)
-    return lower(parsed)
+    return lower(parsed, parser.node_spans)
