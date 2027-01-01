@@ -12,7 +12,10 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(declaration.op, "declare")
         self.assertEqual(declaration.args[1].op, "binary")
         self.assertEqual(declaration.args[1].value, "+")
-        self.assertEqual(output, IRStmt("print", (IRExpr("load", value="answer"),)))
+        self.assertEqual(output.op, "print")
+        self.assertEqual(output.args[0].op, "load")
+        self.assertEqual(output.args[0].value, "answer")
+        self.assertIsNotNone(output.span)
 
     def test_lowers_functions_and_typed_parameters(self):
         program = parse_to_ir(
@@ -26,6 +29,9 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(function.parameters[0].name, "a")
         self.assertEqual(function.parameters[0].type_name, "Int")
         self.assertEqual(function.body[0].op, "return")
+        self.assertIsNotNone(program.statements[0].span)
+        self.assertIsNotNone(function.body[0].span)
+        self.assertIsNotNone(function.body[0].args[0].span)
 
     def test_lowers_nested_control_flow_and_loop_control(self):
         program = parse_to_ir(
@@ -41,6 +47,10 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(branch.op, "if")
         self.assertEqual(branch.args[1][0].op, "break")
         self.assertEqual(loop.args[1][1].op, "assign")
+        self.assertIsNotNone(loop.span)
+        self.assertIsNotNone(branch.span)
+        self.assertIsNotNone(loop.args[1][0].args[1][0].span)
+        self.assertIsNotNone(loop.args[1][1].span)
 
     def test_lowers_lists_calls_and_indexing(self):
         program = parse_to_ir(
@@ -65,6 +75,9 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(loop.args[0], "index")
         self.assertEqual(loop.args[1].op, "call")
         self.assertEqual(loop.args[1].value, "range")
+        self.assertIsNotNone(loop.span)
+        self.assertIsNotNone(loop.args[1].span)
+        self.assertIsNotNone(loop.args[2][0].span)
 
     def test_source_spans_survive_lowering_for_statements_and_nested_expressions(self):
         source = "let answer: Int = 20 + 22\nprint(answer)"
@@ -76,7 +89,7 @@ class IntermediateRepresentationTests(unittest.TestCase):
         )
         expression = declaration.args[1]
         self.assertEqual(expression.span.start, source.index("20"))
-        self.assertEqual(expression.span.end, source.index("\\n"))
+        self.assertEqual(expression.span.end, source.index("\n"))
         self.assertEqual((expression.span.line, expression.span.column), (1, 19))
         self.assertEqual(
             (output.span.start, output.span.end, output.span.line, output.span.column),
