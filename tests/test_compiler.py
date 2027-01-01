@@ -357,6 +357,11 @@ print(min(2, 3.5))
         self.assertIn('frost_clamp_i(', generated)
         self.assertIn('frost_clamp_f(', generated)
 
+    def test_native_clamp_supports_equal_bounds_and_mixed_types(self):
+        generated = generate_c('print(clamp(99, 4, 4))\nprint(clamp(1.5, 0, 2))')
+        self.assertIn("frost_clamp_i(", generated)
+        self.assertIn("frost_clamp_f(", generated)
+
     def test_native_clamp_rejects_non_numeric_arguments(self):
         with self.assertRaisesRegex(FrostError, 'expects numeric arguments'):
             generate_c('print(clamp(1, false, 3))')

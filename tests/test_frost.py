@@ -550,6 +550,12 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_clamp_preserves_numeric_behavior(self):
         self.assertEqual(run('print(clamp(1.5, 0, 1))\nprint(clamp(-1.5, -1, 1))'), ['1', '-1'])
 
+    def test_clamp_handles_equal_bounds_and_mixed_numeric_types(self):
+        self.assertEqual(
+            run('print(clamp(99, 4, 4))\nprint(clamp(1.5, 0, 2))\nprint(clamp(-1, -2.5, 2))'),
+            ["4", "1.5", "-1"],
+        )
+
     def test_clamp_rejects_invalid_arguments(self):
         with self.assertRaisesRegex(FrostError, 'expects 3 arguments'):
             run('print(clamp(1, 0))')
