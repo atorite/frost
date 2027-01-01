@@ -107,6 +107,20 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertIn("1 | print(1 + \"wrong\")", message)
         self.assertIn("^", message)
 
+    def test_declaration_type_error_points_to_initializer(self):
+        source = "let count: Int = \"many\""
+        with self.assertRaises(StaticTypeError) as raised:
+            parse_to_ir(source)
+        self.assertIn("<source>:1:18:", str(raised.exception))
+        self.assertIn("declared Int but initialized with Text", str(raised.exception))
+
+    def test_condition_type_error_points_to_condition(self):
+        source = "if 42 { print(1) }"
+        with self.assertRaises(StaticTypeError) as raised:
+            parse_to_ir(source)
+        self.assertIn("<source>:1:4:", str(raised.exception))
+        self.assertIn("if condition must be a boolean", str(raised.exception))
+
     def test_rejects_invalid_program_before_lowering(self):
         with self.assertRaises(StaticTypeError):
             parse_to_ir("let value: Int = true\n")
