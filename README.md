@@ -98,6 +98,13 @@ python -m prototype.compiler examples/native_numeric.frost --check
 
 This checks the language front end and lowers the program to FROST IR; it does not guarantee that every feature is supported by the experimental native backend.
 
+Check whether the experimental native backend supports a program without invoking GCC or Clang:
+```bash
+python -m prototype.compiler examples/native_numeric.frost --check-native
+```
+
+`--check-native` runs the front end and native C code generator. It catches unsupported native features such as Text and lists, but does not compile or execute generated C; a successful check is not a substitute for a native build.
+
 You can also inspect or compile the generated C yourself. This mode only needs Python and writes C source without invoking a C compiler:
 
 ```bash

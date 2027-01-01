@@ -160,6 +160,51 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("FROST source check passed", result.stdout)
             self.assertEqual(result.stderr, "")
 
+    def test_cli_check_native_accepts_supported_program_without_c_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "native.frost"
+            source.write_text(
+                "fn add(a: Int, b: Int) -> Int { return a + b }\\n"
+                "print(add(20, 22))\\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check-native"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn("FROST native backend check passed", result.stdout)
+            self.assertEqual(result.stderr, "")
+
+    def test_cli_check_native_rejects_unsupported_text_cleanly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "text.frost"
+            source.write_text('print("hello")\\n', encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check-native"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Text literals", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_cli_rejects_conflicting_check_modes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)\\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "prototype.compiler", str(source), "--check", "--check-native"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("cannot be combined", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_cli_check_reports_static_errors_without_traceback(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "invalid.frost"
