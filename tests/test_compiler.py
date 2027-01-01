@@ -368,7 +368,7 @@ print(min(2, 3.5))
         self.assertIn("frost_lerp_f(", generated)
 
     def test_native_lerp_rejects_non_numeric_arguments(self):
-        with self.assertRaisesRegex(CodegenError, "numeric arguments"):
+        with self.assertRaisesRegex(FrostError, "numeric arguments"):
             generate_c('print(lerp(0, "ten", 0.5))')
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
