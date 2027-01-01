@@ -17,6 +17,36 @@ class IRFormattingTests(unittest.TestCase):
         program = optimize(parse_to_ir("if true { print(40 + 2) } else { print(0) }"))
         self.assertEqual(format_ir(program), "FROST IR\n  print constant(42)")
 
+
+    def test_formats_expression_trees_deeper_than_python_recursion(self):
+        from prototype.ir import IRExpr, IRProgram, IRStmt
+
+        expression = IRExpr("constant", value=1)
+        for _ in range(2500):
+            expression = IRExpr("unary", (expression,), value="-")
+        program = IRProgram((IRStmt("evaluate", (expression,)),))
+
+        output = format_ir(program)
+
+        self.assertTrue(output.startswith("FROST IR\\n  evaluate unary("))
+        self.assertIn("constant(1)", output)
+        self.assertEqual(output.count("unary("), 2500)
+
+    def test_formats_deeply_nested_statement_blocks_without_recursion(self):
+        from prototype.ir import IRFunction, IRProgram, IRStmt
+
+        statement = IRStmt("return", (IRExpr("constant", value=1),))
+        for _ in range(1800):
+            statement = IRStmt("if", (IRExpr("constant", value=True), (statement,), ()))
+        function = IRFunction("deep", (), "Int", (statement,))
+        program = IRProgram((IRStmt("function", (function,)),))
+
+        output = format_ir(program)
+
+        self.assertTrue(output.startswith("FROST IR\\n  function deep() -> Int"))
+        self.assertEqual(output.count("if constant(True)"), 1800)
+        self.assertEqual(output.count("end"), 1801)
+
     def test_formats_nested_program_deterministically(self):
         program = parse_to_ir(
             "fn add(a: Int, b: Int) -> Int { return a + b }\n"
