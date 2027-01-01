@@ -2,8 +2,8 @@
 original: List[Int] = [3, 6, 9]
 working = copy(original)
 
+pop(working)
 push(working, 12)
-set working[0] = 99
 
 print("Original:")
 print(original)
