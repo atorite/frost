@@ -43,6 +43,8 @@ if answer > 40 {
                 compile_file(source, root / "default-build", compiler="cc")
                 default_args = run_process.call_args.args[0]
                 self.assertIn("-O3", default_args)
+                self.assertIn("-std=c11", default_args)
+                self.assertIn("-pedantic-errors", default_args)
                 compile_file(source, root / "debug-build", compiler="cc", optimization_level="0")
                 debug_args = run_process.call_args.args[0]
                 self.assertIn("-O0", debug_args)
