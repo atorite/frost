@@ -378,7 +378,7 @@ class Parser:
                     else:
                         self.expect("OP", ")", "Expected closing parenthesis after print values")
                         break
-            return ("print", tuple(values))
+            return ("print", values[0] if len(values) == 1 else tuple(values))
         if token.kind == "IDENT" and token.value in ("if", "elif"):
             self.take()
             condition = self.expression()
@@ -1023,7 +1023,9 @@ def execute(statements, environment, functions, output, depth=0):
             else:
                 environment.declare(name, value)
         elif statement[0] == "print":
-            values = [format_value(evaluate(expression, environment, functions, output, depth)) for expression in statement[1]]
+            raw_values = statement[1]
+            expressions = (raw_values,) if isinstance(raw_values, tuple) and raw_values and isinstance(raw_values[0], str) else raw_values
+            values = [format_value(evaluate(expression, environment, functions, output, depth)) for expression in expressions]
             output.append(" ".join(values))
         elif statement[0] == "return":
             raise ReturnSignal(evaluate(statement[1], environment, functions, output, depth))

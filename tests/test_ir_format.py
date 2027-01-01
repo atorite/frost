@@ -6,10 +6,10 @@ from prototype.ir_format import format_ir
 
 class IRFormattingTests(unittest.TestCase):
     def test_formats_empty_and_multi_value_prints(self):
-        program = parse_to_ir('print()\\nprint("ready", 42,)')
+        program = parse_to_ir('print()\nprint("ready", 42,)')
         self.assertEqual(
             format_ir(program),
-            "FROST IR\\n  print\\n  print constant('ready'), constant(42)",
+            "FROST IR\n  print\n  print constant('ready'), constant(42)",
         )
 
     def test_formats_nested_program_deterministically(self):

@@ -207,6 +207,8 @@ class IRGenerator:
             if value_type == "Int":
                 lines.append(f'{pad}printf("%lld%s", (long long)({value}), "{suffix}");')
             elif value_type == "Float":
+                if index:
+                    lines.append(f'{pad}printf(" ");')
                 lines.append(f'{pad}frost_print_float((double)({value}), {1 if index == len(expressions) - 1 else 0});')
             elif value_type == "Bool":
                 lines.append(f'{pad}printf("%s%s", ({value}) ? "True" : "False", "{suffix}");')
@@ -238,7 +240,7 @@ class IRGenerator:
                     raise CodegenError(f"Unknown variable {name!r}")
                 lines.append(f"{pad}f_{name} = {self.expression(expression, environment)};")
             elif op == "print":
-                lines.extend(self.emit_print(statement.args[0], environment, indent))
+                lines.extend(self.emit_print(statement.args, environment, indent))
             elif op == "return":
                 expression = statement.args[0]
                 if expression.op == "constant" and expression.value is None:
