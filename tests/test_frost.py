@@ -556,6 +556,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "numeric arguments"):
             run('print(lerp(0, "ten", 0.5))')
 
+    def test_sum_and_average_numeric_list_builtins(self):
+        self.assertEqual(
+            run('print(sum([1, 2, 3]))\nprint(sum([1.5, 2.5]))\nprint(average([2, 4, 6]))'),
+            ["6", "4", "4"],
+        )
+
+    def test_sum_and_average_reject_invalid_lists(self):
+        with self.assertRaisesRegex(FrostError, "numeric list"):
+            run('print(sum(["a", "b"]))')
+        with self.assertRaisesRegex(FrostError, "empty list"):
+            run("print(average([]))")
+
     def test_split_and_join_text_builtins(self):
         self.assertEqual(
             run('let words = split("one,two,three", ",")\nprint(len(words))\nprint(join(words, " / "))\nprint(join([], ","))'),

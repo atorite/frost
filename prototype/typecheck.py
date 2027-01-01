@@ -143,6 +143,20 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name in ("sum", "average"):
+            if len(arguments) != 1:
+                raise StaticTypeError(f"Function '{name}' expects 1 argument")
+            list_type = infer(arguments[0], environment, functions)
+            if list_type == UNKNOWN:
+                return "Float" if name == "average" else UNKNOWN
+            if not list_type.startswith("List["):
+                raise StaticTypeError(f"Function '{name}' expects a numeric list")
+            element_type = list_type[5:-1]
+            if element_type not in NUMERIC | {UNKNOWN}:
+                raise StaticTypeError(f"Function '{name}' expects a numeric list")
+            if name == "average":
+                return "Float"
+            return element_type
         if name == "split":
             if len(arguments) != 2:
                 raise StaticTypeError("Function 'split' expects 2 arguments")

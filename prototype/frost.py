@@ -572,6 +572,17 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(value, (str, list)):
                 raise FrostError("Function 'len' expects text or a list")
             return len(value)
+        if name in ("sum", "average"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            values = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(values, list) or any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+                raise FrostError(f"Function '{name}' expects a numeric list")
+            if name == "sum":
+                return sum(values)
+            if not values:
+                raise FrostError("Function 'average' cannot average an empty list")
+            return sum(values) / len(values)
         if name == "split":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'split' expects 2 arguments")
