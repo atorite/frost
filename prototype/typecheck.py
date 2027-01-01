@@ -102,6 +102,15 @@ def _infer(expression, environment, functions):
         if callee[0] != "variable":
             raise StaticTypeError("Only named functions can be called")
         name = callee[1]
+        if name in ("to_int", "to_float", "to_text"):
+            if len(arguments) != 1:
+                raise StaticTypeError(f"Function '{name}' expects 1 argument")
+            argument_type = infer(arguments[0], environment, functions)
+            if name == "to_text":
+                return "Text"
+            if argument_type not in NUMERIC | {"Text", UNKNOWN}:
+                raise StaticTypeError(f"Function '{name}' expects a number or Text value")
+            return "Int" if name == "to_int" else "Float"
         if name == "abs":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'abs' expects 1 argument")

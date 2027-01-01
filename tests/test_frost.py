@@ -859,6 +859,28 @@ class FrostPrototypeTests(unittest.TestCase):
             ["FROST", "frost", "frost"],
         )
 
+    def test_explicit_value_conversions(self):
+        self.assertEqual(
+            run('print(to_int("42"))\\nprint(to_int(-3.9))\\nprint(to_float("2.5"))\\nprint(to_text([1, 2]))\\nprint(to_text(true))'),
+            ["42", "-3", "2.5", "[1, 2]", "True"],
+        )
+
+    def test_numeric_conversions_reject_invalid_values(self):
+        with self.assertRaisesRegex(FrostError, "invalid numeric text"):
+            run('print(to_int("forty-two"))')
+        with self.assertRaisesRegex(FrostError, "must be finite"):
+            run('print(to_float("nan"))')
+        with self.assertRaisesRegex(FrostError, "expects a number or Text"):
+            run("print(to_int(true))")
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            run("print(to_float(1, 2))")
+
+    def test_value_conversions_have_static_result_types(self):
+        source = 'let whole: Int = to_int("12")\\nlet decimal: Float = to_float(whole)\\nlet label: Text = to_text(decimal)\\nprint(label)'
+        self.assertEqual(run(source), ["12.0"])
+        with self.assertRaisesRegex(FrostError, "expects a number or Text"):
+            run("print(to_float([1, 2]))")
+
     def test_case_and_trim_builtins_reject_non_text(self):
         with self.assertRaisesRegex(FrostError, "expects a Text argument"):
             run("print(upper(123))")

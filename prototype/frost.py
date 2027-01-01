@@ -11,6 +11,7 @@ import argparse
 import ast
 import bisect
 import difflib
+import math
 import re
 import sys
 from dataclasses import dataclass
@@ -585,6 +586,27 @@ def evaluate(expression, environment, functions, output, depth=0):
         if callee[0] != "variable":
             raise FrostError("Only named functions can be called in this prototype")
         name = callee[1]
+        if name in ("to_int", "to_float", "to_text"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if name == "to_text":
+                return format_value(value)
+            if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+                raise FrostError(f"Function '{name}' expects a number or Text value")
+            try:
+                if name == "to_int":
+                    if isinstance(value, str):
+                        converted = int(value.strip(), 10)
+                    else:
+                        converted = int(value)
+                    return checked_integer(converted)
+                converted = float(value)
+            except (ValueError, OverflowError) as error:
+                raise FrostError(f"Function '{name}' received invalid numeric text or an out-of-range value") from error
+            if not math.isfinite(converted):
+                raise FrostError(f"Function '{name}' result must be finite")
+            return converted
         if name == "abs":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'abs' expects 1 argument")
@@ -1123,7 +1145,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
             "index_of", "any", "all", "sorted", "unique", "first", "last", "take",
             "drop", "slice", "reverse", "count", "starts_with", "ends_with",
             "replace", "upper", "lower", "trim", "split", "join", "sum",
-            "average", "abs", "min", "max", "clamp", "lerp",
+            "average", "to_int", "to_float", "to_text", "abs", "min", "max", "clamp", "lerp",
         )
         candidates.extend(name for name in builtins if name != unknown)
     matches = difflib.get_close_matches(unknown, sorted(set(candidates)), n=1, cutoff=0.78)
