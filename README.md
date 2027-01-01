@@ -96,7 +96,7 @@ You can also inspect or compile the generated C yourself. This mode only needs P
 python -m prototype.compiler examples/native_numeric.frost --emit-c -o native-program.c
 ```
 
-The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool, including the `abs`, `min`, `max`, `clamp`, and `lerp` numeric built-ins—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary. Generated integer addition, subtraction, multiplication, negation, and absolute-value operations use checked signed 64-bit arithmetic implemented with standard C11 limits rather than compiler-specific overflow built-ins. Overflow is reported as a FROST runtime error instead of invoking signed-integer undefined behavior.
+The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool, including the `abs`, `min`, `max`, `clamp`, and `lerp` numeric built-ins—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary. Generated integer addition, subtraction, multiplication, negation, and absolute-value operations use checked signed 64-bit arithmetic implemented with standard C11 limits rather than compiler-specific overflow built-ins. Overflow is reported as a FROST runtime error instead of invoking signed-integer undefined behavior. Generated native code is compiled in strict C11 mode, with compiler extensions rejected; the optional native-CPU tuning flag remains opt-in for portability.
 
 ## Compiler internals
 

@@ -132,6 +132,18 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), ["2.0", "1.0"])
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_float_abs_normalizes_negative_zero_like_interpreter(self):
+        source_text = "print(abs(-0.0))\\nprint(abs(-2.5))\\nprint(abs(0.0))"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "float-abs.frost"
+            executable = root / "float-abs"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
     def test_native_float_division(self):
         source_text = "fn ratio(a: Int, b: Int) -> Float { return a / b }\nprint(ratio(1, 2))"
         with tempfile.TemporaryDirectory() as temporary:

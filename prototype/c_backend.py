@@ -347,7 +347,7 @@ class IRGenerator:
             "static long long frost_mul(long long a, long long b) { if (a > 0) { if ((b > 0 && a > LLONG_MAX / b) || (b < 0 && b < LLONG_MIN / a)) frost_overflow(); } else if (a < 0) { if ((b > 0 && a < LLONG_MIN / b) || (b < 0 && b < LLONG_MAX / a)) frost_overflow(); } return a * b; }",
             "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
             "static long long frost_abs(long long a) { if (a == LLONG_MIN) frost_overflow(); return a < 0 ? -a : a; }",
-            "static double frost_abs_f(double a) { return a < 0.0 ? -a : a; }",
+            "static double frost_abs_f(double a) { return a == 0.0 ? 0.0 : (a < 0.0 ? -a : a); }",
             "static long long frost_min_i(long long a, long long b) { return a <= b ? a : b; }",
             "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",
             "static double frost_min_f(double a, double b) { return a <= b ? a : b; }",
