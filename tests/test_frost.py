@@ -2,10 +2,24 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from prototype.frost import FrostError, SourceMap, format_diagnostic, lex, run
+from prototype.frost import Environment, FrostError, SourceMap, format_diagnostic, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_environment_lookup_and_assignment_handle_deep_scope_chains(self):
+        root = Environment({"answer": 41})
+        current = root
+        for _ in range(1500):
+            current = Environment({}, current)
+
+        self.assertTrue(current.contains("answer"))
+        self.assertFalse(current.contains("missing"))
+        self.assertEqual(current.get("answer"), 41)
+        current.assign("answer", 42)
+        self.assertEqual(root.values["answer"], 42)
+        with self.assertRaisesRegex(FrostError, "Cannot assign to unknown variable"):
+            current.assign("missing", 0)
+
     def test_lexer_skips_source_map_work_for_valid_source(self):
         with patch("prototype.frost.SourceMap.from_source") as build_map:
             self.assertEqual([token.value for token in lex("let value = 42") if token.kind == "NUMBER"], ["42"])
