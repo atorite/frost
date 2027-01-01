@@ -101,10 +101,10 @@ if answer > 40 {
             root = Path(temporary)
             source = root / "empty-print.frost"
             executable = root / "empty-print"
-            source.write_text('print()\nprint("ready", 42,)', encoding="utf-8")
+            source.write_text('print()\nprint(42, 7,)', encoding="utf-8")
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout, "\nready 42\n")
+            self.assertEqual(result.stdout, "\n42 7\n")
             self.assertEqual(result.stdout.splitlines(), run(source.read_text(encoding="utf-8")))
 
     def test_native_backend_rejects_text_program(self):

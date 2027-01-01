@@ -240,7 +240,7 @@ class IRGenerator:
                     raise CodegenError(f"Unknown variable {name!r}")
                 lines.append(f"{pad}f_{name} = {self.expression(expression, environment)};")
             elif op == "print":
-                lines.extend(self.emit_print(statement.args, environment, indent))
+                lines.extend(self.emit_print(statement.args[0], environment, indent))
             elif op == "return":
                 expression = statement.args[0]
                 if expression.op == "constant" and expression.value is None:

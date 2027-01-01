@@ -100,7 +100,7 @@ def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IR
     if op == "print":
         raw_values = statement[1]
         expressions = (raw_values,) if isinstance(raw_values, tuple) and raw_values and isinstance(raw_values[0], str) else raw_values
-        return IRStmt("print", tuple(lower_expression(item, spans) for item in expressions), span=span)
+        return IRStmt("print", (tuple(lower_expression(item, spans) for item in expressions),), span=span)
     if op == "return":
         return IRStmt("return", (lower_expression(statement[1], spans),), span=span)
     if op == "expression":
