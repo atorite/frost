@@ -20,29 +20,20 @@ def make_chain(depth: int) -> Environment:
     return current
 
 
-def median_ns(operation, repeats: int) -> float:
+def median_ns(operation, repeats: int, operations: int) -> float:
     samples = []
     for _ in range(repeats):
         started = time.perf_counter_ns()
         operation()
-        samples.append((time.perf_counter_ns() - started) / repeats_lookup_count)
+        samples.append((time.perf_counter_ns() - started) / operations)
     return statistics.median(samples)
 
 
-repeats_lookup_count = 1
-
-
 def measure(repeats: int, lookups: int) -> None:
-    global repeats_lookup_count
-    repeats_lookup_count = lookups
     print("Depth | get ns/op | contains ns/op | assign ns/op")
     print("------|-----------|---------------|-------------")
     for depth in (1, 2, 4, 8, 16, 32, 64, 128, 256):
         environment = make_chain(depth)
-        root = environment
-        while root.parent is not None:
-            root = root.parent
-
         def get_many():
             for _ in range(lookups):
                 if environment.get("answer") != 42:
@@ -57,9 +48,9 @@ def measure(repeats: int, lookups: int) -> None:
             for value in range(lookups):
                 environment.assign("answer", value)
 
-        get_ns = median_ns(get_many, repeats)
-        contains_ns = median_ns(contains_many, repeats)
-        assign_ns = median_ns(assign_many, repeats)
+        get_ns = median_ns(get_many, repeats, lookups)
+        contains_ns = median_ns(contains_many, repeats, lookups)
+        assign_ns = median_ns(assign_many, repeats, lookups)
         print(f"{depth:5d} | {get_ns:9.1f} | {contains_ns:13.1f} | {assign_ns:11.1f}")
 
 

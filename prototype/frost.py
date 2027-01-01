@@ -133,19 +133,16 @@ class FrostError(Exception):
     """An error in FROST source or its evaluation."""
 
 
-@dataclass(slots=True)
+@dataclass
 class Environment:
     values: dict[str, object]
     parent: "Environment | None" = None
 
     def get(self, name: str):
-        # Walk lexical parents iteratively: deeply nested blocks must not consume
-        # Python's call stack just to resolve an outer variable.
-        environment = self
-        while environment is not None:
-            if name in environment.values:
-                return environment.values[name]
-            environment = environment.parent
+        if name in self.values:
+            return self.values[name]
+        if self.parent is not None:
+            return self.parent.get(name)
         raise FrostError(f"Unknown variable {name!r}")
 
     def declare(self, name: str, value: object) -> None:
@@ -154,20 +151,15 @@ class Environment:
         self.values[name] = value
 
     def contains(self, name: str) -> bool:
-        environment = self
-        while environment is not None:
-            if name in environment.values:
-                return True
-            environment = environment.parent
-        return False
+        return name in self.values or (self.parent is not None and self.parent.contains(name))
 
     def assign(self, name: str, value: object) -> None:
-        environment = self
-        while environment is not None:
-            if name in environment.values:
-                environment.values[name] = value
-                return
-            environment = environment.parent
+        if name in self.values:
+            self.values[name] = value
+            return
+        if self.parent is not None:
+            self.parent.assign(name, value)
+            return
         raise FrostError(f"Cannot assign to unknown variable {name!r}")
 
 

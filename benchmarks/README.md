@@ -10,17 +10,6 @@ This generates a deterministic source file in memory and reports median lexing t
 
 This measures FROST's current Python prototype front end. It is not a native compiler benchmark and must not be presented as a comparison with another language or tool unless the same input, machine, and measurement method are used.
 
-## Lexical scope lookup
-
-Run:
-
-    python -m benchmarks.scopes --repeats 9 --lookups 10000
-
-This isolates variable lookup, existence checks, and assignment through lexical
-environment chains at increasing nesting depths. It reports median nanoseconds
-per operation and checks lookup results. It is a microbenchmark, not a whole
-program performance comparison.
-
 ## Intermediate representation pipeline
 
 Run:
