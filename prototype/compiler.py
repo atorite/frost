@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import tempfile
@@ -15,13 +16,42 @@ from .ir_format import format_ir
 from .typecheck import StaticTypeError
 
 
+def _validate_output_path(source_path: Path, output_path: Path) -> None:
+    """Prevent a build from replacing the source file it reads."""
+    if source_path.resolve() == output_path.resolve():
+        raise ValueError("output path must be different from the FROST source path")
+
+
+def _write_text_atomically(output_path: Path, content: str) -> None:
+    """Publish generated text only after the complete file has been written."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=output_path.parent,
+            prefix=f".{output_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(content)
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+        temporary_path.replace(output_path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
 def emit_c_file(source_path: str | Path, output_path: str | Path | None = None) -> Path:
     """Generate portable C source without requiring a local C compiler."""
     source_path = Path(source_path)
     output_path = Path(output_path) if output_path is not None else source_path.with_suffix(".c")
+    _validate_output_path(source_path, output_path)
     generated = generate_c(source_path.read_text(encoding="utf-8"))
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(generated, encoding="utf-8")
+    _write_text_atomically(output_path, generated)
     return output_path
 
 
@@ -36,19 +66,23 @@ def compile_file(
         raise ValueError("optimization_level must be one of: 0, 1, 2, 3, s")
     source_path = Path(source_path)
     output_path = Path(output_path) if output_path is not None else source_path.with_suffix("")
+    _validate_output_path(source_path, output_path)
     compiler_path = compiler or shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
     if not compiler_path:
         raise RuntimeError("No C compiler found. Install GCC or Clang and ensure it is on PATH.")
     source = source_path.read_text(encoding="utf-8")
     generated = generate_c(source)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="frost-build-") as temporary:
-        c_path = Path(temporary) / "program.c"
+    # Build beside the destination so the final rename is atomic on the same filesystem.
+    with tempfile.TemporaryDirectory(prefix=".frost-build-", dir=output_path.parent) as temporary:
+        build_dir = Path(temporary)
+        c_path = build_dir / "program.c"
+        temporary_output = build_dir / "program"
         c_path.write_text(generated, encoding="utf-8")
         command = [compiler_path, "-std=c11", "-pedantic-errors", f"-O{optimization_level}"]
         if native_cpu:
             command.append("-march=native")
-        command.extend(["-Wall", "-Wextra", str(c_path), "-o", str(output_path)])
+        command.extend(["-Wall", "-Wextra", str(c_path), "-o", str(temporary_output)])
         result = subprocess.run(
             command,
             capture_output=True,
@@ -58,6 +92,7 @@ def compile_file(
         if result.returncode:
             details = result.stderr.strip() or result.stdout.strip() or "C compiler failed"
             raise RuntimeError(details)
+        temporary_output.replace(output_path)
     return output_path
 
 

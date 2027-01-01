@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from prototype.compiler import emit_c_file
+from prototype.compiler import compile_file, emit_c_file
 
 
 class FrostCEmissionTests(unittest.TestCase):
@@ -21,6 +21,28 @@ class FrostCEmissionTests(unittest.TestCase):
             generated = output.read_text(encoding="utf-8")
             self.assertIn("int main(void)", generated)
             self.assertIn("printf", generated)
+
+    def test_emission_refuses_to_overwrite_the_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            original = "print(42)\\n"
+            source.write_text(original, encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "different from the FROST source path"):
+                emit_c_file(source, source)
+
+            self.assertEqual(source.read_text(encoding="utf-8"), original)
+
+    def test_compile_refuses_to_overwrite_the_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            original = "print(42)\\n"
+            source.write_text(original, encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "different from the FROST source path"):
+                compile_file(source, source)
+
+            self.assertEqual(source.read_text(encoding="utf-8"), original)
 
     def test_defaults_output_to_c_extension(self):
         with tempfile.TemporaryDirectory() as temporary:
