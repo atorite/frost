@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from prototype.frost import FrostError, SourceMap, lex, run
+from prototype.frost import FrostError, SourceMap, format_diagnostic, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
@@ -63,6 +63,32 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertEqual(source_map.line_text(1), "one")
         self.assertEqual(source_map.line_text(2), "two")
         self.assertEqual(source_map.line_text(3), "three")
+
+    def test_format_diagnostic_points_to_exact_source_column(self):
+        source = "let answer = 40 + @"
+        diagnostic = format_diagnostic(
+            SourceMap.from_source(source), source.index("@"), "Unexpected character '@'", "main.frost"
+        )
+        self.assertEqual(
+            diagnostic,
+            "main.frost:1:18: Unexpected character '@'\\n"
+            "  |\\n"
+            "1 | let answer = 40 + @\\n"
+            "  |                  ^",
+        )
+
+    def test_format_diagnostic_handles_multiline_and_tabs(self):
+        source = "fn main() {\\n\\tprint(@)\\n}"
+        diagnostic = format_diagnostic(
+            SourceMap.from_source(source), source.index("@"), "Unexpected character '@'"
+        )
+        self.assertEqual(
+            diagnostic,
+            "<source>:2:9: Unexpected character '@'\\n"
+            "  |\\n"
+            "2 |     print(@)\\n"
+            "  |             ^",
+        )
 
     def test_source_map_rejects_invalid_offsets_and_lines(self):
         source_map = SourceMap.from_source("one")
