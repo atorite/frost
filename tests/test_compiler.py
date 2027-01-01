@@ -47,6 +47,20 @@ if answer > 40 {
                 debug_args = run_process.call_args.args[0]
                 self.assertIn("-O0", debug_args)
 
+    def test_native_cpu_flag_is_opt_in(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            with patch("prototype.compiler.subprocess.run") as run_process:
+                run_process.return_value.returncode = 0
+                compile_file(source, root / "portable", compiler="cc")
+                portable_args = run_process.call_args.args[0]
+                self.assertNotIn("-march=native", portable_args)
+                compile_file(source, root / "tuned", compiler="cc", native_cpu=True)
+                tuned_args = run_process.call_args.args[0]
+                self.assertIn("-march=native", tuned_args)
+
     def test_native_build_rejects_unknown_optimization_level(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "program.frost"
