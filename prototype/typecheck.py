@@ -122,6 +122,19 @@ def _infer(expression, environment, functions):
                 elif argument_type != UNKNOWN:
                     result_type = unify(result_type, argument_type)
             return result_type
+        if name == "clamp":
+            if len(arguments) != 3:
+                raise StaticTypeError("Function 'clamp' expects 3 arguments")
+            result_type = UNKNOWN
+            for argument in arguments:
+                argument_type = infer(argument, environment, functions)
+                if argument_type not in NUMERIC | {UNKNOWN}:
+                    raise StaticTypeError("Function 'clamp' expects numeric arguments")
+                if result_type == UNKNOWN:
+                    result_type = argument_type
+                elif argument_type != UNKNOWN:
+                    result_type = unify(result_type, argument_type)
+            return result_type
         if name == "range":
             if len(arguments) not in (1, 2, 3):
                 raise StaticTypeError("Function 'range' expects 1, 2, or 3 arguments")

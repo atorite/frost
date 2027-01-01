@@ -101,6 +101,13 @@ class IRGenerator:
                 if any(item not in ("Int", "Float") for item in argument_types):
                     raise CodegenError(f"{name}(...) requires numeric arguments")
                 return "Float" if "Float" in argument_types else "Int"
+            if name == "clamp":
+                if len(expression.args) != 3:
+                    raise CodegenError("clamp(...) expects exactly three arguments")
+                types = [self._infer(arg, environment) for arg in expression.args]
+                if any(item not in ("Int", "Float") for item in types):
+                    raise CodegenError("clamp(...) requires numeric arguments")
+                return "Float" if "Float" in types else "Int"
             if name not in self.functions:
                 raise CodegenError(f"Native calls to {name!r} are not supported")
             return self.functions[name][1]
@@ -167,6 +174,12 @@ class IRGenerator:
                 for value in values[1:]:
                     result = f"{helper}({result}, ({c_cast})({value}))"
                 return result
+            if name == "clamp":
+                result_type = self._infer(node, environment)
+                helper = "frost_clamp_f" if result_type == "Float" else "frost_clamp_i"
+                cast = "double" if result_type == "Float" else "long long"
+                values = [self.expression(arg, environment) for arg in node.args]
+                return f"{helper}(({cast})({values[0]}), ({cast})({values[1]}), ({cast})({values[2]}))"
             if name not in self.functions:
                 raise CodegenError(f"Native calls to {name!r} are not supported")
             arguments = ", ".join(self.expression(arg, environment) for arg in node.args)
@@ -320,6 +333,9 @@ class IRGenerator:
             "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",
             "static double frost_min_f(double a, double b) { return a <= b ? a : b; }",
             "static double frost_max_f(double a, double b) { return a >= b ? a : b; }",
+            'static void frost_bad_clamp(void) { fputs("FROST error: clamp lower bound exceeds upper bound\\n", stderr); exit(1); }',
+            "static long long frost_clamp_i(long long value, long long lower, long long upper) { if (lower > upper) frost_bad_clamp(); return value < lower ? lower : (value > upper ? upper : value); }",
+            "static double frost_clamp_f(double value, double lower, double upper) { if (lower > upper) frost_bad_clamp(); return value < lower ? lower : (value > upper ? upper : value); }",
             "static long long frost_range_advance(long long value, long long step) { if (step > 0 && value > LLONG_MAX - step) return LLONG_MAX; if (step < 0 && value < LLONG_MIN - step) return LLONG_MIN; return value + step; }",
             "static double frost_div(double left, double right) {",
             '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
