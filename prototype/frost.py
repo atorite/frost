@@ -700,6 +700,21 @@ def evaluate(expression, environment, functions, output, depth=0):
             if isinstance(target, list):
                 return sum(1 for item in target if item == value)
             raise FrostError("Function 'count' expects Text/Text or List/element arguments")
+        if name == "assert":
+            if len(argument_exprs) not in (1, 2):
+                raise FrostError("Function 'assert' expects 1 or 2 arguments")
+            condition = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(condition, bool):
+                raise FrostError("Function 'assert' condition must be Bool")
+            if not condition:
+                message = "Assertion failed"
+                if len(argument_exprs) == 2:
+                    detail = evaluate(argument_exprs[1], environment, functions, output, depth)
+                    if not isinstance(detail, str):
+                        raise FrostError("Function 'assert' message must be Text")
+                    message = "Assertion failed: " + detail
+                raise FrostError(message)
+            return None
         if name == "is_empty":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'is_empty' expects 1 argument")
@@ -1055,7 +1070,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
     reserved = {
         "let", "set", "if", "elif", "else", "while", "for", "in", "break",
         "continue", "return", "fn", "def", "true", "false", "and", "or", "not",
-        "print", "range", "len", "concat", "repeat_value", "is_empty", "clear",
+        "print", "assert", "range", "len", "concat", "repeat_value", "is_empty", "clear",
         "push", "insert", "pop", "remove_at", "extend", "contains", "index_of",
         "any", "all", "sorted", "unique", "first", "last", "take", "drop",
         "slice", "reverse", "count", "starts_with", "ends_with", "replace",

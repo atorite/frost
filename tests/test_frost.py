@@ -668,6 +668,20 @@ class FrostPrototypeTests(unittest.TestCase):
         self.assertIn("^", message)
         self.assertIn("Unknown variable 'scroe'", message)
 
+    def test_assert_checks_conditions_and_optional_messages(self):
+        self.assertEqual(
+            run('assert(2 + 2 == 4)\\nprint("passed")'),
+            ["passed"],
+        )
+        with self.assertRaisesRegex(FrostError, "Assertion failed: score must be positive"):
+            run('score = 0\\nassert(score > 0, "score must be positive")')
+        with self.assertRaisesRegex(FrostError, "condition must be Bool"):
+            run("assert(1)")
+        with self.assertRaisesRegex(FrostError, "message must be Text"):
+            run('assert(false, 123)')
+        with self.assertRaisesRegex(FrostError, "expects 1 or 2 arguments"):
+            run("assert(true, true, false)")
+
     def test_unknown_names_offer_careful_spelling_suggestions(self):
         with self.assertRaises(FrostError) as variable_error:
             run('score = 42\\nprint(scroe)')

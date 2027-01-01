@@ -328,6 +328,17 @@ def _infer(expression, environment, functions):
             if target_type == UNKNOWN:
                 return "Int"
             raise StaticTypeError("Function 'count' expects Text or a list as its first argument")
+        if name == "assert":
+            if len(arguments) not in (1, 2):
+                raise StaticTypeError("Function 'assert' expects 1 or 2 arguments")
+            condition_type = infer(arguments[0], environment, functions)
+            if condition_type not in ("Bool", UNKNOWN):
+                raise StaticTypeError("Function 'assert' condition must be Bool")
+            if len(arguments) == 2:
+                message_type = infer(arguments[1], environment, functions)
+                if message_type not in ("Text", UNKNOWN):
+                    raise StaticTypeError("Function 'assert' message must be Text")
+            return "Unit"
         if name == "is_empty":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'is_empty' expects 1 argument")
