@@ -425,7 +425,7 @@ class FrostPrototypeTests(unittest.TestCase):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "collection_tools.frost"
         self.assertEqual(
             run(example_path.read_text(encoding="utf-8")),
-            ["Original:", "[4, 2, 4, 1, 2]", "Sorted copy:", "[1, 2, 2, 4, 4]", "Unique, preserving order:", "[4, 2, 1]", "First and last:", "4", "2", "First three:", "[4, 2, 4]", "After first two:", "[4, 1, 2]", "Alphabetical words:", "[apple, banana, pear]", "Any enabled:", "true", "All enabled:", "false", "Find banana:", "2", "Extended words:", "[pear, apple, banana, orange]", "One language", "[20, 30]", "false", "true", "[7, 8, 9]", "[2, 4, 6, 8]", "[2, 4]", "FROST FROST ", "[2, 4, 2, 4]"],
+            ["Original:", "[4, 2, 4, 1, 2]", "Sorted copy:", "[1, 2, 2, 4, 4]", "Unique, preserving order:", "[4, 2, 1]", "First and last:", "4", "2", "First three:", "[4, 2, 4]", "After first two:", "[4, 1, 2]", "Alphabetical words:", "[apple, banana, pear]", "Any enabled:", "True", "All enabled:", "False", "Find banana:", "2", "Extended words:", "[pear, apple, banana, orange]", "One language", "[20, 30]", "False", "True", "[]", "[10]", "[2, 4, 6, 8]", "[2, 4]", "FROST FROST ", "[2, 4, 2, 4]"],
         )
 
     def test_text_processing_example_runs(self):

@@ -936,7 +936,7 @@ def format_value(value):
     if isinstance(value, list):
         return "[" + ", ".join(format_value(item) for item in value) + "]"
     if isinstance(value, bool):
-        return "true" if value else "false"
+        return str(value)
     if value is None:
         return "unit"
     return str(value)
