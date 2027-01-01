@@ -38,7 +38,7 @@ class Token:
 TOKEN_RE = re.compile(
     r'(?P<SPACE>[ \t]+)|'
     r'(?P<COMMENT>\#[^\r\n]*)|'
-    r'(?P<NUMBER>\d+(?:\.\d+)?)|'
+    r'(?P<NUMBER>\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
     r'(?P<OP>->|==|!=|<=|>=|[+*/=(){}\-,<>:\[\]])|'
@@ -469,7 +469,15 @@ class Parser:
     def _expression(self, minimum_precedence: int = 0):
         token = self.take()
         if token.kind == "NUMBER":
-            left = ("literal", float(token.value) if "." in token.value else int(token.value))
+            if "." in token.value or "e" in token.value.lower():
+                number = float(token.value)
+                if not math.isfinite(number):
+                    raise FrostError(
+                        f"Float literal must be finite at {token.line}:{token.column}"
+                    )
+                left = ("literal", number)
+            else:
+                left = ("literal", int(token.value))
         elif token.kind == "STRING":
             try:
                 left = ("literal", ast.literal_eval(token.value))

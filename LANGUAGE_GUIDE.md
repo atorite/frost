@@ -170,7 +170,7 @@ The condition must be Bool. The optional message must be Text and is evaluated o
 
 ## Lists and built-ins
 
-The reference interpreter provides explicit conversions: `to_int(value)` converts an Int, Float, or base-10 Text value to a signed 64-bit Int (Float values are truncated toward zero); `to_float(value)` converts an Int, Float, or numeric Text value to a finite Float; and `to_text(value)` formats any FROST value as Text. Invalid numeric text, booleans, and out-of-range values are rejected by numeric conversions. These three conversion built-ins are currently interpreter features and are not yet supported by the experimental native backend.
+Scientific notation is supported for Float literals, including `1e3`, `1.25e-2`, and `6E+2`. Float literals must evaluate to finite values; literals that overflow to infinity are rejected.\n\nThe reference interpreter provides explicit conversions: `to_int(value)` converts an Int, Float, or base-10 Text value to a signed 64-bit Int (Float values are truncated toward zero); `to_float(value)` converts an Int, Float, or numeric Text value to a finite Float; and `to_text(value)` formats any FROST value as Text. Invalid numeric text, booleans, and out-of-range values are rejected by numeric conversions. These three conversion built-ins are currently interpreter features and are not yet supported by the experimental native backend.
 
 List literals use square brackets and zero-based indexing:
 

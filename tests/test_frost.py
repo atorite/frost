@@ -14,6 +14,21 @@ class FrostPrototypeTests(unittest.TestCase):
         eof = tokens[-1]
         self.assertEqual((eof.start, eof.end), (len(source), len(source)))
 
+    def test_lexer_accepts_scientific_notation_numbers(self):
+        source = "let a = 1e3\\nlet b = 1.25e-2\\nlet c = 6E+2"
+        numbers = [token.value for token in lex(source) if token.kind == "NUMBER"]
+        self.assertEqual(numbers, ["1e3", "1.25e-2", "6E+2"])
+
+    def test_interpreter_evaluates_scientific_notation_numbers(self):
+        self.assertEqual(
+            run("print(1e3)\\nprint(1.25e-2)\\nprint(6E+2)"),
+            ["1000.0", "0.0125", "600.0"],
+        )
+
+    def test_interpreter_rejects_non_finite_float_literal(self):
+        with self.assertRaisesRegex(FrostError, "Float literal must be finite"):
+            run("print(1e999)")
+
     def test_lexer_offsets_include_multiline_source(self):
         source = "let x = 1\nprint(x)"
         tokens = lex(source)
