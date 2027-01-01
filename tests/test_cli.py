@@ -160,6 +160,18 @@ class FrostCliTests(unittest.TestCase):
             self.assertIn(f"{module.resolve()}:2:", result.stderr)
             self.assertIn("^", result.stderr)
 
+    def test_cli_reports_lexer_errors_in_imported_modules_with_filename(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            module = root / "broken.frost"
+            module.write_text('print("unterminated)\\n', encoding="utf-8")
+            source = root / "main.frost"
+            source.write_text('import "broken"\\n', encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(str(module.resolve()), result.stderr)
+            self.assertIn("Unexpected character", result.stderr)
+
     def test_cli_loads_diamond_import_only_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

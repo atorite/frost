@@ -1165,8 +1165,8 @@ def _load_file_statements(
     except OSError as error:
         raise FrostError(f"Cannot read imported module {resolved}: {error}") from error
     source_map = SourceMap.from_source(source)
-    tokens = lex(source)
     try:
+        tokens = lex(source)
         parser = Parser(tokens, source_map)
         statements = parser.parse()
     except FrostError as error:

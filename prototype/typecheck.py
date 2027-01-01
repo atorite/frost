@@ -544,7 +544,7 @@ def check_block(statements, environment, functions, in_function=False, return_ty
                 raise StaticTypeError("'return' can only be used inside a function")
             actual = infer(statement[1], environment, functions)
             if return_type is not None and not compatible(return_type, actual):
-                raise StaticTypeError(f"Function must return {return_type}, got {actual}")
+                _raise_at(statement[1], f"Function must return {return_type}, got {actual}")
         elif kind == "if":
             _, condition, then_body, else_body = statement
             condition_type = infer(condition, environment, functions)
