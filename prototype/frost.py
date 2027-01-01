@@ -583,6 +583,17 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not values:
                 raise FrostError("Function 'average' cannot average an empty list")
             return sum(values) / len(values)
+        if name in ("upper", "lower", "trim"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(value, str):
+                raise FrostError(f"Function '{name}' expects a Text argument")
+            if name == "upper":
+                return value.upper()
+            if name == "lower":
+                return value.lower()
+            return value.strip()
         if name == "split":
             if len(argument_exprs) != 2:
                 raise FrostError("Function 'split' expects 2 arguments")

@@ -157,6 +157,13 @@ def _infer(expression, environment, functions):
             if name == "average":
                 return "Float"
             return element_type
+        if name in ("upper", "lower", "trim"):
+            if len(arguments) != 1:
+                raise StaticTypeError(f"Function '{name}' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type not in ("Text", UNKNOWN):
+                raise StaticTypeError(f"Function '{name}' expects a Text argument")
+            return "Text"
         if name == "split":
             if len(arguments) != 2:
                 raise StaticTypeError("Function 'split' expects 2 arguments")

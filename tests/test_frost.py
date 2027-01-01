@@ -568,6 +568,16 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "empty list"):
             run("print(average([]))")
 
+    def test_upper_lower_and_trim_text_builtins(self):
+        self.assertEqual(
+            run('print(upper("frost"))\nprint(lower("FROST"))\nprint(trim("  frost  "))'),
+            ["FROST", "frost", "frost"],
+        )
+
+    def test_case_and_trim_builtins_reject_non_text(self):
+        with self.assertRaisesRegex(FrostError, "expects a Text argument"):
+            run("print(upper(123))")
+
     def test_split_and_join_text_builtins(self):
         self.assertEqual(
             run('let words = split("one,two,three", ",")\nprint(len(words))\nprint(join(words, " / "))\nprint(join([], ","))'),
