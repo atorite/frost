@@ -24,7 +24,7 @@ Run:
 
     python -m benchmarks.native --repeats 5
 
-This reports native IR/C generation, external C compiler time, and native executable runtime separately. The native benchmark uses the C compiler's `-O3` optimization level. It checks the native program's output against the reference interpreter on every repetition. It also prints platform, Python version, C compiler, source size, and repetition count.
+This reports native IR/C generation, external C compiler time, and native executable runtime separately. The native benchmark uses `-O3 -march=native` to measure a machine-tuned executable. Such binaries may not run on older or different CPUs. For portable release builds, omit `--native-cpu` (the compiler still defaults to `-O3`). It checks the native program's output against the reference interpreter on every repetition. It also prints platform, Python version, C compiler, source size, and repetition count.
 
 ## Interpreter versus native execution
 
