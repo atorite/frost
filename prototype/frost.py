@@ -1059,8 +1059,8 @@ def check_source(source: str, filename: str = "<source>"):
     return statements
 
 
-def run(source: str) -> list[str]:
-    statements = optimize(check_source(source))
+def run(source: str, filename: str = "<source>") -> list[str]:
+    statements = optimize(check_source(source, filename))
     functions = {}
     for statement in statements:
         if statement[0] == "function":
@@ -1093,8 +1093,7 @@ def main() -> int:
             check_source(source, str(path))
             print(f"FROST check passed: {path}")
             return 0
-        check_source(source, str(path))
-        for result in run(source):
+        for result in run(source, str(path)):
             print(result)
     except (OSError, FrostError) as error:
         print(f"FROST error: {error}", file=sys.stderr)
