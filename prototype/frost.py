@@ -35,13 +35,13 @@ class Token:
 
 TOKEN_RE = re.compile(
     r'(?P<SPACE>[ \t]+)|'
-    r'(?P<COMMENT>\#[^\n]*)|'
+    r'(?P<COMMENT>\#[^\r\n]*)|'
     r'(?P<NUMBER>\d+(?:\.\d+)?)|'
     r'(?P<STRING>"(?:\\.|[^"\\])*")|'
     r'(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|'
     r'(?P<OP>->|==|!=|<=|>=|[+*/=(){}\-,<>:\[\]])|'
     r'(?P<SEMICOLON>;)|'
-    r'(?P<NEWLINE>\n)|'
+    r'(?P<NEWLINE>\r\n|\r|\n)|'
     r'(?P<OTHER>.)'
 )
 
@@ -63,7 +63,17 @@ class SourceMap:
     @classmethod
     def from_source(cls, source: str) -> "SourceMap":
         starts = [0]
-        starts.extend(index + 1 for index, char in enumerate(source) if char == "\n")
+        index = 0
+        while index < len(source):
+            if source[index] == "\r":
+                index += 2 if index + 1 < len(source) and source[index + 1] == "\n" else 1
+                starts.append(index)
+                continue
+            if source[index] == "\n":
+                index += 1
+                starts.append(index)
+                continue
+            index += 1
         return cls(source, tuple(starts))
 
     def location(self, offset: int) -> SourceLocation:
@@ -80,9 +90,9 @@ class SourceMap:
         if not 1 <= line <= len(self.line_starts):
             raise ValueError("Source line is outside the source text")
         start = self.line_starts[line - 1]
-        end = self.source.find("\n", start)
-        if end == -1:
-            end = len(self.source)
+        end = start
+        while end < len(self.source) and self.source[end] not in ("\r", "\n"):
+            end += 1
         return self.source[start:end]
 
 
