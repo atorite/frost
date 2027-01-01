@@ -164,9 +164,9 @@ class FrostCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             module = root / "broken.frost"
-            module.write_text('print("unterminated)\\n', encoding="utf-8")
+            module.write_text('print("unterminated)\n', encoding="utf-8")
             source = root / "main.frost"
-            source.write_text('import "broken"\\n', encoding="utf-8")
+            source.write_text('import "broken"\n', encoding="utf-8")
             result = self.run_cli(source)
             self.assertEqual(result.returncode, 1)
             self.assertIn(str(module.resolve()), result.stderr)

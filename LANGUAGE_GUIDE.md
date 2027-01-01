@@ -47,7 +47,7 @@ The reference interpreter supports relative file imports. Import a sibling modul
     import "math"
     print(double(21))
 
-Imports are allowed only at the top level of a file and resolve relative to the importing file. Imported files may import other files, and each file is loaded once per program, including diamond-shaped dependency graphs. Cycles and missing files produce clear errors; syntax errors identify the file being parsed. Modules currently share one namespace, and top-level statements in imported files execute once. The experimental native compiler does not yet support modules.
+Imports are allowed only at the top level of a file and resolve relative to the importing file. Imported files may import other files, and each file is loaded once per program, including diamond-shaped dependency graphs. Cycles and missing files produce clear errors; lexer and syntax errors identify the file being parsed, and type errors inside imported functions point back to their original source lines. Modules currently share one namespace, and top-level statements in imported files execute once. The experimental native compiler does not yet support modules.
 
 ## Statements and comments
 
