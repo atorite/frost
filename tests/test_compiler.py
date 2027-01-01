@@ -39,7 +39,12 @@ if answer > 40 {
             source = root / "program.frost"
             source.write_text("print(42)", encoding="utf-8")
             with patch("prototype.compiler.subprocess.run") as run_process:
-                run_process.return_value.returncode = 0
+                def fake_compiler(arguments, **kwargs):
+                    output = Path(arguments[arguments.index("-o") + 1])
+                    output.write_text("mock executable", encoding="utf-8")
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+
+                run_process.side_effect = fake_compiler
                 compile_file(source, root / "default-build", compiler="cc")
                 default_args = run_process.call_args.args[0]
                 self.assertIn("-O3", default_args)
@@ -55,7 +60,12 @@ if answer > 40 {
             source = root / "program.frost"
             source.write_text("print(42)", encoding="utf-8")
             with patch("prototype.compiler.subprocess.run") as run_process:
-                run_process.return_value.returncode = 0
+                def fake_compiler(arguments, **kwargs):
+                    output = Path(arguments[arguments.index("-o") + 1])
+                    output.write_text("mock executable", encoding="utf-8")
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+
+                run_process.side_effect = fake_compiler
                 compile_file(source, root / "portable", compiler="cc")
                 portable_args = run_process.call_args.args[0]
                 self.assertNotIn("-march=native", portable_args)
@@ -110,7 +120,7 @@ if answer > 40 {
             self.assertEqual(result.stdout.splitlines(), run(source.read_text(encoding="utf-8")))
 
     def test_native_backend_rejects_text_program(self):
-        with self.assertRaisesRegex(CodegenError, "Text literals"):
+        with self.assertRaisesRegex(CodegenError, "type Text"):
             generate_c('print("hello")')
 
     def test_native_backend_requires_typed_function_signatures(self):
@@ -500,7 +510,7 @@ print(min(2, 3.5))
 
 
     def test_native_numeric_conversions_generate_checked_helpers(self):
-        generated = generate_c("print(to_int(4.9))\\nprint(to_float(7))")
+        generated = generate_c("print(to_int(4.9))\nprint(to_float(7))")
         self.assertIn("frost_to_int((double)", generated)
         self.assertIn("((double)", generated)
         self.assertIn("#include <math.h>", generated)
@@ -511,7 +521,7 @@ print(min(2, 3.5))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_numeric_conversions_compile_and_run(self):
-        source_text = "print(to_int(4.9))\\nprint(to_int(-4.9))\\nprint(to_float(7))\\nprint(to_float(2.25))"
+        source_text = "print(to_int(4.9))\nprint(to_int(-4.9))\nprint(to_float(7))\nprint(to_float(2.25))"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "conversions.frost"
