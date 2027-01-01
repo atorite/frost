@@ -1158,7 +1158,10 @@ def _load_file_statements(path: Path, active: tuple[Path, ...], loaded: set[Path
         source = resolved.read_text(encoding="utf-8")
     except OSError as error:
         raise FrostError(f"Cannot read imported module {resolved}: {error}") from error
-    statements = Parser(lex(source), SourceMap.from_source(source)).parse()
+    try:
+        statements = Parser(lex(source), SourceMap.from_source(source)).parse()
+    except FrostError as error:
+        raise FrostError(f"{resolved}: {error}") from error
     combined = []
     for statement in statements:
         if statement[0] == "import":

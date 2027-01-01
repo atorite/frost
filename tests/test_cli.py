@@ -121,6 +121,17 @@ class FrostCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("Cannot read imported module", result.stderr)
 
+    def test_cli_reports_imported_module_parse_errors_with_filename(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            module = root / "broken.frost"
+            module.write_text("let answer =\n", encoding="utf-8")
+            source = root / "main.frost"
+            source.write_text('import "broken"\n', encoding="utf-8")
+            result = self.run_cli(source)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(str(module.resolve()), result.stderr)
+
     def test_cli_loads_diamond_import_only_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
