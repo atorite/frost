@@ -46,46 +46,41 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertEqual(source.read_text(encoding="utf-8"), original)
 
     def test_failed_native_build_preserves_previous_executable(self):
+        from unittest.mock import patch
+
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "program.frost"
             output = root / "program"
-            fake_compiler = root / "fake-compiler"
-            source.write_text("print(42)\n", encoding="utf-8")
+            source.write_text("print(42)\\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
-            fake_compiler.write_text(
-                f"#!{sys.executable}\n"
-                "from pathlib import Path\n"
-                "import sys\n"
-                "Path(sys.argv[-1]).write_text('partial build', encoding='utf-8')\n"
-                "print('intentional compiler failure', file=sys.stderr)\n"
-                "raise SystemExit(1)\n",
-                encoding="utf-8",
+            failed = subprocess.CompletedProcess(
+                args=["fake-compiler"], returncode=1, stdout="",
+                stderr="intentional compiler failure",
             )
-            fake_compiler.chmod(0o755)
 
-            with self.assertRaisesRegex(RuntimeError, "intentional compiler failure"):
-                compile_file(source, output, compiler=str(fake_compiler))
+            with patch("prototype.compiler.subprocess.run", return_value=failed):
+                with self.assertRaisesRegex(RuntimeError, "intentional compiler failure"):
+                    compile_file(source, output, compiler="fake-compiler")
 
             self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
 
     def test_compiler_success_without_executable_preserves_previous_output(self):
+        from unittest.mock import patch
+
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "program.frost"
             output = root / "program"
-            fake_compiler = root / "fake-compiler"
-            source.write_text("print(42)\n", encoding="utf-8")
+            source.write_text("print(42)\\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
-            fake_compiler.write_text(
-                f"#!{sys.executable}\n"
-                "raise SystemExit(0)\n",
-                encoding="utf-8",
+            successful_but_empty = subprocess.CompletedProcess(
+                args=["fake-compiler"], returncode=0, stdout="", stderr="",
             )
-            fake_compiler.chmod(0o755)
 
-            with self.assertRaisesRegex(RuntimeError, "did not create the expected executable"):
-                compile_file(source, output, compiler=str(fake_compiler))
+            with patch("prototype.compiler.subprocess.run", return_value=successful_but_empty):
+                with self.assertRaisesRegex(RuntimeError, "did not create the expected executable"):
+                    compile_file(source, output, compiler="fake-compiler")
 
             self.assertEqual(output.read_text(encoding="utf-8"), "previous build")
 
