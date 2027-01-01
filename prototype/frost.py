@@ -833,6 +833,15 @@ def evaluate(expression, environment, functions, output, depth=0):
             if len(value) * count > MAX_LOOP_ITERATIONS:
                 raise FrostError("Repeated value exceeds maximum collection size")
             return value * count
+        if name == "copy":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'copy' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if isinstance(value, list):
+                return value.copy()
+            if isinstance(value, str):
+                return value
+            raise FrostError("Function 'copy' expects text or a list")
         if name == "len":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'len' expects 1 argument")
@@ -1152,7 +1161,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
         "let", "set", "if", "elif", "else", "while", "for", "in", "break",
         "continue", "return", "fn", "def", "true", "false", "and", "or", "not",
         "print", "assert", "range", "len", "concat", "repeat_value", "is_empty", "clear",
-        "push", "insert", "pop", "remove_at", "extend", "contains", "index_of",
+        "push", "insert", "pop", "remove_at", "extend", "copy", "contains", "index_of",
         "any", "all", "sorted", "unique", "first", "last", "take", "drop",
         "slice", "reverse", "count", "starts_with", "ends_with", "replace",
         "upper", "lower", "trim", "split", "join", "sum", "average", "abs",
@@ -1165,7 +1174,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
     if kind == "function":
         builtins = (
             "print", "assert", "range", "len", "concat", "repeat_value", "is_empty",
-            "clear", "push", "insert", "pop", "remove_at", "extend", "contains",
+            "clear", "push", "insert", "pop", "remove_at", "extend", "copy", "contains",
             "index_of", "any", "all", "sorted", "unique", "first", "last", "take",
             "drop", "slice", "reverse", "count", "starts_with", "ends_with",
             "replace", "upper", "lower", "trim", "split", "join", "sum",

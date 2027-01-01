@@ -389,6 +389,13 @@ def _infer(expression, environment, functions):
             if count_type not in ("Int", UNKNOWN):
                 raise StaticTypeError("Function 'repeat' count must be an Int")
             return value_type
+        if name == "copy":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'copy' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type != "Text" and not value_type.startswith("List[") and value_type != UNKNOWN:
+                raise StaticTypeError("Function 'copy' expects text or a list")
+            return value_type
         if name == "len":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'len' expects 1 argument")

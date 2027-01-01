@@ -6,6 +6,21 @@ from prototype.frost import Environment, FrostError, SourceMap, format_diagnosti
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_copy_creates_independent_list_and_preserves_element_type(self):
+        source = "original: List[Int] = [1, 2]\ncloned: List[Int] = copy(original)\npush(cloned, 3)\nprint(original)\nprint(cloned)"
+        self.assertEqual(run(source), ["[1, 2]", "[1, 2, 3]"])
+
+    def test_copy_accepts_text_and_rejects_other_values(self):
+        self.assertEqual(run('print(copy("FROST"))'), ["FROST"])
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("print(copy(42))")
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            run("print(copy())")
+
+    def test_copy_rejects_invalid_types_statically(self):
+        with self.assertRaisesRegex(FrostError, "expects text or a list"):
+            run("print(copy(true))")
+
     def test_environment_lookup_and_assignment_handle_deep_scope_chains(self):
         root = Environment({"answer": 41})
         current = root
