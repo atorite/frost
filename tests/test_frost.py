@@ -605,6 +605,15 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "index is out of range"):
             run("let values = [1]\npop(values)\npop(values)")
 
+    def test_sum_detects_signed_integer_overflow(self):
+        with self.assertRaisesRegex(FrostError, "Int overflow"):
+            run("print(sum([9223372036854775807, 1]))")
+
+    def test_push_enforces_collection_size_limit(self):
+        source = "let values = []\nlet index = 0\nwhile index < 100000 {\n    push(values, index)\n    set index = index + 1\n}\npush(values, 100000)"
+        with self.assertRaisesRegex(FrostError, "maximum collection size"):
+            run(source)
+
     def test_index_of_any_all_and_extend(self):
         self.assertEqual(
             run('let values: List<Int> = [2, 4]\nextend(values, [6, 8])\nprint(values)\nprint(index_of(values, 6))\nprint(index_of(values, 9))\nprint(index_of("FROST", "OS"))\nprint(any([false, true, false]))\nprint(all([true, true]))\nprint(any([]))\nprint(all([]))'),

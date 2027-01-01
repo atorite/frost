@@ -673,7 +673,7 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not isinstance(values, list) or any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
                 raise FrostError(f"Function '{name}' expects a numeric list")
             if name == "sum":
-                return sum(values)
+                return checked_integer(sum(values))
             if not values:
                 raise FrostError("Function 'average' cannot average an empty list")
             return sum(values) / len(values)
@@ -776,6 +776,8 @@ def evaluate(expression, environment, functions, output, depth=0):
             value = evaluate(argument_exprs[1], environment, functions, output, depth)
             if not isinstance(target, list):
                 raise FrostError("Function 'push' expects a list as its first argument")
+            if len(target) >= MAX_LOOP_ITERATIONS:
+                raise FrostError("List exceeds maximum collection size")
             target.append(value)
             return None
         if name not in functions:
