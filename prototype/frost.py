@@ -110,9 +110,9 @@ def format_diagnostic(
     gutter = str(location.line)
     width = len(gutter)
     return (
-        f"{filename}:{location.line}:{location.column}: {message}\\n"
-        f"{' ' * width} |\\n"
-        f"{gutter} | {expanded_line}\\n"
+        f"{filename}:{location.line}:{location.column}: {message}\n"
+        f"{' ' * width} |\n"
+        f"{gutter} | {expanded_line}\n"
         f"{' ' * width} | {' ' * len(expanded_prefix)}^"
     )
 
