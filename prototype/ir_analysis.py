@@ -141,6 +141,8 @@ def analyze(program: IRProgram) -> IRMetrics:
         if statement.op == "function":
             function_count += 1
             pending.extend(reversed(statement.args[0].body))
+        elif statement.op == "block":
+            pending.extend(reversed(statement.args[0]))
         elif statement.op == "if":
             add_expression(statement.args[0])
             pending.extend(reversed(statement.args[2]))
@@ -186,7 +188,9 @@ def call_graph(program: IRProgram) -> CallGraph:
             statement = pending.pop()
             if statement.op == "function":
                 continue
-            if statement.op == "if":
+            if statement.op == "block":
+                pending.extend(reversed(statement.args[0]))
+            elif statement.op == "if":
                 calls_in_expr(statement.args[0], callees)
                 pending.extend(reversed(statement.args[2]))
                 pending.extend(reversed(statement.args[1]))

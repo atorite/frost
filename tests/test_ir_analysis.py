@@ -1,6 +1,7 @@
 import unittest
 
 from prototype.ir import IRExpr, IRFunction, IRParameter, IRProgram, IRStmt, parse_to_ir
+from prototype.ir_optimizer import optimize
 from prototype.ir_analysis import analyze, call_graph
 
 
@@ -104,6 +105,20 @@ class IRAnalysisTests(unittest.TestCase):
         self.assertEqual(metrics.statement_count, 1802)
         self.assertEqual(metrics.function_count, 1)
         self.assertEqual(graph, {"caller": ("leaf",)})
+
+    def test_analyzes_optimized_constant_branch_blocks(self):
+        program = optimize(parse_to_ir(
+            "fn helper() -> Int { return 42 }\\n"
+            "fn main() -> Int { if true { print(helper()) } else { print(0) } return helper() }\\n"
+        ))
+
+        metrics = analyze(program)
+        graph = call_graph(program).as_dict()
+
+        self.assertEqual(metrics.function_count, 2)
+        self.assertEqual(dict(metrics.statement_ops)["block"], 1)
+        self.assertEqual(graph["main"], ("helper",))
+        self.assertEqual(graph["helper"], ())
 
     def test_call_graph_handles_deep_expression_trees(self):
         expression = IRExpr("call", value="target")

@@ -43,6 +43,8 @@ def _block(statements: tuple[IRStmt, ...], depth: int) -> list[str]:
         elif op in ("return", "evaluate"):
             label = {"return": "return", "evaluate": "evaluate"}[op]
             lines.append(f"{pad}{label} {_expression(args[0])}")
+        elif op == "block":
+            lines.extend(_block(args[0], depth))
         elif op == "if":
             condition, then_body, else_body = args
             lines.append(f"{pad}if {_expression(condition)}")
