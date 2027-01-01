@@ -463,5 +463,40 @@ print(min(2, 3.5))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('clamp lower bound', result.stderr)
 
+
+    def test_native_assert_generates_checked_runtime_call(self):
+        generated = generate_c('assert(2 < 3)\\nassert(false, "not ready")')
+        self.assertIn("frost_assert((bool)", generated)
+        self.assertIn("FROST assertion failed", generated)
+        self.assertIn("not ready", generated)
+
+    def test_native_assert_rejects_dynamic_text_message(self):
+        with self.assertRaisesRegex(CodegenError, "Text literals"):
+            generate_c('let message = "not ready"\\nassert(false, message)')
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_assert_compile_and_run(self):
+        source_text = 'assert(2 < 3)\\nprint(42)\\nassert(true, "still valid")'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "assert.frost"
+            executable = root / "assert"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ["42"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_assert_failure_reports_message(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "assert-failure.frost"
+            executable = root / "assert-failure"
+            source.write_text('assert(false, "invariant broken")', encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("FROST error: invariant broken", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
