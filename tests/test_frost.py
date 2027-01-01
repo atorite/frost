@@ -421,6 +421,20 @@ class FrostPrototypeTests(unittest.TestCase):
     def test_empty_list_infers_type_after_first_push(self):
         self.assertEqual(run("let values = []\npush(values, 7)\nprint(values[0])"), ["7"])
 
+    def test_text_processing_example_runs(self):
+        example_path = Path(__file__).resolve().parents[1] / "examples" / "text_processing.frost"
+        self.assertEqual(
+            run(example_path.read_text(encoding="utf-8")),
+            ["FROST makes text useful", "FROST MAKES TEXT USEFUL", "build with frost", "True", "True", "FROST makes text powerful", "3", "compiler | interpreter | tooling", "2", "TSORF"],
+        )
+
+    def test_collections_example_runs(self):
+        example_path = Path(__file__).resolve().parents[1] / "examples" / "collections.frost"
+        self.assertEqual(
+            run(example_path.read_text(encoding="utf-8")),
+            ["Score count:", "5", "Total:", "80", "Average:", "16.0", "Number of 18s:", "2", "Contains 25:", "True", "Reversed scores:", "[25, 18, 7, 18, 12]", "Loop total:", "80"],
+        )
+
     def test_hello_example_runs(self):
         example_path = Path(__file__).resolve().parents[1] / "examples" / "hello.frost"
         self.assertEqual(

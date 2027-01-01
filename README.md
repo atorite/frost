@@ -46,7 +46,7 @@ python prototype/frost.py examples/collections.frost
 
 ## Try the prototype
 
-The prototype requires Python 3.10 or newer (CI-tested on Python 3.10–3.13). It supports variables, reassignment, arithmetic, Boolean logic, comparisons, conditional branches, bounded while/for-in loops, typed lists and indexing, printing, named functions, positional arguments, return values, an early static checker with optional type annotations, a small constant-folding optimizer, and checked signed 64-bit integer arithmetic in the reference runtime. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
+The prototype requires Python 3.10 or newer (CI-tested on Python 3.10–3.13). The reference interpreter supports variables, reassignment, arithmetic, Boolean logic, comparisons, conditional branches, bounded loops, typed lists and indexing, named functions, return values, a static checker, and checked signed 64-bit integer arithmetic. Its standard-library prototype includes text conversion/search/split/join/count/replacement, list insertion/removal/reversal, numeric aggregation, and numeric helpers. It is a development interpreter for experimenting with semantics, not a production runtime or native compiler.
 
 ```bash
 python prototype/frost.py examples/hello.frost
@@ -69,7 +69,7 @@ You can also inspect or compile the generated C yourself. This mode only needs P
 python -m prototype.compiler examples/native_numeric.frost --emit-c -o native-program.c
 ```
 
-The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool, including the `abs`, `min`, and `max` numeric built-ins—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
+The first backend requires explicit types on every function parameter and return. It currently supports Int, Float, and Bool, including the `abs`, `min`, `max`, `clamp`, and `lerp` numeric built-ins—not Text, lists, or general collection iteration. See [ARCHITECTURE.md](ARCHITECTURE.md) for the exact boundary.
 
 ## Compiler internals
 
