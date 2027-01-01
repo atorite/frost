@@ -43,6 +43,30 @@ class PortableIntegerArithmeticTests(unittest.TestCase):
              "-9223372030926249001", "9223372030926249001"]
         )
 
+    def test_multiplication_handles_exact_signed_boundaries(self):
+        result = self._run(
+            "print(-9223372036854775808 * 1)\\n"
+            "print(-9223372036854775808 * 0)\\n"
+            "print(-4611686018427387904 * 2)\\n"
+            "print(2 * -4611686018427387904)\\n"
+            "print(-3037000499 * 3037000499)\\n"
+            "print(3037000499 * -3037000499)\\n"
+            "print(-3037000499 * -3037000499)"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "-9223372036854775808",
+                "0",
+                "-9223372036854775808",
+                "-9223372036854775808",
+                "-9223372030926249001",
+                "-9223372030926249001",
+                "9223372030926249001",
+            ],
+        )
+
     def test_checked_multiplication_traps_on_overflow(self):
         result = self._run("print(3037000500 * 3037000500)")
         self.assertNotEqual(result.returncode, 0)
