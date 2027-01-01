@@ -1018,13 +1018,13 @@ class FrostPrototypeTests(unittest.TestCase):
 
     def test_sum_preserves_float_results_and_rejects_boolean_values(self):
         self.assertEqual(run("print(sum([1, 2.5, 3]))"), ["6.5"])
-        with self.assertRaisesRegex(FrostError, "numeric list"):
+        with self.assertRaisesRegex(FrostError, "List elements must have compatible types"):
             run("print(sum([1, true]))")
 
     def test_average_rejects_empty_and_non_numeric_lists(self):
         with self.assertRaisesRegex(FrostError, "cannot average an empty list"):
             run("print(average([]))")
-        with self.assertRaisesRegex(FrostError, "numeric list"):
+        with self.assertRaisesRegex(FrostError, "List elements must have compatible types"):
             run('print(average([1, "two"]))')
 
 
