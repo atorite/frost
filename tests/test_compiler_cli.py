@@ -52,7 +52,7 @@ class FrostCEmissionTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "program.frost"
             output = root / "program"
-            source.write_text("print(42)\\n", encoding="utf-8")
+            source.write_text("print(42)\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
             failed = subprocess.CompletedProcess(
                 args=["fake-compiler"], returncode=1, stdout="",
@@ -72,7 +72,7 @@ class FrostCEmissionTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "program.frost"
             output = root / "program"
-            source.write_text("print(42)\\n", encoding="utf-8")
+            source.write_text("print(42)\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
             successful_but_empty = subprocess.CompletedProcess(
                 args=["fake-compiler"], returncode=0, stdout="", stderr="",
