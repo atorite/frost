@@ -75,11 +75,11 @@ class FrostCEmissionTests(unittest.TestCase):
             source = root / "program.frost"
             output = root / "program"
             fake_compiler = root / "fake-compiler"
-            source.write_text("print(42)\\n", encoding="utf-8")
+            source.write_text("print(42)\n", encoding="utf-8")
             output.write_text("previous build", encoding="utf-8")
             fake_compiler.write_text(
-                f"#!{sys.executable}\\n"
-                "raise SystemExit(0)\\n",
+                f"#!{sys.executable}\n"
+                "raise SystemExit(0)\n",
                 encoding="utf-8",
             )
             fake_compiler.chmod(0o755)
