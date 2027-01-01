@@ -216,6 +216,43 @@ def _infer(expression, environment, functions):
                 if argument_type not in ("Int", UNKNOWN):
                     raise StaticTypeError("Function 'range' expects Int arguments")
             return "List[Int]"
+        if name == "sorted":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'sorted' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type != UNKNOWN and not value_type.startswith("List["):
+                raise StaticTypeError("Function 'sorted' expects a list")
+            if value_type.startswith("List[") and value_type[5:-1] not in NUMERIC | {"Text", UNKNOWN}:
+                raise StaticTypeError("Function 'sorted' supports lists of numbers or text")
+            return value_type
+        if name == "unique":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'unique' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type != UNKNOWN and not value_type.startswith("List["):
+                raise StaticTypeError("Function 'unique' expects a list")
+            return value_type
+        if name in ("first", "last"):
+            if len(arguments) != 1:
+                raise StaticTypeError(f"Function '{name}' expects 1 argument")
+            value_type = infer(arguments[0], environment, functions)
+            if value_type == "Text":
+                return "Text"
+            if value_type.startswith("List["):
+                return value_type[5:-1]
+            if value_type == UNKNOWN:
+                return UNKNOWN
+            raise StaticTypeError(f"Function '{name}' expects text or a list")
+        if name in ("take", "drop"):
+            if len(arguments) != 2:
+                raise StaticTypeError(f"Function '{name}' expects 2 arguments")
+            value_type = infer(arguments[0], environment, functions)
+            amount_type = infer(arguments[1], environment, functions)
+            if value_type not in ("Text", UNKNOWN) and not value_type.startswith("List["):
+                raise StaticTypeError(f"Function '{name}' expects text or a list")
+            if amount_type not in ("Int", UNKNOWN):
+                raise StaticTypeError(f"Function '{name}' count must be an Int")
+            return value_type
         if name == "reverse":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'reverse' expects 1 argument")

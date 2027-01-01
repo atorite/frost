@@ -598,6 +598,22 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "index is out of range"):
             run("let values = [1]\npop(values)\npop(values)")
 
+    def test_sorted_unique_first_last_take_and_drop(self):
+        self.assertEqual(
+            run('let values: List[Int] = [3, 1, 3, 2, 1]\nprint(sorted(values))\nprint(unique(values))\nprint(first(values))\nprint(last(values))\nprint(take(values, 3))\nprint(drop(values, 2))\nprint(take("FROST", 2))\nprint(drop("FROST", 2))'),
+            ["[1, 1, 2, 3, 3]", "[3, 1, 2]", "3", "1", "[3, 1, 3]", "[3, 2, 1]", "FR", "OST"],
+        )
+
+    def test_collection_helpers_validate_inputs(self):
+        with self.assertRaisesRegex(FrostError, "empty value"):
+            run("first([])")
+        with self.assertRaisesRegex(FrostError, "count cannot be negative"):
+            run('take("FROST", -1)')
+        with self.assertRaisesRegex(FrostError, "count must be an Int"):
+            run('drop("FROST", "two")')
+        with self.assertRaisesRegex(FrostError, "numbers or text"):
+            run("sorted([true, false])")
+
     def test_reverse_text_and_lists(self):
         self.assertEqual(
             run('print(reverse("FROST"))\nprint(reverse([1, 2, 3]))'),

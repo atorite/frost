@@ -565,6 +565,49 @@ def evaluate(expression, environment, functions, output, depth=0):
             if lower > upper:
                 raise FrostError("Function 'clamp' lower bound cannot exceed upper bound")
             return max(lower, min(value, upper))
+        if name == "sorted":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'sorted' expects 1 argument")
+            values = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(values, list):
+                raise FrostError("Function 'sorted' expects a list")
+            if any(type(value) not in (int, float, str) for value in values):
+                raise FrostError("Function 'sorted' supports lists of numbers or text")
+            if values and any(type(value) is not type(values[0]) for value in values):
+                raise FrostError("Function 'sorted' requires a list with one element type")
+            return sorted(values)
+        if name == "unique":
+            if len(argument_exprs) != 1:
+                raise FrostError("Function 'unique' expects 1 argument")
+            values = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(values, list):
+                raise FrostError("Function 'unique' expects a list")
+            result = []
+            for value in values:
+                if value not in result:
+                    result.append(value)
+            return result
+        if name in ("first", "last"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if not isinstance(value, (list, str)):
+                raise FrostError(f"Function '{name}' expects text or a list")
+            if not value:
+                raise FrostError(f"Function '{name}' cannot read an empty value")
+            return value[0] if name == "first" else value[-1]
+        if name in ("take", "drop"):
+            if len(argument_exprs) != 2:
+                raise FrostError(f"Function '{name}' expects 2 arguments")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            amount = evaluate(argument_exprs[1], environment, functions, output, depth)
+            if not isinstance(value, (list, str)):
+                raise FrostError(f"Function '{name}' expects text or a list")
+            if isinstance(amount, bool) or not isinstance(amount, int):
+                raise FrostError(f"Function '{name}' count must be an Int")
+            if amount < 0:
+                raise FrostError(f"Function '{name}' count cannot be negative")
+            return value[:amount] if name == "take" else value[amount:]
         if name == "reverse":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'reverse' expects 1 argument")
