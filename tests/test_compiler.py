@@ -195,7 +195,7 @@ if answer > 40 {
 
     def test_native_backend_rejects_text_concatenation(self):
         with self.assertRaisesRegex(CodegenError, "Text concatenation"):
-            generate_c('print("hello" + " world")')
+            generate_c('let first: Text = "hello"\nlet second: Text = " world"\nprint(first + second)')
 
     def test_native_backend_requires_typed_function_signatures(self):
         with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):
@@ -555,7 +555,7 @@ print(min(2, 3.5))
         self.assertIn("not ready", generated)
 
     def test_native_assert_rejects_dynamic_text_message(self):
-        with self.assertRaisesRegex(CodegenError, "type Text"):
+        with self.assertRaisesRegex(CodegenError, "literal Text"):
             generate_c('let message = "not ready"\nassert(false, message)')
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")

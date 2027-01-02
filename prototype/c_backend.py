@@ -222,7 +222,13 @@ class IRGenerator:
                 return value if self._infer(argument, environment) == "Float" else f"((double)({value}))"
             if name == "assert":
                 condition = self.expression(node.args[0], environment)
-                message = "FROST assertion failed" if len(node.args) == 1 else node.args[1].value
+                if len(node.args) == 1:
+                    message = "FROST assertion failed"
+                else:
+                    message_node = node.args[1]
+                    if message_node.op != "constant" or not isinstance(message_node.value, str):
+                        raise CodegenError("Native assert messages must be literal Text values")
+                    message = message_node.value
                 return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
             if name in ("floor", "ceil", "round"):
                 argument = node.args[0]
