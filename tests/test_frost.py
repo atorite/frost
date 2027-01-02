@@ -2,10 +2,26 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from prototype.frost import Environment, FrostError, SourceMap, format_diagnostic, lex, run
+from prototype.frost import Environment, FrostError, SourceMap, check_source, format_diagnostic, lex, run
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_parser_nesting_diagnostic_includes_filename_and_caret(self):
+        source = "print(" + "(" * 200 + "1" + ")" * 200 + ")"
+        with self.assertRaises(FrostError) as caught:
+            check_source(source, "nested.frost")
+        message = str(caught.exception)
+        self.assertIn("nested.frost:1:", message)
+        self.assertIn("Maximum parser nesting depth (128) exceeded", message)
+        self.assertIn("^", message)
+
+    def test_parser_syntax_diagnostic_includes_filename_and_caret(self):
+        with self.assertRaises(FrostError) as caught:
+            check_source("let answer = (1 + )", "syntax.frost")
+        message = str(caught.exception)
+        self.assertIn("syntax.frost:1:", message)
+        self.assertIn("^", message)
+
     def test_parser_reports_excessive_expression_nesting_without_traceback(self):
         source = "print(" + "(" * 200 + "1" + ")" * 200 + ")"
         with self.assertRaisesRegex(FrostError, "Maximum parser nesting depth"):

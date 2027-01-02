@@ -119,6 +119,31 @@ def format_diagnostic(
     )
 
 
+def parse_source(source: str, filename: str = "<source>"):
+    """Lex and parse source, attaching a filename and caret to parser diagnostics."""
+    source_map = SourceMap.from_source(source)
+    try:
+        tokens = lex(source)
+        parser = Parser(tokens, source_map)
+        statements = parser.parse()
+    except FrostError as error:
+        message = str(error)
+        location = re.search(r" at (\\d+):(\\d+)$", message)
+        if location is not None:
+            line, column = (int(value) for value in location.groups())
+            if 1 <= line <= len(source_map.line_starts):
+                offset = min(
+                    source_map.line_starts[line - 1] + column - 1,
+                    len(source),
+                )
+                message = message[:location.start()].rstrip()
+                raise FrostError(format_diagnostic(source_map, offset, message, filename)) from error
+        if filename != "<source>":
+            message = f"{filename}: {message}"
+        raise FrostError(message) from error
+    return tokens, parser, statements
+
+
 @dataclass(frozen=True)
 class SourceSpan:
     """Half-open source range retained for a parsed syntax node."""
@@ -1223,8 +1248,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
 
 def check_source(source: str, filename: str = "<source>"):
     source_map = SourceMap.from_source(source)
-    parser = Parser(lex(source), source_map)
-    statements = parser.parse()
+    tokens, parser, statements = parse_source(source, filename)
     try:
         static_check(statements, parser.node_spans)
     except StaticTypeError as error:
@@ -1254,12 +1278,7 @@ def _load_file_statements(
     except OSError as error:
         raise FrostError(f"Cannot read imported module {resolved}: {error}") from error
     source_map = SourceMap.from_source(source)
-    try:
-        tokens = lex(source)
-        parser = Parser(tokens, source_map)
-        statements = parser.parse()
-    except FrostError as error:
-        raise FrostError(f"{resolved}: {error}") from error
+    tokens, parser, statements = parse_source(source, str(resolved))
     node_spans.update(parser.node_spans)
     for span in parser.node_spans.values():
         span_sources[id(span)] = (source_map, str(resolved), tokens)

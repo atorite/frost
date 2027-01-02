@@ -74,6 +74,8 @@ python prototype/frost.py examples/copying_lists.frost
 
 ## Parser safety
 
+Parser and syntax errors include the source filename, line, column, and a caret at the point where parsing failed. The same diagnostic format is used for imported modules, so errors in a dependency point to that module rather than only the entry file.
+
 The parser limits nested expressions, blocks, and generic type annotations to 128 levels. Programs that exceed this limit receive a normal FROST diagnostic instead of exhausting the host interpreter's call stack. This is a defensive implementation limit, not a limit on the number of statements or total program size.
 
 ## Try the prototype
