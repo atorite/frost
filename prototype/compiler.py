@@ -85,7 +85,12 @@ def compile_file(
         command = [compiler_path, "-std=c11", "-pedantic-errors", f"-O{optimization_level}"]
         if native_cpu:
             command.append("-march=native")
-        command.extend(["-Wall", "-Wextra", str(c_path), "-o", str(temporary_output)])
+        command.extend(["-Wall", "-Wextra", str(c_path)])
+        # POSIX toolchains keep libm separate; sqrt and other math calls need it
+        # after the generated source so static linkers resolve the symbols.
+        if os.name != "nt":
+            command.append("-lm")
+        command.extend(["-o", str(temporary_output)])
         result = subprocess.run(
             command,
             capture_output=True,
