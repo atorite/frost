@@ -16,6 +16,23 @@ class IntermediateRepresentationOptimizerTests(unittest.TestCase):
         self.assertEqual(optimized.op, "constant")
         self.assertEqual(optimized.value, 1)
 
+
+    def test_optimizer_handles_deeply_nested_statement_blocks(self):
+        statement = IRStmt("return", (IRExpr("constant", value=7),))
+        for _ in range(1800):
+            statement = IRStmt("if", (IRExpr("constant", value=True), (statement,), ()))
+
+        optimized = optimize(IRProgram((statement,)))
+
+        current = optimized.statements[0]
+        block_count = 0
+        while current.op == "block":
+            block_count += 1
+            current = current.args[0][0]
+        self.assertEqual(block_count, 1800)
+        self.assertEqual(current.op, "return")
+        self.assertEqual(current.args[0].value, 7)
+
     def test_folds_arithmetic(self):
         program = parse_to_ir("let answer: Int = (20 + 22) * 2\n")
         optimized = optimize(program)

@@ -122,49 +122,82 @@ def optimize_expression(expression: IRExpr) -> IRExpr:
 
 
 def optimize_statements(statements: tuple[IRStmt, ...]) -> tuple[IRStmt, ...]:
-    optimized = []
-    for statement in statements:
-        op = statement.op
+    """Optimize nested statement blocks with an explicit post-order work stack."""
+    results: dict[int, IRStmt | None] = {}
+    pending: list[tuple[IRStmt, bool]] = [
+        (statement, False) for statement in reversed(statements)
+    ]
+
+    while pending:
+        statement, expanded = pending.pop()
+        op, args = statement.op, statement.args
+        if not expanded:
+            pending.append((statement, True))
+            if op == "block":
+                pending.extend((child, False) for child in reversed(args[0]))
+            elif op == "if":
+                pending.extend((child, False) for child in reversed(args[2]))
+                pending.extend((child, False) for child in reversed(args[1]))
+            elif op == "while":
+                pending.extend((child, False) for child in reversed(args[1]))
+            elif op == "for_each":
+                pending.extend((child, False) for child in reversed(args[2]))
+            elif op == "function":
+                pending.extend((child, False) for child in reversed(args[0].body))
+            continue
+
+        def optimized_body(body):
+            return tuple(
+                results[id(child)]
+                for child in body
+                if results[id(child)] is not None
+            )
+
         if op == "declare":
-            name, expression, annotation = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(expression), annotation), statement.span))
+            name, expression, annotation = args
+            result = IRStmt(op, (name, optimize_expression(expression), annotation), statement.span)
         elif op == "assign":
-            name, expression = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(expression)), statement.span))
+            result = IRStmt(op, (args[0], optimize_expression(args[1])), statement.span)
         elif op == "print":
-            optimized.append(IRStmt("print", (tuple(optimize_expression(item) for item in statement.args[0]),), statement.span))
+            result = IRStmt("print", (tuple(optimize_expression(item) for item in args[0]),), statement.span)
         elif op in ("return", "evaluate"):
-            optimized.append(IRStmt(op, (optimize_expression(statement.args[0]),), statement.span))
+            result = IRStmt(op, (optimize_expression(args[0]),), statement.span)
         elif op == "block":
-            optimized.append(IRStmt("block", (optimize_statements(statement.args[0]),), statement.span))
+            result = IRStmt("block", (optimized_body(args[0]),), statement.span)
         elif op == "if":
-            condition = optimize_expression(statement.args[0])
-            then_body = optimize_statements(statement.args[1])
-            else_body = optimize_statements(statement.args[2])
+            condition = optimize_expression(args[0])
+            then_body = optimized_body(args[1])
+            else_body = optimized_body(args[2])
             if condition.op == "constant" and isinstance(condition.value, bool):
                 selected = then_body if condition.value else else_body
-                if selected:
-                    optimized.append(IRStmt("block", (selected,), statement.span))
+                result = IRStmt("block", (selected,), statement.span) if selected else None
             else:
-                optimized.append(IRStmt("if", (condition, then_body, else_body), statement.span))
+                result = IRStmt("if", (condition, then_body, else_body), statement.span)
         elif op == "while":
-            condition = optimize_expression(statement.args[0])
-            body = optimize_statements(statement.args[1])
+            condition = optimize_expression(args[0])
+            body = optimized_body(args[1])
             if condition.op == "constant" and condition.value is False:
-                continue
-            optimized.append(IRStmt("while", (condition, body), statement.span))
+                result = None
+            else:
+                result = IRStmt("while", (condition, body), statement.span)
         elif op == "for_each":
-            name, iterable, body = statement.args
-            optimized.append(IRStmt(op, (name, optimize_expression(iterable), optimize_statements(body)), statement.span))
+            name, iterable, body = args
+            result = IRStmt(op, (name, optimize_expression(iterable), optimized_body(body)), statement.span)
         elif op == "function":
-            function = statement.args[0]
-            optimized.append(IRStmt("function", (IRFunction(
+            function = args[0]
+            result = IRStmt("function", (IRFunction(
                 function.name, function.parameters, function.return_type,
-                optimize_statements(function.body),
-            ),), statement.span))
+                optimized_body(function.body),
+            ),), statement.span)
         else:
-            optimized.append(statement)
-    return tuple(optimized)
+            result = statement
+        results[id(statement)] = result
+
+    return tuple(
+        results[id(statement)]
+        for statement in statements
+        if results[id(statement)] is not None
+    )
 
 
 def optimize(program: IRProgram) -> IRProgram:
