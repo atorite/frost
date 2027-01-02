@@ -212,6 +212,45 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_length_and_unicode_indexing(self):
+        source_text = chr(10).join([
+            'let word: Text = "Aé🙂Z"',
+            'print(len(word))',
+            'print(word[0], word[1], word[2], word[3])',
+            'print(len(""), len("café"))',
+            'print(("Hi " + "there")[3])',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-index.frost"
+            executable = root / "text-index"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    def test_native_text_index_requires_integer(self):
+        with self.assertRaisesRegex(CodegenError, "indexes must be Int"):
+            generate_c('print("hello"[1.5])')
+
+    def test_native_text_len_requires_text(self):
+        with self.assertRaisesRegex(CodegenError, "expects exactly one Text"):
+            generate_c("print(len(42))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_index_rejects_negative_and_out_of_range(self):
+        for index in ("-1", "3"):
+            with self.subTest(index=index), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = root / "bad-index.frost"
+                executable = root / "bad-index"
+                source.write_text(f'print("abc"[{index}])', encoding="utf-8")
+                compile_file(source, executable)
+                result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Text index is out of range", result.stderr)
+
     def test_native_backend_rejects_mixed_text_concatenation(self):
         with self.assertRaisesRegex(CodegenError, "requires two Text"):
             generate_c('print("hello" + 42)')

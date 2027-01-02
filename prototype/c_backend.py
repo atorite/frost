@@ -87,6 +87,8 @@ class IRGenerator:
             if target_type.startswith("List["):
                 return target_type[5:-1]
             if target_type == "Text":
+                if self._infer(expression.args[1], environment) != "Int":
+                    raise CodegenError("Native Text indexes must be Int values")
                 return "Text"
             raise CodegenError(f"Cannot index native value of type {target_type}")
         if op == "load":
@@ -221,6 +223,10 @@ class IRGenerator:
             if node.value == "-" and self._infer(node.args[0], environment) == "Int":
                 return f"frost_neg((long long)({operand}))"
             return f"({node.value}{operand})"
+        if op == "index":
+            target = self.expression(node.args[0], environment)
+            index = self.expression(node.args[1], environment)
+            return f"frost_text_at({target}, (long long)({index}))"
         if op == "binary":
             left, right = (self.expression(item, environment) for item in node.args)
             operator = node.value
@@ -237,6 +243,12 @@ class IRGenerator:
             return f"({left} {symbol} {right})"
         if op == "call":
             name = node.value
+            if name == "len":
+                if len(node.args) != 1 or self._infer(node.args[0], environment) != "Text":
+                    raise CodegenError("Native len(...) currently expects exactly one Text argument")
+                return "Int"
+            if name == "len":
+                return f"frost_text_len({self.expression(node.args[0], environment)})"
             if name == "to_int":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -453,6 +465,8 @@ class IRGenerator:
             "static char **frost_text_allocations = NULL; static size_t frost_text_count = 0; static size_t frost_text_capacity = 0;",
             "static char *frost_text_alloc(size_t size) { char *value = (char *)malloc(size); if (value == NULL) { fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } if (frost_text_count == frost_text_capacity) { size_t next = frost_text_capacity == 0 ? 16 : frost_text_capacity * 2; if (next < frost_text_capacity || next > SIZE_MAX / sizeof(char *)) { free(value); fputs(\"FROST error: Text allocation limit exceeded\\n\", stderr); exit(1); } char **items = (char **)realloc(frost_text_allocations, next * sizeof(char *)); if (items == NULL) { free(value); fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } frost_text_allocations = items; frost_text_capacity = next; } frost_text_allocations[frost_text_count++] = value; return value; }",
             "static const char *frost_text_concat(const char *left, const char *right) { size_t a = strlen(left), b = strlen(right); if (b == SIZE_MAX || a > SIZE_MAX - b - 1) { fputs(\"FROST error: Text length overflow\\n\", stderr); exit(1); } char *result = frost_text_alloc(a + b + 1); memcpy(result, left, a); memcpy(result + a, right, b + 1); return result; }",
+            "static long long frost_text_len(const char *value) { size_t count = 0; for (const unsigned char *p = (const unsigned char *)value; *p; ++p) if ((*p & 0xC0) != 0x80) { if (count == (size_t)LLONG_MAX) { fputs(\"FROST error: Text length exceeds Int range\\n\", stderr); exit(1); } ++count; } return (long long)count; }",
+            "static const char *frost_text_at(const char *value, long long index) { if (index < 0) { fputs(\"FROST error: Text index is out of range\\n\", stderr); exit(1); } const unsigned char *start = (const unsigned char *)value; const unsigned char *p = start; long long current = 0; while (*p && current < index) { ++p; while (*p && (*p & 0xC0) == 0x80) ++p; ++current; } if (!*p) { fputs(\"FROST error: Text index is out of range\\n\", stderr); exit(1); } const unsigned char *end = p + 1; while (*end && (*end & 0xC0) == 0x80) ++end; size_t width = (size_t)(end - p); char *result = frost_text_alloc(width + 1); memcpy(result, p, width); result[width] = 0; return result; }",
             "static void frost_text_cleanup(void) { for (size_t i = 0; i < frost_text_count; ++i) free(frost_text_allocations[i]); free(frost_text_allocations); frost_text_allocations = NULL; frost_text_count = frost_text_capacity = 0; }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             'static long long frost_to_int(double value) { if (!isfinite(value) || value >= 9223372036854775808.0 || value < -9223372036854775808.0) { fputs("FROST error: to_int result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)value; }',
