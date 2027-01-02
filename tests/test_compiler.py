@@ -576,7 +576,7 @@ print(min(2, 3.5))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_sqrt_matches_interpreter_and_rejects_negative_values(self):
-        source_text = "print(sqrt(9))\\nprint(sqrt(2.25))\\nprint(sqrt(0))"
+        source_text = "print(sqrt(9))\nprint(sqrt(2.25))\nprint(sqrt(0))"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "sqrt.frost"
