@@ -73,7 +73,6 @@ if answer > 40 {
                     self.assertNotIn("-lm", arguments)
                 else:
                     self.assertIn("-lm", arguments)
-                    self.assertLess(arguments.index(str(root / "nonexistent")), 0) if False else None
                     self.assertLess(arguments.index("-lm"), arguments.index("-o"))
 
     def test_default_native_output_uses_platform_executable_suffix(self):
