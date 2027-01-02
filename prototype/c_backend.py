@@ -105,6 +105,12 @@ class IRGenerator:
                 if len(expression.args) == 2 and (expression.args[1].op != "constant" or not isinstance(expression.args[1].value, str)):
                     raise CodegenError("Native assert messages must be Text literals")
                 return "Unit"
+            if name == "sqrt":
+                if len(expression.args) != 1:
+                    raise CodegenError("sqrt(...) expects exactly one argument")
+                if self._infer(expression.args[0], environment) not in ("Int", "Float"):
+                    raise CodegenError("sqrt(...) requires a numeric argument")
+                return "Float"
             if name == "abs":
                 if len(expression.args) != 1:
                     raise CodegenError("abs(...) expects exactly one argument")
@@ -199,6 +205,9 @@ class IRGenerator:
                 condition = self.expression(node.args[0], environment)
                 message = "FROST assertion failed" if len(node.args) == 1 else node.args[1].value
                 return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
+            if name == "sqrt":
+                value = self.expression(node.args[0], environment)
+                return f"frost_sqrt((double)({value}))"
             if name == "abs":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -385,6 +394,7 @@ class IRGenerator:
             "static long long frost_mul(long long a, long long b) { if (a > 0) { if ((b > 0 && a > LLONG_MAX / b) || (b < 0 && b < LLONG_MIN / a)) frost_overflow(); } else if (a < 0) { if ((b > 0 && a < LLONG_MIN / b) || (b < 0 && b < LLONG_MAX / a)) frost_overflow(); } return a * b; }",
             "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
             "static long long frost_abs(long long a) { if (a == LLONG_MIN) frost_overflow(); return a < 0 ? -a : a; }",
+            'static double frost_sqrt(double value) { if (value < 0.0) { fputs("FROST error: sqrt requires a non-negative number\\n", stderr); exit(1); } return sqrt(value); }',
             "static double frost_abs_f(double a) { return a == 0.0 ? 0.0 : (a < 0.0 ? -a : a); }",
             "static long long frost_min_i(long long a, long long b) { return a <= b ? a : b; }",
             "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",
