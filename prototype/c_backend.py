@@ -437,7 +437,7 @@ class IRGenerator:
                 if iterable.op == "call" and iterable.value == "range":
                     arguments = iterable.args
                     if len(arguments) == 1:
-                    start_code, stop_code, step_code = "0", self.expression(arguments[0], environment), "1"
+                        start_code, stop_code, step_code = "0", self.expression(arguments[0], environment), "1"
                     elif len(arguments) == 2:
                         start_code, stop_code = (self.expression(arg, environment) for arg in arguments)
                         step_code = "1"
