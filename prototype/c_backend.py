@@ -258,6 +258,8 @@ class IRGenerator:
             if node.value not in environment:
                 raise CodegenError(f"Unknown variable {node.value!r}")
             return "f_" + node.value
+        if op == "list":
+            raise CodegenError("Native List values are not supported yet")
         if op == "unary":
             if node.value == "-" and node.args[0].op == "constant" and node.args[0].value == 2 ** 63:
                 return "LLONG_MIN"

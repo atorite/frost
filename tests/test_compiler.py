@@ -35,7 +35,7 @@ class FrostCompilerCliTests(unittest.TestCase):
                     with self.assertRaises(SystemExit) as raised:
                         main()
             self.assertEqual(raised.exception.code, 1)
-            self.assertIn("Native print does not yet support type List[Int]", errors.getvalue())
+            self.assertIn("Native List values are not supported yet", errors.getvalue())
 
     def test_check_modes_cannot_be_combined(self):
         with tempfile.TemporaryDirectory() as temporary:
