@@ -201,6 +201,24 @@ class IRGenerator:
             return self.functions[name][1]
         raise CodegenError(f"Native backend does not support IR expression {op!r}")
 
+    def _has_user_call(self, expression):
+        """Return whether an expression can invoke user code with side effects."""
+        pending = [expression]
+        while pending:
+            current = pending.pop()
+            if current.op == "call" and current.value in self.functions:
+                return True
+            pending.extend(child for child in current.args if hasattr(child, "op"))
+        return False
+
+    def _require_defined_evaluation_order(self, expressions, context):
+        """Reject sibling expressions with multiple unsequenced user-function calls."""
+        if sum(self._has_user_call(item) for item in expressions) > 1:
+            raise CodegenError(
+                f"Native {context} contains multiple user-function calls whose "
+                "left-to-right evaluation order is not yet guaranteed"
+            )
+
     def _collect_globals(self):
         for statement in self.program.statements:
             if statement.op == "declare":
@@ -242,10 +260,13 @@ class IRGenerator:
                 return f"frost_neg((long long)({operand}))"
             return f"({node.value}{operand})"
         if op == "index":
+            self._require_defined_evaluation_order(node.args, "index expression")
             target = self.expression(node.args[0], environment)
             index = self.expression(node.args[1], environment)
             return f"frost_text_at({target}, (long long)({index}))"
         if op == "binary":
+            if node.value not in ("and", "or"):
+                self._require_defined_evaluation_order(node.args, "binary expression")
             left, right = (self.expression(item, environment) for item in node.args)
             operator = node.value
             if self._infer(node.args[0], environment) == "Text" and self._infer(node.args[1], environment) == "Text":
@@ -261,6 +282,7 @@ class IRGenerator:
             return f"({left} {symbol} {right})"
         if op == "call":
             name = node.value
+            self._require_defined_evaluation_order(node.args, f"{name}(...) call")
             if name == "len":
                 return f"frost_text_len({self.expression(node.args[0], environment)})"
             if name in ("contains", "starts_with", "ends_with"):

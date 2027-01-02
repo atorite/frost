@@ -31,6 +31,16 @@
 - Parser nodes now retain half-open source spans in a side table without changing the public tuple-AST shape. Lowering transfers those spans into immutable IR expression and statement nodes, preserving source locations for later diagnostics and tooling.
 - Lexer tokens retain exact half-open character offsets (`start`, `end`) alongside line and column. `SourceMap` translates offsets into one-based line/column locations and extracts source lines. `format_diagnostic` renders source excerpts with a caret, and lexer errors use this renderer. The parser AST still discards positions, so statement/expression spans, resolved symbol IDs, and fully attached static types remain future IR work.
 
+## Native evaluation-order safety
+
+FROST expressions are evaluated left-to-right. C does not guarantee left-to-right
+evaluation for ordinary binary operands or function arguments. Until the native
+backend lowers effectful expressions into explicitly sequenced instructions, it
+rejects expressions that place multiple user-function calls in such sibling
+positions. Short-circuit `and` / `or` retain their left-to-right, conditional
+evaluation. This is a deliberate compile-time restriction rather than silently
+allowing native programs to reorder multiple user-function calls.
+
 ## Current experimental backend
 The repository includes a small constant-folding pass and a C11 code generator/command-line driver:
 - Entry point: prototype/compiler.py

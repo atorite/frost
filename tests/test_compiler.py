@@ -334,6 +334,39 @@ if answer > 40 {
         with self.assertRaisesRegex(FrostError, "Operator '\\+' requires two numbers or two text values"):
             generate_c('print("hello" + 42)')
 
+    def test_native_backend_rejects_unsequenced_user_calls_in_binary_expressions(self):
+        source = """
+fn next() -> Int {
+    return 1
+}
+print(next() + next())
+"""
+        with self.assertRaisesRegex(CodegenError, "left-to-right evaluation order"):
+            generate_c(source)
+
+    def test_native_backend_rejects_unsequenced_user_calls_in_arguments(self):
+        source = """
+fn next() -> Int {
+    return 1
+}
+fn combine(left: Int, right: Int) -> Int {
+    return left + right
+}
+print(combine(next(), next()))
+"""
+        with self.assertRaisesRegex(CodegenError, "left-to-right evaluation order"):
+            generate_c(source)
+
+    def test_native_backend_allows_single_user_call_in_expression(self):
+        source = """
+fn next() -> Int {
+    return 41
+}
+print(next() + 1)
+"""
+        generated = generate_c(source)
+        self.assertIn("f_fn_next()", generated)
+
     def test_native_backend_requires_typed_function_signatures(self):
         with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):
             generate_c("fn double(value) { return value * 2 }\nprint(double(4))")
