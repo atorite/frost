@@ -4,15 +4,19 @@ on:
   push:
   pull_request:
 
-# Do not cancel a matrix run just because another commit is pushed. A complete
-# cross-platform result is more useful than a misleading cancelled run.
+# Prefer the newest commit on a branch. Older matrix runs are superseded and
+# should not block validation of the current source tree.
 concurrency:
-  group: frost-tests-${{ github.ref }}
-  cancel-in-progress: false
+  group: frost-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +36,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install FROST CLI
         run: python -m pip install -e .
+      - name: Check Python syntax
+        run: python -m compileall -q prototype benchmarks tests
+      - name: Verify installed command-line tools
+        run: |
+          frost --version
+          frostc --version
       - name: Run prototype tests
         run: python -m unittest discover -s tests -v
       - name: Smoke-test IR pipeline benchmark
