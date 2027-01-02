@@ -123,75 +123,111 @@ def lower_expression(node: tuple, spans: dict[int, Any] | None = None) -> IRExpr
 
     return results[id(node)]
 def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IRStmt:
-    """Lower one parser statement tuple and recursively retain source spans."""
+    """Lower nested statements iteratively while preserving source locations."""
     spans = spans or {}
-    source_span = spans.get(id(statement))
-    span = IRSourceSpan(source_span.start, source_span.end, source_span.line, source_span.column) if source_span else None
-    op = statement[0]
-    if op == "let":
-        return IRStmt("declare", (statement[1], lower_expression(statement[2], spans), statement[3]), span=span)
-    if op == "set":
-        return IRStmt("assign", (statement[1], lower_expression(statement[2], spans)), span=span)
-    if op == "print":
-        raw_values = statement[1]
-        expressions = (raw_values,) if isinstance(raw_values, tuple) and raw_values and isinstance(raw_values[0], str) else raw_values
-        return IRStmt("print", (tuple(lower_expression(item, spans) for item in expressions),), span=span)
-    if op == "return":
-        return IRStmt("return", (lower_expression(statement[1], spans),), span=span)
-    if op == "expression":
-        return IRStmt("evaluate", (lower_expression(statement[1], spans),), span=span)
-    if op == "if":
-        return IRStmt(
-            "if",
-            (
-                lower_expression(statement[1], spans),
-                tuple(lower_statement(item, spans) for item in statement[2]),
-                tuple(lower_statement(item, spans) for item in statement[3]),
-            ),
-            span=span,
+    results: dict[int, IRStmt] = {}
+    pending: list[tuple[tuple, bool]] = [(statement, False)]
+
+    def source_span_for(item: tuple) -> IRSourceSpan | None:
+        source_span = spans.get(id(item))
+        if source_span is None:
+            return None
+        return IRSourceSpan(
+            source_span.start, source_span.end,
+            source_span.line, source_span.column,
         )
-    if op == "while":
-        return IRStmt(
-            "while",
-            (
-                lower_expression(statement[1], spans),
-                tuple(lower_statement(item, spans) for item in statement[2]),
-            ),
-            span=span,
-        )
-    if op == "for":
-        return IRStmt(
-            "for_each",
-            (
-                statement[1],
-                lower_expression(statement[2], spans),
-                tuple(lower_statement(item, spans) for item in statement[3]),
-            ),
-            span=span,
-        )
-    if op in ("break", "continue"):
-        return IRStmt(op, span=span)
-    if op == "function":
-        function = statement[1]
-        parameters = tuple(
-            IRParameter(name, type_name)
-            for name, type_name in zip(function.parameters, function.parameter_types)
-        )
-        return IRStmt(
-            "function",
-            (
-                IRFunction(
-                    function.name,
-                    parameters,
-                    function.return_type,
-                    tuple(lower_statement(item, spans) for item in function.body),
+
+    while pending:
+        current, expanded = pending.pop()
+        op = current[0]
+        if not expanded:
+            pending.append((current, True))
+            if op == "if":
+                pending.extend((child, False) for child in reversed(current[3]))
+                pending.extend((child, False) for child in reversed(current[2]))
+            elif op in ("while",):
+                pending.extend((child, False) for child in reversed(current[2]))
+            elif op == "for":
+                pending.extend((child, False) for child in reversed(current[3]))
+            elif op == "function":
+                pending.extend((child, False) for child in reversed(current[1].body))
+            elif op not in ("let", "set", "print", "return", "expression", "break", "continue"):
+                raise ValueError(f"Unsupported FROST statement node: {op!r}")
+            continue
+
+        span = source_span_for(current)
+        if op == "let":
+            result = IRStmt("declare", (current[1], lower_expression(current[2], spans), current[3]), span=span)
+        elif op == "set":
+            result = IRStmt("assign", (current[1], lower_expression(current[2], spans)), span=span)
+        elif op == "print":
+            raw_values = current[1]
+            expressions = (
+                (raw_values,)
+                if isinstance(raw_values, tuple) and raw_values and isinstance(raw_values[0], str)
+                else raw_values
+            )
+            result = IRStmt(
+                "print",
+                (tuple(lower_expression(item, spans) for item in expressions),),
+                span=span,
+            )
+        elif op == "return":
+            result = IRStmt("return", (lower_expression(current[1], spans),), span=span)
+        elif op == "expression":
+            result = IRStmt("evaluate", (lower_expression(current[1], spans),), span=span)
+        elif op == "if":
+            result = IRStmt(
+                "if",
+                (
+                    lower_expression(current[1], spans),
+                    tuple(results[id(item)] for item in current[2]),
+                    tuple(results[id(item)] for item in current[3]),
                 ),
-            ),
-            span=span,
-        )
-    raise ValueError(f"Unsupported FROST statement node: {op!r}")
+                span=span,
+            )
+        elif op == "while":
+            result = IRStmt(
+                "while",
+                (
+                    lower_expression(current[1], spans),
+                    tuple(results[id(item)] for item in current[2]),
+                ),
+                span=span,
+            )
+        elif op == "for":
+            result = IRStmt(
+                "for_each",
+                (
+                    current[1],
+                    lower_expression(current[2], spans),
+                    tuple(results[id(item)] for item in current[3]),
+                ),
+                span=span,
+            )
+        elif op in ("break", "continue"):
+            result = IRStmt(op, span=span)
+        else:  # function
+            function = current[1]
+            parameters = tuple(
+                IRParameter(name, type_name)
+                for name, type_name in zip(function.parameters, function.parameter_types)
+            )
+            result = IRStmt(
+                "function",
+                (
+                    IRFunction(
+                        function.name,
+                        parameters,
+                        function.return_type,
+                        tuple(results[id(item)] for item in function.body),
+                    ),
+                ),
+                span=span,
+            )
+        results[id(current)] = result
 
-
+    return results[id(statement)]
 def lower(statements: list[tuple] | tuple[tuple, ...], spans: dict[int, Any] | None = None) -> IRProgram:
     """Lower a parsed FROST program into immutable IR with source locations."""
     return IRProgram(tuple(lower_statement(statement, spans) for statement in statements))
