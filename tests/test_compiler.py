@@ -577,5 +577,25 @@ print(min(2, 3.5))
             self.assertEqual(result.stdout.splitlines(), expected)
             self.assertEqual(expected, ["inf", "-inf", "nan"])
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_to_int_rejects_infinity_and_nan(self):
+        expressions = [
+            "1e308 * 1e308",
+            "-(1e308 * 1e308)",
+            "(1e308 * 1e308) - (1e308 * 1e308)",
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for index, expression in enumerate(expressions):
+                with self.subTest(expression=expression):
+                    source = root / f"non-finite-conversion-{index}.frost"
+                    executable = root / f"non-finite-conversion-{index}"
+                    source.write_text(f"print(to_int({expression}))", encoding="utf-8")
+                    compile_file(source, executable)
+                    result = subprocess.run([str(executable)], capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("to_int result is outside", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
