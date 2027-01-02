@@ -473,6 +473,52 @@ print(total)
 
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_for_text_iterates_unicode_codepoints(self):
+        source_text = """let collected: Text = ""
+for character in "Aé🙂Z" {
+    print(character)
+    set collected = collected + character
+}
+print(collected)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-iteration.frost"
+            executable = root / "text-iteration"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True, encoding="utf-8")
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+            self.assertEqual(result.stdout.splitlines(), ["A", "é", "🙂", "Z", "Aé🙂Z"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_for_text_handles_empty_values_and_control_flow(self):
+        source_text = """let total = 0
+for character in "" {
+    set total = total + 1
+}
+for character in "a🙂bc" {
+    if character == "🙂" {
+        continue
+    }
+    set total = total + 1
+    if character == "b" {
+        break
+    }
+}
+print(total)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-control.frost"
+            executable = root / "text-control"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True, encoding="utf-8")
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+            self.assertEqual(result.stdout.splitlines(), ["2"])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_range_rejects_zero_step_at_runtime(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -434,41 +434,63 @@ class IRGenerator:
                 lines.append(f"{pad}}}")
             elif op == "for_each":
                 name, iterable, body = statement.args
-                if iterable.op != "call" or iterable.value != "range":
-                    raise CodegenError("Native for-in loops currently require range(...)")
-                arguments = iterable.args
-                if len(arguments) == 1:
+                if iterable.op == "call" and iterable.value == "range":
+                    arguments = iterable.args
+                    if len(arguments) == 1:
                     start_code, stop_code, step_code = "0", self.expression(arguments[0], environment), "1"
-                elif len(arguments) == 2:
-                    start_code, stop_code = (self.expression(arg, environment) for arg in arguments)
-                    step_code = "1"
-                elif len(arguments) == 3:
-                    start_code, stop_code, step_code = (
-                        self.expression(arg, environment) for arg in arguments
-                    )
+                    elif len(arguments) == 2:
+                        start_code, stop_code = (self.expression(arg, environment) for arg in arguments)
+                        step_code = "1"
+                    elif len(arguments) == 3:
+                        start_code, stop_code, step_code = (
+                            self.expression(arg, environment) for arg in arguments
+                        )
+                    else:
+                        raise CodegenError("range(...) expects 1, 2, or 3 arguments")
+                    loop_id = self.loop_counter
+                    self.loop_counter += 1
+                    start_name = f"frost_internal_range_start_{loop_id}"
+                    stop_name = f"frost_internal_range_stop_{loop_id}"
+                    step_name = f"frost_internal_range_step_{loop_id}"
+                    index_name = f"f_{name}"
+                    count_name = f"frost_internal_range_count_{loop_id}"
+                    lines.extend([
+                        f"{pad}{{",
+                        f"{pad}    long long {start_name} = {start_code};",
+                        f"{pad}    long long {stop_name} = {stop_code};",
+                        f"{pad}    long long {step_name} = {step_code};",
+                        f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\n"); exit(1); }}',
+                        f"{pad}    long long {count_name} = 0;",
+                        f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} = frost_range_advance({index_name}, {step_name})) {{",
+                        f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\n"); exit(1); }}',
+                    ])
+                    loop_environment = dict(environment)
+                    loop_environment[name] = "Int"
+                    lines.extend(self.emit_block(body, loop_environment, indent + 8))
+                    lines.extend([f"{pad}    }}", f"{pad}}}"])
+                elif self._infer(iterable, environment) == "Text":
+                    loop_id = self.loop_counter
+                    self.loop_counter += 1
+                    source_name = f"frost_internal_text_source_{loop_id}"
+                    length_name = f"frost_internal_text_length_{loop_id}"
+                    index_name = f"frost_internal_text_index_{loop_id}"
+                    count_name = f"frost_internal_text_count_{loop_id}"
+                    source_code = self.expression(iterable, environment)
+                    lines.extend([
+                        f"{pad}{{",
+                        f"{pad}    const char *{source_name} = {source_code};",
+                        f"{pad}    long long {length_name} = frost_text_len({source_name});",
+                        f"{pad}    long long {count_name} = 0;",
+                        f"{pad}    for (long long {index_name} = 0; {index_name} < {length_name}; ++{index_name}) {{",
+                        f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST text iteration limit exceeded\\n"); exit(1); }}',
+                        f"{pad}        const char *f_{name} = frost_text_at({source_name}, {index_name});",
+                    ])
+                    loop_environment = dict(environment)
+                    loop_environment[name] = "Text"
+                    lines.extend(self.emit_block(body, loop_environment, indent + 8))
+                    lines.extend([f"{pad}    }}", f"{pad}}}"])
                 else:
-                    raise CodegenError("range(...) expects 1, 2, or 3 arguments")
-                loop_id = self.loop_counter
-                self.loop_counter += 1
-                start_name = f"frost_internal_range_start_{loop_id}"
-                stop_name = f"frost_internal_range_stop_{loop_id}"
-                step_name = f"frost_internal_range_step_{loop_id}"
-                index_name = f"f_{name}"
-                count_name = f"frost_internal_range_count_{loop_id}"
-                lines.extend([
-                    f"{pad}{{",
-                    f"{pad}    long long {start_name} = {start_code};",
-                    f"{pad}    long long {stop_name} = {stop_code};",
-                    f"{pad}    long long {step_name} = {step_code};",
-                    f'{pad}    if ({step_name} == 0) {{ fprintf(stderr, "FROST range step cannot be zero\\n"); exit(1); }}',
-                    f"{pad}    long long {count_name} = 0;",
-                    f"{pad}    for (long long {index_name} = {start_name}; ({step_name} > 0 ? {index_name} < {stop_name} : {index_name} > {stop_name}); {index_name} = frost_range_advance({index_name}, {step_name})) {{",
-                    f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST range iteration limit exceeded\\n"); exit(1); }}',
-                ])
-                loop_environment = dict(environment)
-                loop_environment[name] = "Int"
-                lines.extend(self.emit_block(body, loop_environment, indent + 8))
-                lines.extend([f"{pad}    }}", f"{pad}}}"])
+                    raise CodegenError("Native for-in loops currently support range(...) or Text values")
             else:
                 raise CodegenError(f"Native backend does not yet support statement {op!r}")
         return lines
