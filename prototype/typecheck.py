@@ -118,6 +118,13 @@ def _infer(expression, environment, functions):
             if argument_type not in NUMERIC | {UNKNOWN}:
                 raise StaticTypeError(f"Function '{name}' expects a number")
             return "Int"
+        if name == "sign":
+            if len(arguments) != 1:
+                raise StaticTypeError("Function 'sign' expects 1 argument")
+            argument_type = infer(arguments[0], environment, functions)
+            if argument_type not in NUMERIC | {UNKNOWN}:
+                raise StaticTypeError("Function 'sign' expects a number")
+            return "Int"
         if name == "sqrt":
             if len(arguments) != 1:
                 raise StaticTypeError("Function 'sqrt' expects 1 argument")

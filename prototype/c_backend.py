@@ -111,6 +111,12 @@ class IRGenerator:
                 if self._infer(expression.args[0], environment) not in ("Int", "Float"):
                     raise CodegenError(f"{name}(...) requires a numeric argument")
                 return "Int"
+            if name == "sign":
+                if len(expression.args) != 1:
+                    raise CodegenError("sign(...) expects exactly one argument")
+                if self._infer(expression.args[0], environment) not in ("Int", "Float"):
+                    raise CodegenError("sign(...) requires a numeric argument")
+                return "Int"
             if name == "sqrt":
                 if len(expression.args) != 1:
                     raise CodegenError("sqrt(...) expects exactly one argument")
@@ -217,9 +223,15 @@ class IRGenerator:
                 if self._infer(argument, environment) == "Int":
                     return value
                 return f"frost_{name}((double)({value}))"
+            if name == "sign":
+                argument = node.args[0]
+                value = self.expression(argument, environment)
+                if self._infer(argument, environment) == "Int":
+                    return f"frost_sign_i((long long)({value}))"
+                return f"frost_sign_f((double)({value}))"
             if name == "sqrt":
                 value = self.expression(node.args[0], environment)
-                return f"frost_sqrt((double)({value}))"
+                return f"frost_sqrt((double)({value}))
             if name == "abs":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -410,6 +422,8 @@ class IRGenerator:
             "static long long frost_neg(long long a) { if (a == LLONG_MIN) frost_overflow(); return -a; }",
             "static long long frost_abs(long long a) { if (a == LLONG_MIN) frost_overflow(); return a < 0 ? -a : a; }",
             'static double frost_sqrt(double value) { if (value < 0.0) { fputs("FROST error: sqrt requires a non-negative number\\n", stderr); exit(1); } return sqrt(value); }',
+            'static long long frost_sign_i(long long value) { return (value > 0) - (value < 0); }',
+            'static long long frost_sign_f(double value) { if (isnan(value)) { fputs("FROST error: sign does not accept NaN\\n", stderr); exit(1); } return (value > 0.0) - (value < 0.0); }',
             "static double frost_abs_f(double a) { return a == 0.0 ? 0.0 : (a < 0.0 ? -a : a); }",
             "static long long frost_min_i(long long a, long long b) { return a <= b ? a : b; }",
             "static long long frost_max_i(long long a, long long b) { return a >= b ? a : b; }",

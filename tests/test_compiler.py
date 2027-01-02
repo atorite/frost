@@ -627,6 +627,28 @@ print(min(2, 3.5))
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    def test_native_sign_codegen_and_type_validation(self):
+        generated = generate_c(chr(10).join(["print(sign(-2))", "print(sign(0.5))"]))
+        self.assertIn("frost_sign_i((long long)", generated)
+        self.assertIn("frost_sign_f((double)", generated)
+        self.assertIn("sign does not accept NaN", generated)
+        with self.assertRaisesRegex(FrostError, "expects a number"):
+            generate_c('print(sign("2"))')
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            generate_c("print(sign(1, 2))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_sign_matches_interpreter(self):
+        source_text = chr(10).join(["print(sign(-9))", "print(sign(-0.25))", "print(sign(0))", "print(sign(0.0))", "print(sign(0.25))", "print(sign(9))"])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "sign.frost"
+            executable = root / "sign"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
     def test_native_sqrt_generates_checked_math_helper(self):
         generated = generate_c("print(sqrt(9))")
         self.assertIn("frost_sqrt((double)", generated)

@@ -1049,6 +1049,16 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "finite number"):
             run("print(round(1e308 * 1e308))")
 
+    def test_sign_builtin(self):
+        source = chr(10).join(["print(sign(-9))", "print(sign(-0.25))", "print(sign(0))", "print(sign(0.0))", "print(sign(0.25))", "print(sign(9))"])
+        self.assertEqual(run(source), ["-1", "-1", "0", "0", "1", "1"])
+
+    def test_sign_rejects_invalid_arguments_and_nan(self):
+        for source in ("print(sign())", "print(sign(1, 2))", "print(sign(true))", 'print(sign("2"))', "print(sign(1e308 * 1e308 - 1e308 * 1e308))"):
+            with self.subTest(source=source):
+                with self.assertRaises(FrostError):
+                    run(source)
+
     def test_sqrt_builtin(self):
         self.assertEqual(run("print(sqrt(9))\nprint(sqrt(2.25))\nprint(sqrt(0))"), ["3.0", "1.5", "0.0"])
 
