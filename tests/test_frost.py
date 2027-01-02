@@ -1026,7 +1026,8 @@ class FrostPrototypeTests(unittest.TestCase):
             run('print(contains([1, 2], "two"))')
 
     def test_floor_and_ceil_builtins(self):
-        self.assertEqual(run("print(floor(2.9))\nprint(floor(-2.1))\nprint(ceil(2.1))\nprint(ceil(-2.9))\nprint(floor(4))\nprint(ceil(4))"), ["2", "-3", "3", "-2", "4", "4"])
+        source = chr(10).join(["print(floor(2.9))", "print(floor(-2.1))", "print(ceil(2.1))", "print(ceil(-2.9))", "print(floor(4))", "print(ceil(4))"])
+        self.assertEqual(run(source), ["2", "-3", "3", "-2", "4", "4"])
 
     def test_floor_and_ceil_reject_invalid_arguments(self):
         for source in ("print(floor())", "print(ceil(1, 2))", "print(floor(true))", 'print(ceil("2"))'):

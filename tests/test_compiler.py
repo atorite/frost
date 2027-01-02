@@ -584,19 +584,19 @@ print(min(2, 3.5))
             self.assertIn("to_int result is outside", result.stderr)
 
     def test_native_floor_and_ceil_codegen_and_type_validation(self):
-        generated = generate_c("print(floor(2.9))\nprint(ceil(-2.1))")
+        generated = generate_c(chr(10).join(["print(floor(2.9))", "print(ceil(-2.1))"]))
         self.assertIn("frost_floor((double)", generated)
         self.assertIn("frost_ceil((double)", generated)
         self.assertIn("floor result is outside", generated)
         self.assertIn("ceil result is outside", generated)
-        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+        with self.assertRaisesRegex(FrostError, "expects a number"):
             generate_c('print(floor("2"))')
-        with self.assertRaisesRegex(CodegenError, "exactly one argument"):
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
             generate_c("print(ceil(1, 2))")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_floor_and_ceil_match_interpreter(self):
-        source_text = "print(floor(2.9))\nprint(floor(-2.1))\nprint(ceil(2.1))\nprint(ceil(-2.9))\nprint(floor(4))\nprint(ceil(4))"
+        source_text = chr(10).join(["print(floor(2.9))", "print(floor(-2.1))", "print(ceil(2.1))", "print(ceil(-2.9))", "print(floor(4))", "print(ceil(4))"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "rounding.frost"
@@ -612,9 +612,9 @@ print(min(2, 3.5))
         self.assertIn("return sqrt(value);", generated)
 
     def test_native_sqrt_rejects_non_numeric_arguments(self):
-        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+        with self.assertRaisesRegex(FrostError, "expects a number"):
             generate_c('print(sqrt("nine"))')
-        with self.assertRaisesRegex(CodegenError, "exactly one argument"):
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
             generate_c("print(sqrt(1, 2))")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
