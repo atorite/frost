@@ -1090,9 +1090,9 @@ print(repeat_value("FROST", 0))
         self.assertEqual(result.stdout.splitlines(), expected)
 
     def test_native_to_text_supports_int_bool_and_text(self):
-        generated = generate_c('print(to_text(42))\\nprint(to_text(true))\\nprint(to_text("FROST"))')
+        generated = generate_c('print(to_text(42))\nprint(to_text(true))\nprint(to_text("FROST"))')
         self.assertIn("frost_int_to_text((long long)", generated)
-        self.assertIn('("True" : "False")', generated)
+        self.assertIn('? "True" : "False"', generated)
 
     def test_native_to_text_rejects_float_without_changing_formatting(self):
         with self.assertRaisesRegex(CodegenError, "supports Int, Bool, and Text"):
@@ -1100,7 +1100,7 @@ print(repeat_value("FROST", 0))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_to_text_matches_reference_interpreter(self):
-        source_text = 'print(to_text(0))\\nprint(to_text(-9223372036854775808))\\nprint(to_text(true))\\nprint(to_text(false))\\nprint(to_text("hello"))'
+        source_text = 'print(to_text(0))\nprint(to_text(-9223372036854775808))\nprint(to_text(true))\nprint(to_text(false))\nprint(to_text("hello"))'
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "to-text.frost"
