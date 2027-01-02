@@ -193,9 +193,28 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
-    def test_native_backend_rejects_text_concatenation(self):
-        with self.assertRaisesRegex(CodegenError, "Text concatenation"):
-            generate_c('let first: Text = "hello"\nlet second: Text = " world"\nprint(first + second)')
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_concatenation_and_cleanup(self):
+        source_text = chr(10).join([
+            'fn greet(name: Text) -> Text { return "Hello, " + name + "!" }',
+            'let message: Text = greet("FROST")',
+            'print(message)',
+            'set message = message + " Welcome."',
+            'print(message)',
+            'for i in range(3) { print("item-" + to_text(i)) }',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-concat.frost"
+            executable = root / "text-concat"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    def test_native_backend_rejects_mixed_text_concatenation(self):
+        with self.assertRaisesRegex(CodegenError, "requires two Text"):
+            generate_c('print("hello" + 42)')
 
     def test_native_backend_requires_typed_function_signatures(self):
         with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):

@@ -108,7 +108,9 @@ class IRGenerator:
             if operator == "/":
                 return "Float"
             if operator == "+" and (left == "Text" or right == "Text"):
-                raise CodegenError("Native Text concatenation is not supported yet")
+                if left != "Text" or right != "Text":
+                    raise CodegenError("Native Text concatenation requires two Text values")
+                return "Text"
             return "Float" if "Float" in (left, right) else "Int"
         if op == "call":
             name = expression.value
@@ -223,6 +225,8 @@ class IRGenerator:
             left, right = (self.expression(item, environment) for item in node.args)
             operator = node.value
             if self._infer(node.args[0], environment) == "Text" and self._infer(node.args[1], environment) == "Text":
+                if operator == "+":
+                    return f"frost_text_concat({left}, {right})"
                 return f"strcmp({left}, {right}) {operator} 0"
             if operator == "/":
                 return f"frost_div((double)({left}), (double)({right}))"
@@ -442,10 +446,14 @@ class IRGenerator:
                 definitions.append(self.emit_function(function))
         main_lines = self.emit_block(self.program.statements, dict(self.global_types), 4, top_level=True)
         return "\n".join([
-            "#include <stdbool.h>", "#include <limits.h>", "#include <math.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
+            "#include <stdbool.h>", "#include <limits.h>", "#include <math.h>", "#include <stdint.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
             '_Static_assert(LLONG_MAX == 9223372036854775807LL, "FROST requires a 64-bit long long");',
             '_Static_assert(LLONG_MIN == (-9223372036854775807LL - 1LL), "FROST requires a 64-bit long long");',
             "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; if (isnan(value)) { printf(\"nan%s\", suffix); return; } snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (isfinite(value) && strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
+            "static char **frost_text_allocations = NULL; static size_t frost_text_count = 0; static size_t frost_text_capacity = 0;",
+            "static char *frost_text_alloc(size_t size) { char *value = (char *)malloc(size); if (value == NULL) { fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } if (frost_text_count == frost_text_capacity) { size_t next = frost_text_capacity == 0 ? 16 : frost_text_capacity * 2; if (next < frost_text_capacity || next > SIZE_MAX / sizeof(char *)) { free(value); fputs(\"FROST error: Text allocation limit exceeded\\n\", stderr); exit(1); } char **items = (char **)realloc(frost_text_allocations, next * sizeof(char *)); if (items == NULL) { free(value); fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } frost_text_allocations = items; frost_text_capacity = next; } frost_text_allocations[frost_text_count++] = value; return value; }",
+            "static const char *frost_text_concat(const char *left, const char *right) { size_t a = strlen(left), b = strlen(right); if (a > SIZE_MAX - b - 1) { fputs(\"FROST error: Text length overflow\\n\", stderr); exit(1); } char *result = frost_text_alloc(a + b + 1); memcpy(result, left, a); memcpy(result + a, right, b + 1); return result; }",
+            "static void frost_text_cleanup(void) { for (size_t i = 0; i < frost_text_count; ++i) free(frost_text_allocations[i]); free(frost_text_allocations); frost_text_allocations = NULL; frost_text_count = frost_text_capacity = 0; }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             'static long long frost_to_int(double value) { if (!isfinite(value) || value >= 9223372036854775808.0 || value < -9223372036854775808.0) { fputs("FROST error: to_int result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)value; }',
             'static long long frost_floor(double value) { double result = floor(value); if (!isfinite(result) || result >= 9223372036854775808.0 || result < -9223372036854775808.0) { fputs("FROST error: floor result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)result; }',
@@ -473,7 +481,7 @@ class IRGenerator:
             "static double frost_div(double left, double right) {",
             '    if (right == 0.0) { fputs("FROST error: division by zero\\n", stderr); exit(1); }',
             "    return left / right;", "}", "", *declarations, "", *prototypes, "", *definitions, "",
-            "int main(void) {", *main_lines, "    return 0;", "}", "",
+            "int main(void) {", *main_lines, "    frost_text_cleanup();", "    return 0;", "}", "",
         ])
 
 
