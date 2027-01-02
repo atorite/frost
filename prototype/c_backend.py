@@ -116,6 +116,14 @@ class IRGenerator:
             return "Float" if "Float" in (left, right) else "Int"
         if op == "call":
             name = expression.value
+            if name == "is_empty":
+                if len(expression.args) != 1 or self._infer(expression.args[0], environment) != "Text":
+                    raise CodegenError("Native is_empty(...) currently expects exactly one Text argument")
+                return "Bool"
+            if name == "repeat_value":
+                if len(expression.args) != 2 or self._infer(expression.args[0], environment) != "Text" or self._infer(expression.args[1], environment) != "Int":
+                    raise CodegenError("Native repeat_value(...) currently expects Text and Int arguments")
+                return "Text"
             if name == "len":
                 if len(expression.args) != 1 or self._infer(expression.args[0], environment) != "Text":
                     raise CodegenError("Native len(...) currently expects exactly one Text argument")
@@ -283,6 +291,12 @@ class IRGenerator:
         if op == "call":
             name = node.value
             self._require_defined_evaluation_order(node.args, f"{name}(...) call")
+            if name == "is_empty":
+                return f"({self.expression(node.args[0], environment)}[0] == 0)"
+            if name == "repeat_value":
+                value = self.expression(node.args[0], environment)
+                count = self.expression(node.args[1], environment)
+                return f"frost_text_repeat({value}, (long long)({count}))"
             if name == "len":
                 return f"frost_text_len({self.expression(node.args[0], environment)})"
             if name in ("contains", "starts_with", "ends_with"):
@@ -532,6 +546,7 @@ class IRGenerator:
             "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; if (isnan(value)) { printf(\"nan%s\", suffix); return; } snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (isfinite(value) && strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
             "static char **frost_text_allocations = NULL; static size_t frost_text_allocation_count = 0; static size_t frost_text_capacity = 0;",
             "static char *frost_text_alloc(size_t size) { char *value = (char *)malloc(size); if (value == NULL) { fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } if (frost_text_allocation_count == frost_text_capacity) { size_t next = frost_text_capacity == 0 ? 16 : frost_text_capacity * 2; if (next < frost_text_capacity || next > SIZE_MAX / sizeof(char *)) { free(value); fputs(\"FROST error: Text allocation limit exceeded\\n\", stderr); exit(1); } char **items = (char **)realloc(frost_text_allocations, next * sizeof(char *)); if (items == NULL) { free(value); fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } frost_text_allocations = items; frost_text_capacity = next; } frost_text_allocations[frost_text_allocation_count++] = value; return value; }",
+            "static const char *frost_text_repeat(const char *value, long long count) { if (count < 0) { fputs(\\\"FROST error: repeat_value count cannot be negative\\\\n\\\", stderr); exit(1); } size_t characters = (size_t)frost_text_len(value); if (characters != 0 && (unsigned long long)count > 100000ULL / characters) { fputs(\\\"FROST error: repeated Text exceeds maximum collection size\\\\n\\\", stderr); exit(1); } size_t width = strlen(value); if (width != 0 && (unsigned long long)count > (SIZE_MAX - 1) / width) { fputs(\\\"FROST error: repeated Text length overflow\\\\n\\\", stderr); exit(1); } size_t total = width * (size_t)count; char *result = frost_text_alloc(total + 1); for (size_t i = 0; i < (size_t)count; ++i) memcpy(result + i * width, value, width); result[total] = 0; return result; }",
             "static const char *frost_text_concat(const char *left, const char *right) { size_t a = strlen(left), b = strlen(right); if (b == SIZE_MAX || a > SIZE_MAX - b - 1) { fputs(\"FROST error: Text length overflow\\n\", stderr); exit(1); } char *result = frost_text_alloc(a + b + 1); memcpy(result, left, a); memcpy(result + a, right, b + 1); return result; }",
             "static long long frost_text_len(const char *value) { size_t count = 0; for (const unsigned char *p = (const unsigned char *)value; *p; ++p) if ((*p & 0xC0) != 0x80) { if (count == (size_t)LLONG_MAX) { fputs(\"FROST error: Text length exceeds Int range\\n\", stderr); exit(1); } ++count; } return (long long)count; }",
             "static bool frost_text_contains(const char *value, const char *part) { return strstr(value, part) != NULL; }",

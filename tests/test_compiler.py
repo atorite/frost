@@ -989,5 +989,35 @@ print(min(2, 3.5))
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("to_int result is outside", result.stderr)
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_is_empty_and_repeat_value(self):
+        source_text = """print(is_empty(""))
+print(is_empty("é"))
+print(repeat_value("é🙂", 3))
+print(repeat_value("FROST", 0))
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-builtins.frost"
+            executable = root / "text-builtins"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True, encoding="utf-8")
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+            self.assertEqual(result.stdout.splitlines(), ["True", "False", "é🙂é🙂é🙂", ""])
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_repeat_value_rejects_negative_count(self):
+        source_text = 'print(repeat_value("x", -1))'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "repeat-negative.frost"
+            executable = root / "repeat-negative"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("repeat_value count cannot be negative", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
