@@ -230,6 +230,35 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_search_builtins_match_interpreter(self):
+        source_text = chr(10).join([
+            'let text: Text = "café and FROST"',
+            'print(contains(text, "é"))',
+            'print(contains(text, "missing"))',
+            'print(starts_with(text, "café"))',
+            'print(starts_with(text, "CAFÉ"))',
+            'print(ends_with(text, "FROST"))',
+            'print(ends_with(text, "frost"))',
+            'print(contains(text, ""))',
+            'print(starts_with(text, ""))',
+            'print(ends_with(text, ""))',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-search.frost"
+            executable = root / "text-search"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    def test_native_text_search_rejects_non_text(self):
+        for builtin in ("contains", "starts_with", "ends_with"):
+            with self.subTest(builtin=builtin), self.assertRaisesRegex(FrostError, "expects Text"):
+                compile_source = f'{builtin}(42, "x")'
+                generate_c(compile_source)
+
     def test_native_text_index_requires_integer(self):
         with self.assertRaisesRegex(FrostError, "index must be an Int"):
             generate_c('print("hello"[1.5])')
