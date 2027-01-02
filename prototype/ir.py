@@ -52,41 +52,76 @@ class IRProgram:
 
 
 def lower_expression(node: tuple, spans: dict[int, Any] | None = None) -> IRExpr:
-    """Lower one parser expression tuple and retain its source span."""
+    """Lower expression trees iteratively so nesting cannot exhaust Python's stack."""
     spans = spans or {}
-    source_span = spans.get(id(node))
-    span = IRSourceSpan(source_span.start, source_span.end, source_span.line, source_span.column) if source_span else None
-    op = node[0]
-    if op == "literal":
-        return IRExpr("constant", value=node[1], span=span)
-    if op == "variable":
-        return IRExpr("load", value=node[1], span=span)
-    if op == "list":
-        return IRExpr("list", tuple(lower_expression(item, spans) for item in node[1]), span=span)
-    if op == "index":
-        return IRExpr("index", (lower_expression(node[1], spans), lower_expression(node[2], spans)), span=span)
-    if op == "unary":
-        return IRExpr("unary", (lower_expression(node[2], spans),), value=node[1], span=span)
-    if op == "binary":
-        return IRExpr(
-            "binary",
-            (lower_expression(node[2], spans), lower_expression(node[3], spans)),
-            value=node[1],
-            span=span,
-        )
-    if op == "call":
-        callee = node[1]
-        if callee[0] != "variable":
-            raise ValueError("FROST IR currently requires named function calls")
-        return IRExpr(
-            "call",
-            tuple(lower_expression(arg, spans) for arg in node[2]),
-            value=callee[1],
-            span=span,
-        )
-    raise ValueError(f"Unsupported FROST expression node: {op!r}")
+    results: dict[int, IRExpr] = {}
+    pending: list[tuple[tuple, bool]] = [(node, False)]
 
+    def source_span_for(item: tuple) -> IRSourceSpan | None:
+        source_span = spans.get(id(item))
+        if source_span is None:
+            return None
+        return IRSourceSpan(
+            source_span.start, source_span.end,
+            source_span.line, source_span.column,
+        )
 
+    while pending:
+        current, expanded = pending.pop()
+        op = current[0]
+        if not expanded:
+            pending.append((current, True))
+            if op == "list":
+                pending.extend((child, False) for child in reversed(current[1]))
+            elif op == "index":
+                pending.append((current[2], False))
+                pending.append((current[1], False))
+            elif op == "unary":
+                pending.append((current[2], False))
+            elif op == "binary":
+                pending.append((current[3], False))
+                pending.append((current[2], False))
+            elif op == "call":
+                callee = current[1]
+                if callee[0] != "variable":
+                    raise ValueError("FROST IR currently requires named function calls")
+                pending.extend((child, False) for child in reversed(current[2]))
+            elif op not in ("literal", "variable"):
+                raise ValueError(f"Unsupported FROST expression node: {op!r}")
+            continue
+
+        span = source_span_for(current)
+        if op == "literal":
+            result = IRExpr("constant", value=current[1], span=span)
+        elif op == "variable":
+            result = IRExpr("load", value=current[1], span=span)
+        elif op == "list":
+            result = IRExpr("list", tuple(results[id(child)] for child in current[1]), span=span)
+        elif op == "index":
+            result = IRExpr(
+                "index",
+                (results[id(current[1])], results[id(current[2])]),
+                span=span,
+            )
+        elif op == "unary":
+            result = IRExpr("unary", (results[id(current[2])],), value=current[1], span=span)
+        elif op == "binary":
+            result = IRExpr(
+                "binary",
+                (results[id(current[2])], results[id(current[3])]),
+                value=current[1],
+                span=span,
+            )
+        else:  # call
+            result = IRExpr(
+                "call",
+                tuple(results[id(child)] for child in current[2]),
+                value=current[1][1],
+                span=span,
+            )
+        results[id(current)] = result
+
+    return results[id(node)]
 def lower_statement(statement: tuple, spans: dict[int, Any] | None = None) -> IRStmt:
     """Lower one parser statement tuple and recursively retain source spans."""
     spans = spans or {}
