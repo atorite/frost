@@ -584,7 +584,7 @@ print(min(2, 3.5))
             self.assertIn("to_int result is outside", result.stderr)
 
     def test_native_floor_and_ceil_codegen_and_type_validation(self):
-        generated = generate_c("print(floor(2.9))\\nprint(ceil(-2.1))")
+        generated = generate_c("print(floor(2.9))\nprint(ceil(-2.1))")
         self.assertIn("frost_floor((double)", generated)
         self.assertIn("frost_ceil((double)", generated)
         self.assertIn("floor result is outside", generated)
@@ -596,7 +596,7 @@ print(min(2, 3.5))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_floor_and_ceil_match_interpreter(self):
-        source_text = "print(floor(2.9))\\nprint(floor(-2.1))\\nprint(ceil(2.1))\\nprint(ceil(-2.9))\\nprint(floor(4))\\nprint(ceil(4))"
+        source_text = "print(floor(2.9))\nprint(floor(-2.1))\nprint(ceil(2.1))\nprint(ceil(-2.9))\nprint(floor(4))\nprint(ceil(4))"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "rounding.frost"
