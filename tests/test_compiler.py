@@ -666,13 +666,21 @@ for value in range(-9223372036854775807, -9223372036854775808, -2) {
             self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
-    def test_native_numeric_example_compiles(self):
-        source = Path(__file__).resolve().parents[1] / "examples" / "native_numeric.frost"
+    def test_native_numeric_example_matches_reference_interpreter(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        source = repository_root / "examples" / "native_numeric.frost"
+        expected = run(source.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as temporary:
-            executable = Path(temporary) / "native-example"
+            executable = Path(temporary) / ("native-numeric.exe" if os.name == "nt" else "native-numeric")
             compile_file(source, executable)
-            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.splitlines(), ["49", "10", "True"])
+            result = subprocess.run(
+                [str(executable)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=True,
+            )
+        self.assertEqual(result.stdout.splitlines(), expected)
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_numeric_benchmark_matches_both_backends(self):
