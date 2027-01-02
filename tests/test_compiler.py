@@ -563,5 +563,19 @@ print(min(2, 3.5))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("to_int result is outside", result.stderr)
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_float_non_finite_values_match_interpreter(self):
+        source_text = "print(1e999)\\nprint(1e999 - 1e999)"
+        expected = run(source_text)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "non-finite.frost"
+            executable = root / "non-finite"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), expected)
+            self.assertEqual(expected, ["inf", "nan"])
+
 if __name__ == "__main__":
     unittest.main()
