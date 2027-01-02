@@ -158,9 +158,44 @@ if answer > 40 {
             self.assertEqual(result.stdout, "\n42 7\n")
             self.assertEqual(result.stdout.splitlines(), run(source.read_text(encoding="utf-8")))
 
-    def test_native_backend_rejects_text_program(self):
-        with self.assertRaisesRegex(CodegenError, "Text literals"):
-            generate_c('print("hello")')
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_literals_variables_and_function_returns(self):
+        source_text = chr(10).join([
+            'fn echo(value: Text) -> Text { return value }',
+            'let label: Text = "FROST"',
+            'print("Hello, ", label, "!")',
+            'set label = "native"',
+            'print(echo(label))',
+            'print("Unicode: café")',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text.frost"
+            executable = root / "text"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_equality_uses_value_comparison(self):
+        source_text = chr(10).join([
+            'print("same" == "same")',
+            'print("same" != "other")',
+            'print("alpha" < "beta")',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-compare.frost"
+            executable = root / "text-compare"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    def test_native_backend_rejects_text_concatenation(self):
+        with self.assertRaisesRegex(CodegenError, "Text concatenation"):
+            generate_c('print("hello" + " world")')
 
     def test_native_backend_requires_typed_function_signatures(self):
         with self.assertRaisesRegex(CodegenError, "needs explicit parameter and return types"):

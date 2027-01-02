@@ -14,7 +14,7 @@ class CodegenError(Exception):
 
 
 def c_type(name):
-    mapping = {"Int": "long long", "Float": "double", "Bool": "bool", "Unit": "void"}
+    mapping = {"Int": "long long", "Float": "double", "Bool": "bool", "Text": "const char *", "Unit": "void"}
     if name not in mapping:
         raise CodegenError(f"Native C backend does not yet support type {name}")
     return mapping[name]
@@ -80,11 +80,14 @@ class IRGenerator:
             right = self._infer(expression.args[1], environment)
             operator = expression.value
             if operator in ("==", "!=", "<", "<=", ">", ">=", "and", "or"):
+                if left == "Text" or right == "Text":
+                    if left != "Text" or right != "Text" or operator in ("and", "or"):
+                        raise CodegenError("Native Text comparisons require two Text values")
                 return "Bool"
             if operator == "/":
                 return "Float"
             if operator == "+" and (left == "Text" or right == "Text"):
-                return "Text"
+                raise CodegenError("Native Text concatenation is not supported yet")
             return "Float" if "Float" in (left, right) else "Int"
         if op == "call":
             name = expression.value
@@ -177,9 +180,11 @@ class IRGenerator:
                 if math.isinf(value):
                     return "INFINITY" if value > 0 else "(-INFINITY)"
                 return repr(value)
+            if isinstance(value, str):
+                return json.dumps(value, ensure_ascii=False)
             if value is None:
                 return "0"
-            raise CodegenError("Text literals are not supported by the current native backend")
+            raise CodegenError(f"Unsupported native constant type {type(value).__name__}")
         if op == "load":
             if node.value not in environment:
                 raise CodegenError(f"Unknown variable {node.value!r}")
@@ -196,6 +201,8 @@ class IRGenerator:
         if op == "binary":
             left, right = (self.expression(item, environment) for item in node.args)
             operator = node.value
+            if self._infer(node.args[0], environment) == "Text" and self._infer(node.args[1], environment) == "Text":
+                return f"strcmp({left}, {right}) {operator} 0"
             if operator == "/":
                 return f"frost_div((double)({left}), (double)({right}))"
             if operator in ("+", "-", "*") and self._infer(node, environment) == "Int":
@@ -279,6 +286,8 @@ class IRGenerator:
                     lines.append(f'{pad}printf(" ");')
             elif value_type == "Bool":
                 lines.append(f'{pad}printf("%s%s", ({value}) ? "True" : "False", "{suffix}");')
+            elif value_type == "Text":
+                lines.append(f'{pad}printf("%s%s", ({value}), "{suffix}");')
             else:
                 raise CodegenError(f"Native print does not yet support type {value_type}")
         return lines
