@@ -235,6 +235,8 @@ class Parser:
         self.function_depth = 0
         self.loop_depth = 0
         self.block_depth = 0
+        self.nesting_depth = 0
+        self.max_nesting_depth = 128
 
     def current(self) -> Token:
         return self.tokens[self.index]
@@ -257,7 +259,23 @@ class Parser:
         if token.value != value:
             raise FrostError(f"{message} at {token.line}:{token.column}")
 
+    def _enter_nesting(self, token: Token) -> None:
+        if self.nesting_depth >= self.max_nesting_depth:
+            raise FrostError(
+                f"Maximum parser nesting depth ({self.max_nesting_depth}) exceeded "
+                f"at {token.line}:{token.column}"
+            )
+        self.nesting_depth += 1
+
     def parse_type(self) -> str:
+        token = self.current()
+        self._enter_nesting(token)
+        try:
+            return self._parse_type()
+        finally:
+            self.nesting_depth -= 1
+
+    def _parse_type(self) -> str:
         token = self.take("IDENT")
         allowed = {"Int", "Float", "Text", "Bool", "Unit"}
         if token.value == "List":
@@ -287,6 +305,14 @@ class Parser:
         return statements
 
     def block(self):
+        token = self.current()
+        self._enter_nesting(token)
+        try:
+            return self._parse_block()
+        finally:
+            self.nesting_depth -= 1
+
+    def _parse_block(self):
         self.expect("OP", "{", "Expected '{'")
         self.block_depth += 1
         try:
@@ -473,6 +499,14 @@ class Parser:
         raise FrostError(f"Unknown statement {token.value!r} at {token.line}:{token.column}")
 
     def expression(self, minimum_precedence: int = 0):
+        token = self.current()
+        self._enter_nesting(token)
+        try:
+            return self._expression_with_spans(minimum_precedence)
+        finally:
+            self.nesting_depth -= 1
+
+    def _expression_with_spans(self, minimum_precedence: int = 0):
         start = self.current()
         node = self._expression(minimum_precedence)
         if self.source_map is not None:
