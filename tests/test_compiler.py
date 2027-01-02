@@ -491,18 +491,23 @@ print(collected)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
             self.assertEqual(result.stdout.splitlines(), ["A", "é", "🙂", "Z", "Aé🙂Z"])
 
-    def test_native_text_iteration_reuses_one_tracked_buffer_per_loop(self):
+    def test_native_text_iteration_allocates_stable_character_values(self):
         source_text = 'for character in "abc" { print(character) }'
         generated = generate_c(source_text)
-        self.assertIn("frost_text_copy_at(", generated)
-        self.assertIn("char *f_character = frost_text_alloc(5);", generated)
+        loop_start = generated.index("for (long long frost_internal_text_index_")
+        allocation = generated.index("char *f_character = frost_text_alloc(5);", loop_start)
+        copy = generated.index("frost_text_copy_at(", allocation)
+        self.assertLess(loop_start, allocation)
+        self.assertLess(allocation, copy)
         self.assertNotIn("char f_character[5];", generated)
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_text_iteration_value_remains_valid_after_loop(self):
         source_text = """let saved: Text = ""
 for character in "Aé🙂Z" {
-    set saved = character
+    if character == "A" {
+        set saved = character
+    }
 }
 print(saved)
 """
@@ -514,7 +519,7 @@ print(saved)
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True, encoding="utf-8")
             self.assertEqual(result.stdout.splitlines(), run(source_text))
-            self.assertEqual(result.stdout.splitlines(), ["Z"])
+            self.assertEqual(result.stdout.splitlines(), ["A"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_for_text_handles_empty_values_and_control_flow(self):
