@@ -231,7 +231,7 @@ class IRGenerator:
                 return f"frost_sign_f((double)({value}))"
             if name == "sqrt":
                 value = self.expression(node.args[0], environment)
-                return f"frost_sqrt((double)({value}))
+                return f"frost_sqrt((double)({value}))"
             if name == "abs":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
