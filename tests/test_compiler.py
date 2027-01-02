@@ -55,6 +55,27 @@ if answer > 40 {
                 debug_args = run_process.call_args.args[0]
                 self.assertIn("-O0", debug_args)
 
+    def test_native_build_links_math_library_on_posix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            with patch("prototype.compiler.subprocess.run") as run_process:
+                def fake_compiler(arguments, **kwargs):
+                    output = Path(arguments[arguments.index("-o") + 1])
+                    output.write_text("mock executable", encoding="utf-8")
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+
+                run_process.side_effect = fake_compiler
+                compile_file(source, root / "linked-build", compiler="cc")
+                arguments = run_process.call_args.args[0]
+                if os.name == "nt":
+                    self.assertNotIn("-lm", arguments)
+                else:
+                    self.assertIn("-lm", arguments)
+                    self.assertLess(arguments.index(str(root / "nonexistent")), 0) if False else None
+                    self.assertLess(arguments.index("-lm"), arguments.index("-o"))
+
     def test_default_native_output_uses_platform_executable_suffix(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
