@@ -1,10 +1,25 @@
 import unittest
 
-from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, parse_to_ir
+from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, lower_expression, parse_to_ir
 from prototype.typecheck import StaticTypeError
 
 
 class IntermediateRepresentationTests(unittest.TestCase):
+    def test_lowering_handles_expression_trees_deeper_than_python_recursion(self):
+        node = ("literal", 1)
+        for _ in range(3000):
+            node = ("unary", "-", node)
+
+        lowered = lower_expression(node)
+
+        depth = 0
+        while lowered.op == "unary":
+            depth += 1
+            lowered = lowered.args[0]
+        self.assertEqual(depth, 3000)
+        self.assertEqual(lowered.op, "constant")
+        self.assertEqual(lowered.value, 1)
+
     def test_lowers_arithmetic_and_print(self):
         program = parse_to_ir("let answer: Int = 20 + 22\nprint(answer)")
         self.assertIsInstance(program, IRProgram)
