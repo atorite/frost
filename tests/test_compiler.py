@@ -272,6 +272,37 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_count_matches_non_overlapping_unicode_interpreter(self):
+        source_text = chr(10).join([
+            'let text: Text = "aaaa café café🙂"',
+            'print(count(text, "aa"))',
+            'print(count(text, "café"))',
+            'print(count(text, "🙂"))',
+            'print(count(text, "missing"))',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-count.frost"
+            executable = root / "text-count"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_count_rejects_empty_search(self):
+        source_text = 'print(count("abc", ""))'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "empty-count.frost"
+            executable = root / "empty-count"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("count cannot search for empty Text", result.stderr)
+
     def test_native_text_search_rejects_non_text(self):
         for builtin in ("contains", "starts_with", "ends_with"):
             with self.subTest(builtin=builtin), self.assertRaisesRegex(FrostError, "expects Text"):

@@ -130,6 +130,10 @@ class IRGenerator:
                 if len(expression.args) != 2 or any(self._infer(arg, environment) != "Text" for arg in expression.args):
                     raise CodegenError("Native index_of(...) currently expects exactly two Text arguments")
                 return "Int"
+            if name == "count":
+                if len(expression.args) != 2 or any(self._infer(arg, environment) != "Text" for arg in expression.args):
+                    raise CodegenError("Native count(...) currently expects exactly two Text arguments")
+                return "Int"
             if name == "range":
                 return "List[Int]"
             if name in ("to_int", "to_float"):
@@ -265,6 +269,9 @@ class IRGenerator:
             if name == "index_of":
                 left, right = (self.expression(arg, environment) for arg in node.args)
                 return f"frost_text_index_of({left}, {right})"
+            if name == "count":
+                left, right = (self.expression(arg, environment) for arg in node.args)
+                return f"frost_text_count({left}, {right})"
             if name == "to_int":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -486,6 +493,7 @@ class IRGenerator:
             "static bool frost_text_starts_with(const char *value, const char *prefix) { size_t n = strlen(prefix); return strncmp(value, prefix, n) == 0; }",
             "static bool frost_text_ends_with(const char *value, const char *suffix) { size_t n = strlen(value), m = strlen(suffix); return m <= n && memcmp(value + n - m, suffix, m) == 0; }",
             "static long long frost_text_index_of(const char *value, const char *part) { const char *found = strstr(value, part); if (found == NULL) return -1; long long count = 0; for (const unsigned char *p = (const unsigned char *)value; p < (const unsigned char *)found; ++p) if ((*p & 0xC0) != 0x80) { if (count == LLONG_MAX) { fputs(\"FROST error: Text index exceeds Int range\\n\", stderr); exit(1); } ++count; } return count; }",
+            "static long long frost_text_count(const char *value, const char *part) { size_t width = strlen(part); if (width == 0) { fputs(\"FROST error: count cannot search for empty Text\\n\", stderr); exit(1); } long long count = 0; const char *cursor = value; const char *found; while ((found = strstr(cursor, part)) != NULL) { if (count == LLONG_MAX) { fputs(\"FROST error: Text count exceeds Int range\\n\", stderr); exit(1); } ++count; cursor = found + width; } return count; }",
             "static const char *frost_text_at(const char *value, long long index) { if (index < 0) { fputs(\"FROST error: Text index is out of range\\n\", stderr); exit(1); } const unsigned char *start = (const unsigned char *)value; const unsigned char *p = start; long long current = 0; while (*p && current < index) { ++p; while (*p && (*p & 0xC0) == 0x80) ++p; ++current; } if (!*p) { fputs(\"FROST error: Text index is out of range\\n\", stderr); exit(1); } const unsigned char *end = p + 1; while (*end && (*end & 0xC0) == 0x80) ++end; size_t width = (size_t)(end - p); char *result = frost_text_alloc(width + 1); memcpy(result, p, width); result[width] = 0; return result; }",
             "static void frost_text_cleanup(void) { for (size_t i = 0; i < frost_text_count; ++i) free(frost_text_allocations[i]); free(frost_text_allocations); frost_text_allocations = NULL; frost_text_count = frost_text_capacity = 0; }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
