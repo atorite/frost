@@ -174,7 +174,7 @@ if answer > 40 {
             executable = root / "text"
             source.write_text(source_text, encoding="utf-8")
             compile_file(source, executable)
-            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")

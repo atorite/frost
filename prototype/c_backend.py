@@ -13,6 +13,29 @@ class CodegenError(Exception):
     """The current native backend cannot compile a valid FROST construct."""
 
 
+def c_string_literal(value: str) -> str:
+    """Encode FROST Text as portable UTF-8 bytes in a C string literal."""
+    if "\\0" in value:
+        raise CodegenError("Native Text literals cannot contain NUL characters")
+    pieces = []
+    for byte in value.encode("utf-8"):
+        if byte == 0x22:
+            pieces.append('\\\"')
+        elif byte == 0x5C:
+            pieces.append('\\\\')
+        elif byte == 0x0A:
+            pieces.append('\\n')
+        elif byte == 0x0D:
+            pieces.append('\\r')
+        elif byte == 0x09:
+            pieces.append('\\t')
+        elif 0x20 <= byte <= 0x7E:
+            pieces.append(chr(byte))
+        else:
+            pieces.append(f"\\\\{byte:03o}")
+    return '"' + "".join(pieces) + '"'
+
+
 def c_type(name):
     mapping = {"Int": "long long", "Float": "double", "Bool": "bool", "Text": "const char *", "Unit": "void"}
     if name not in mapping:
@@ -181,7 +204,7 @@ class IRGenerator:
                     return "INFINITY" if value > 0 else "(-INFINITY)"
                 return repr(value)
             if isinstance(value, str):
-                return json.dumps(value, ensure_ascii=False)
+                return c_string_literal(value)
             if value is None:
                 return "0"
             raise CodegenError(f"Unsupported native constant type {type(value).__name__}")
@@ -229,7 +252,7 @@ class IRGenerator:
                     if message_node.op != "constant" or not isinstance(message_node.value, str):
                         raise CodegenError("Native assert messages must be literal Text values")
                     message = message_node.value
-                return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
+                return f"frost_assert((bool)({condition}), {c_string_literal(message)})"
             if name in ("floor", "ceil", "round"):
                 argument = node.args[0]
                 value = self.expression(argument, environment)
