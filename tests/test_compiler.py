@@ -231,11 +231,11 @@ if answer > 40 {
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
     def test_native_text_index_requires_integer(self):
-        with self.assertRaisesRegex(CodegenError, "indexes must be Int"):
+        with self.assertRaisesRegex(FrostError, "index must be an Int"):
             generate_c('print("hello"[1.5])')
 
     def test_native_text_len_requires_text(self):
-        with self.assertRaisesRegex(CodegenError, "expects exactly one Text"):
+        with self.assertRaisesRegex(FrostError, "len.*expects text or a list"):
             generate_c("print(len(42))")
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
