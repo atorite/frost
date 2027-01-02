@@ -70,7 +70,7 @@ python prototype/frost.py examples/conversions.frost
 python prototype/frost.py examples/copying_lists.frost
 ```
 
-`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. `collection_tools.frost` demonstrates sorting, stable duplicate removal, endpoint access, prefix/suffix operations, searching, list extension, and Boolean aggregation. `conversions.frost` demonstrates explicit numeric and text conversions. `copying_lists.frost` demonstrates independent list copies and safe reuse of source collections. These examples use the reference interpreter; the experimental native compiler does not yet support Text or lists.
+`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. `collection_tools.frost` demonstrates sorting, stable duplicate removal, endpoint access, prefix/suffix operations, searching, list extension, and Boolean aggregation. `conversions.frost` demonstrates explicit numeric and text conversions. `copying_lists.frost` demonstrates independent list copies and safe reuse of source collections. These examples use the reference interpreter. The experimental native compiler supports a limited set of Text operations, but lists and general collection iteration are not yet available natively.
 
 ## Parser safety
 
