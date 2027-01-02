@@ -481,9 +481,9 @@ class IRGenerator:
                         f"{pad}    const char *{source_name} = {source_code};",
                         f"{pad}    long long {length_name} = frost_text_len({source_name});",
                         f"{pad}    long long {count_name} = 0;",
+                        f"{pad}    char *f_{name} = frost_text_alloc(5);",
                         f"{pad}    for (long long {index_name} = 0; {index_name} < {length_name}; ++{index_name}) {{",
                         f'{pad}        if ({count_name}++ >= 100000) {{ fprintf(stderr, "FROST text iteration limit exceeded\\n"); exit(1); }}',
-                        f"{pad}        char f_{name}[5];",
                         f"{pad}        frost_text_copy_at({source_name}, {index_name}, f_{name});",
                     ])
                     loop_environment = dict(environment)

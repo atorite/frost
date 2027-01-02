@@ -491,11 +491,30 @@ print(collected)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
             self.assertEqual(result.stdout.splitlines(), ["A", "é", "🙂", "Z", "Aé🙂Z"])
 
-    def test_native_text_iteration_uses_stack_buffer_not_tracked_heap_allocations(self):
+    def test_native_text_iteration_reuses_one_tracked_buffer_per_loop(self):
         source_text = 'for character in "abc" { print(character) }'
         generated = generate_c(source_text)
         self.assertIn("frost_text_copy_at(", generated)
-        self.assertIn("char f_character[5];", generated)
+        self.assertIn("char *f_character = frost_text_alloc(5);", generated)
+        self.assertNotIn("char f_character[5];", generated)
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_iteration_value_remains_valid_after_loop(self):
+        source_text = """let saved: Text = ""
+for character in "Aé🙂Z" {
+    set saved = character
+}
+print(saved)
+"""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-loop-lifetime.frost"
+            executable = root / "text-loop-lifetime"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True, encoding="utf-8")
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+            self.assertEqual(result.stdout.splitlines(), ["Z"])
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_for_text_handles_empty_values_and_control_flow(self):
