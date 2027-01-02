@@ -1,10 +1,21 @@
 import unittest
 
 from prototype.ir import IRExpr, IRProgram, IRStmt, parse_to_ir
-from prototype.ir_optimizer import optimize
+from prototype.ir_optimizer import optimize, optimize_expression
 
 
 class IntermediateRepresentationOptimizerTests(unittest.TestCase):
+
+    def test_optimizer_handles_expression_trees_deeper_than_python_recursion(self):
+        expression = IRExpr("constant", value=1)
+        for _ in range(2500):
+            expression = IRExpr("unary", (expression,), value="-")
+
+        optimized = optimize_expression(expression)
+
+        self.assertEqual(optimized.op, "constant")
+        self.assertEqual(optimized.value, 1)
+
     def test_folds_arithmetic(self):
         program = parse_to_ir("let answer: Int = (20 + 22) * 2\n")
         optimized = optimize(program)
