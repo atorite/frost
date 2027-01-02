@@ -111,7 +111,7 @@ def _infer(expression, environment, functions):
             if argument_type not in NUMERIC | {"Text", UNKNOWN}:
                 raise StaticTypeError(f"Function '{name}' expects a number or Text value")
             return "Int" if name == "to_int" else "Float"
-        if name in ("floor", "ceil"):
+        if name in ("floor", "ceil", "round"):
             if len(arguments) != 1:
                 raise StaticTypeError(f"Function '{name}' expects 1 argument")
             argument_type = infer(arguments[0], environment, functions)

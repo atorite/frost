@@ -690,14 +690,21 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not math.isfinite(converted):
                 raise FrostError(f"Function '{name}' result must be finite")
             return converted
-        if name in ("floor", "ceil"):
+        if name in ("floor", "ceil", "round"):
             if len(argument_exprs) != 1:
                 raise FrostError(f"Function '{name}' expects 1 argument")
             value = evaluate(argument_exprs[0], environment, functions, output, depth)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise FrostError(f"Function '{name}' expects a number")
+            if name == "round" and isinstance(value, int):
+                return value
             try:
-                result = math.floor(value) if name == "floor" else math.ceil(value)
+                if name == "floor":
+                    result = math.floor(value)
+                elif name == "ceil":
+                    result = math.ceil(value)
+                else:
+                    result = math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5)
                 return checked_integer(result)
             except (OverflowError, ValueError) as error:
                 raise FrostError(f"Function '{name}' requires a finite number within the Int range") from error
@@ -1244,7 +1251,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
         "any", "all", "sorted", "unique", "first", "last", "take", "drop",
         "slice", "reverse", "count", "starts_with", "ends_with", "replace",
         "upper", "lower", "trim", "split", "join", "sum", "average", "abs",
-        "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil",
+        "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil", "round",
     }
     candidates = sorted({
         token.value for token in tokens
@@ -1257,7 +1264,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
             "index_of", "any", "all", "sorted", "unique", "first", "last", "take",
             "drop", "slice", "reverse", "count", "starts_with", "ends_with",
             "replace", "upper", "lower", "trim", "split", "join", "sum",
-            "average", "to_int", "to_float", "to_text", "abs", "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil",
+            "average", "to_int", "to_float", "to_text", "abs", "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil", "round",
         )
         candidates.extend(name for name in builtins if name != unknown)
     matches = difflib.get_close_matches(unknown, sorted(set(candidates)), n=1, cutoff=0.78)

@@ -105,7 +105,7 @@ class IRGenerator:
                 if len(expression.args) == 2 and (expression.args[1].op != "constant" or not isinstance(expression.args[1].value, str)):
                     raise CodegenError("Native assert messages must be Text literals")
                 return "Unit"
-            if name in ("floor", "ceil"):
+            if name in ("floor", "ceil", "round"):
                 if len(expression.args) != 1:
                     raise CodegenError(f"{name}(...) expects exactly one argument")
                 if self._infer(expression.args[0], environment) not in ("Int", "Float"):
@@ -211,7 +211,7 @@ class IRGenerator:
                 condition = self.expression(node.args[0], environment)
                 message = "FROST assertion failed" if len(node.args) == 1 else node.args[1].value
                 return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
-            if name in ("floor", "ceil"):
+            if name in ("floor", "ceil", "round"):
                 argument = node.args[0]
                 value = self.expression(argument, environment)
                 if self._infer(argument, environment) == "Int":
@@ -402,6 +402,7 @@ class IRGenerator:
             'static long long frost_to_int(double value) { if (!isfinite(value) || value >= 9223372036854775808.0 || value < -9223372036854775808.0) { fputs("FROST error: to_int result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)value; }',
             'static long long frost_floor(double value) { double result = floor(value); if (!isfinite(result) || result >= 9223372036854775808.0 || result < -9223372036854775808.0) { fputs("FROST error: floor result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)result; }',
             'static long long frost_ceil(double value) { double result = ceil(value); if (!isfinite(result) || result >= 9223372036854775808.0 || result < -9223372036854775808.0) { fputs("FROST error: ceil result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)result; }',
+            'static long long frost_round(double value) { double result = round(value); if (!isfinite(result) || result >= 9223372036854775808.0 || result < -9223372036854775808.0) { fputs("FROST error: round result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)result; }',
             'static void frost_assert(bool condition, const char *message) { if (!condition) { fprintf(stderr, "FROST error: %s\\n", message); exit(1); } }',
             "static long long frost_add(long long a, long long b) { if ((b > 0 && a > LLONG_MAX - b) || (b < 0 && a < LLONG_MIN - b)) frost_overflow(); return a + b; }",
             "static long long frost_sub(long long a, long long b) { if ((b < 0 && a > LLONG_MAX + b) || (b > 0 && a < LLONG_MIN + b)) frost_overflow(); return a - b; }",

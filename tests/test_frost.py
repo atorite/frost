@@ -1037,6 +1037,18 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "finite number"):
             run("print(floor(1e308 * 1e308))")
 
+    def test_round_builtin_uses_half_away_from_zero(self):
+        source = chr(10).join(["print(round(2.4))", "print(round(2.5))", "print(round(2.6))", "print(round(-2.4))", "print(round(-2.5))", "print(round(-2.6))", "print(round(4))"])
+        self.assertEqual(run(source), ["2", "3", "3", "-2", "-3", "-3", "4"])
+
+    def test_round_rejects_invalid_arguments_and_overflow(self):
+        for source in ("print(round())", "print(round(1, 2))", "print(round(true))", 'print(round("2"))'):
+            with self.subTest(source=source):
+                with self.assertRaises(FrostError):
+                    run(source)
+        with self.assertRaisesRegex(FrostError, "finite number"):
+            run("print(round(1e308 * 1e308))")
+
     def test_sqrt_builtin(self):
         self.assertEqual(run("print(sqrt(9))\nprint(sqrt(2.25))\nprint(sqrt(0))"), ["3.0", "1.5", "0.0"])
 
