@@ -1,6 +1,6 @@
 import unittest
 
-from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, lower_expression, parse_to_ir
+from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, lower_expression, lower_statement, parse_to_ir
 from prototype.typecheck import StaticTypeError
 
 
@@ -19,6 +19,21 @@ class IntermediateRepresentationTests(unittest.TestCase):
         self.assertEqual(depth, 3000)
         self.assertEqual(lowered.op, "constant")
         self.assertEqual(lowered.value, 1)
+
+    def test_statement_lowering_handles_deeply_nested_blocks(self):
+        node = ("return", ("literal", 9))
+        for _ in range(1800):
+            node = ("if", ("literal", True), (node,), ())
+
+        lowered = lower_statement(node)
+
+        depth = 0
+        while lowered.op == "if":
+            depth += 1
+            lowered = lowered.args[1][0]
+        self.assertEqual(depth, 1800)
+        self.assertEqual(lowered.op, "return")
+        self.assertEqual(lowered.args[0].value, 9)
 
     def test_lowers_arithmetic_and_print(self):
         program = parse_to_ir("let answer: Int = 20 + 22\nprint(answer)")
