@@ -1025,6 +1025,17 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "list element"):
             run('print(contains([1, 2], "two"))')
 
+    def test_sqrt_builtin(self):
+        self.assertEqual(run("print(sqrt(9))\\nprint(sqrt(2.25))\\nprint(sqrt(0))"), ["3.0", "1.5", "0.0"])
+
+    def test_sqrt_rejects_invalid_arguments(self):
+        with self.assertRaisesRegex(FrostError, "expects 1 argument"):
+            run("print(sqrt(1, 2))")
+        with self.assertRaisesRegex(FrostError, "expects a number"):
+            run('print(sqrt("nine"))')
+        with self.assertRaisesRegex(FrostError, "non-negative"):
+            run("print(sqrt(-1))")
+
     def test_clamp_builtin(self):
         self.assertEqual(run('print(clamp(12, 0, 10))\nprint(clamp(-2, 0, 10))\nprint(clamp(4, 0, 10))'), ['10', '0', '4'])
 
