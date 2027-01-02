@@ -1,6 +1,6 @@
 import unittest
 
-from prototype.ir import parse_to_ir
+from prototype.ir import IRExpr, IRFunction, IRProgram, IRStmt, parse_to_ir
 from prototype.ir_format import format_ir
 from prototype.ir_optimizer import optimize
 
@@ -19,8 +19,6 @@ class IRFormattingTests(unittest.TestCase):
 
 
     def test_formats_expression_trees_deeper_than_python_recursion(self):
-        from prototype.ir import IRExpr, IRProgram, IRStmt
-
         expression = IRExpr("constant", value=1)
         for _ in range(2500):
             expression = IRExpr("unary", (expression,), value="-")
@@ -28,13 +26,11 @@ class IRFormattingTests(unittest.TestCase):
 
         output = format_ir(program)
 
-        self.assertTrue(output.startswith("FROST IR\\n  evaluate unary("))
+        self.assertTrue(output.startswith("FROST IR\n  evaluate unary("))
         self.assertIn("constant(1)", output)
         self.assertEqual(output.count("unary("), 2500)
 
     def test_formats_deeply_nested_statement_blocks_without_recursion(self):
-        from prototype.ir import IRFunction, IRProgram, IRStmt
-
         statement = IRStmt("return", (IRExpr("constant", value=1),))
         for _ in range(1800):
             statement = IRStmt("if", (IRExpr("constant", value=True), (statement,), ()))
@@ -43,7 +39,7 @@ class IRFormattingTests(unittest.TestCase):
 
         output = format_ir(program)
 
-        self.assertTrue(output.startswith("FROST IR\\n  function deep() -> Int"))
+        self.assertTrue(output.startswith("FROST IR\n  function deep() -> Int"))
         self.assertEqual(output.count("if constant(True)"), 1800)
         self.assertEqual(output.count("end"), 1801)
 
