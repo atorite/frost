@@ -1026,7 +1026,7 @@ class FrostPrototypeTests(unittest.TestCase):
             run('print(contains([1, 2], "two"))')
 
     def test_sqrt_builtin(self):
-        self.assertEqual(run("print(sqrt(9))\\nprint(sqrt(2.25))\\nprint(sqrt(0))"), ["3.0", "1.5", "0.0"])
+        self.assertEqual(run("print(sqrt(9))\nprint(sqrt(2.25))\nprint(sqrt(0))"), ["3.0", "1.5", "0.0"])
 
     def test_sqrt_rejects_invalid_arguments(self):
         with self.assertRaisesRegex(FrostError, "expects 1 argument"):
