@@ -68,9 +68,11 @@ python prototype/frost.py examples/collections.frost
 python prototype/frost.py examples/collection_tools.frost
 python prototype/frost.py examples/conversions.frost
 python prototype/frost.py examples/copying_lists.frost
+python -m prototype.compiler examples/native_text.frost -o native-text
+./native-text
 ```
 
-`text_processing.frost` demonstrates text transformation, searching, splitting, joining, and counting. `collections.frost` demonstrates list aggregation, reversing, membership, and iteration. `collection_tools.frost` demonstrates sorting, stable duplicate removal, endpoint access, prefix/suffix operations, searching, list extension, and Boolean aggregation. `conversions.frost` demonstrates explicit numeric and text conversions. `copying_lists.frost` demonstrates independent list copies and safe reuse of source collections. These examples use the reference interpreter. The experimental native compiler supports a limited set of Text operations, but lists and general collection iteration are not yet available natively.
+`text_processing.frost` demonstrates the full reference-interpreter text toolkit. `native_text.frost` is a runnable example of the smaller native Text subset, including Unicode iteration, indexing, searching, concatenation, emptiness checks, and repetition. `collections.frost`, `collection_tools.frost`, `conversions.frost`, and `copying_lists.frost` demonstrate reference-interpreter collection and conversion features; lists and general collection iteration are not yet available in the native backend.
 
 ## Parser safety
 

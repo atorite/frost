@@ -100,7 +100,7 @@ Integer overflow is reported rather than silently wrapping. A value outside the 
 
 `index_of(target, value)` returns the first zero-based match or -1; it supports text and lists. `any(list)` and `all(list)` evaluate Boolean lists (including empty lists). `extend(target, source)` appends another compatible list to the target. `sorted` accepts homogeneous numeric or text lists and returns a new sorted list. `unique` preserves the order of first occurrences. `first` and `last` reject empty values. `take` and `drop` accept text or lists and a non-negative Int count; counts larger than the value length are allowed.
 
-These helpers currently run in the reference interpreter; the experimental native backend does not yet support lists or text.
+These collection helpers currently run in the reference interpreter. The native backend supports a smaller Text subset, documented below, but does not yet support native lists.
 
 ## Functions
 
@@ -183,6 +183,6 @@ List literals use square brackets and zero-based indexing:
 
 ## Native compiler boundary
 
-The C11 backend currently supports explicitly typed functions and the numeric/Boolean subset: Int, Float, Bool, arithmetic, comparisons, if/else, while, range-based for-in loops, break/continue, numeric/Boolean printing, and the `abs`, `min`, `max`, `clamp`, and `lerp` numeric helpers. It does not yet compile Text (including text, list, search, split, join, replacement, and numeric-list built-ins), lists, modules, or the entire reference language. It requires GCC or Clang.
+The C11 backend requires explicitly typed function parameters and return types. It supports Int, Float, Bool, and a basic immutable Text subset: Text literals and variables, typed Text parameters and returns, printing, value-based comparisons, concatenation, Unicode-aware indexing and iteration, `len(Text)`, `contains`, `starts_with`, `ends_with`, `index_of`, `count`, `is_empty`, and bounded `repeat_value(Text, Int)`. Text temporary allocations are tracked and released when the native program exits; Text iteration gives each code point a distinct allocation so saved values remain stable. Numeric conversions, assertions with literal Text messages, and the documented numeric helpers are also supported. Native lists, dynamic Text conversions, modules, and some reference-interpreter built-ins remain unsupported. Use `examples/native_text.frost` as a runnable example. A native build requires GCC or Clang.
 
 The interpreter is the broader semantic prototype; native compilation support is still experimental.

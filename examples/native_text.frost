@@ -1,0 +1,19 @@
+fn decorate(value: Text) -> Text {
+    return "[" + value + "]"
+}
+
+let phrase: Text = decorate("FROST")
+print(phrase)
+print(len(phrase))
+print(phrase[0])
+print(contains(phrase, "ROS"))
+print(starts_with(phrase, "[FRO"))
+print(ends_with(phrase, "ST]"))
+print(index_of(phrase, "OST"))
+print(count("banana", "an"))
+print(is_empty(""))
+print(repeat_value("é🙂", 2))
+
+for character in "FROST" {
+    print(character)
+}
