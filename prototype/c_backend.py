@@ -116,6 +116,10 @@ class IRGenerator:
             return "Float" if "Float" in (left, right) else "Int"
         if op == "call":
             name = expression.value
+            if name == "len":
+                if len(expression.args) != 1 or self._infer(expression.args[0], environment) != "Text":
+                    raise CodegenError("Native len(...) currently expects exactly one Text argument")
+                return "Int"
             if name == "range":
                 return "List[Int]"
             if name in ("to_int", "to_float"):
