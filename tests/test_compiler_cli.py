@@ -180,7 +180,7 @@ class FrostCEmissionTests(unittest.TestCase):
     def test_cli_check_native_accepts_text_concatenation_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "text.frost"
-            source.write_text('let first: Text = "hello"\\nprint(first + " world")\\n', encoding="utf-8")
+            source.write_text('let first: Text = "hello"\nprint(first + " world")\n', encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "prototype.compiler", str(source), "--check-native"],
                 capture_output=True,
