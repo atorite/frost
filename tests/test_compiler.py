@@ -1024,5 +1024,23 @@ print(repeat_value("FROST", 0))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("repeat_value count cannot be negative", result.stderr)
 
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_example_matches_reference_interpreter(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        source = repository_root / "examples" / "native_text.frost"
+        expected = run(source.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = Path(temporary) / ("native-text.exe" if os.name == "nt" else "native-text")
+            compile_file(source, executable)
+            result = subprocess.run(
+                [str(executable)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=True,
+            )
+        self.assertEqual(result.stdout.splitlines(), expected)
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,4 +28,4 @@ Be respectful, constructive, and welcoming. Critique ideas and code, not people.
 - For the experimental native backend, install GCC or Clang and run `python -m prototype.compiler examples/native_numeric.frost -o native-program`.
 - Run the local interpreter/native benchmark with `python -m benchmarks.bench --repeats 5`.
 
-Native compilation currently supports only the documented typed numeric/Boolean subset. Add a regression test whenever a language behavior changes.
+The experimental native backend supports the documented typed numeric/Boolean features plus a limited immutable Text subset. Check `README.md` and `ARCHITECTURE.md` for the exact supported features and current limitations. Add a regression test whenever a language behavior changes.
