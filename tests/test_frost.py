@@ -1109,5 +1109,13 @@ class FrostPrototypeTests(unittest.TestCase):
             run('print(average([1, "two"]))')
 
 
+
+    def test_all_reference_examples_execute(self):
+        examples_dir = Path(__file__).resolve().parents[1] / "examples"
+        for source_path in sorted(examples_dir.glob("*.frost")):
+            with self.subTest(example=source_path.name):
+                source = source_path.read_text(encoding="utf-8")
+                run(source, filename=str(source_path))
+
 if __name__ == "__main__":
     unittest.main()
