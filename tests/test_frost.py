@@ -16,6 +16,16 @@ class FrostPrototypeTests(unittest.TestCase):
         with self.assertRaisesRegex(FrostError, "Maximum parser nesting depth"):
             run(source)
 
+    def test_parser_reports_excessive_generic_type_nesting_without_traceback(self):
+        nested_type = "List<" * 200 + "Int" + ">" * 200
+        source = f"value: {nested_type} = []"
+        with self.assertRaisesRegex(FrostError, "Maximum parser nesting depth"):
+            run(source)
+
+    def test_parser_accepts_generic_types_below_nesting_limit(self):
+        nested_type = "List<" * 64 + "Int" + ">" * 64
+        self.assertEqual(run(f"value: {nested_type} = []\nprint(42)"), ["42"])
+
     def test_copy_creates_independent_list_and_preserves_element_type(self):
         source = "original: List[Int] = [1, 2]\ncloned: List[Int] = copy(original)\npush(cloned, 3)\nprint(original)\nprint(cloned)"
         self.assertEqual(run(source), ["[1, 2]", "[1, 2, 3]"])
