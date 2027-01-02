@@ -376,7 +376,7 @@ class IRGenerator:
             "#include <stdbool.h>", "#include <limits.h>", "#include <math.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", "",
             '_Static_assert(LLONG_MAX == 9223372036854775807LL, "FROST requires a 64-bit long long");',
             '_Static_assert(LLONG_MIN == (-9223372036854775807LL - 1LL), "FROST requires a 64-bit long long");',
-            "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (isfinite(value) && strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
+            "static void frost_print_float(double value, int newline) { char buffer[64]; const char *suffix = newline ? \"\\n\" : \"\"; if (isnan(value)) { printf("nan%s", suffix); return; } snprintf(buffer, sizeof(buffer), \"%.17g\", value); if (isfinite(value) && strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) printf(\"%s.0%s\", buffer, suffix); else printf(\"%s%s\", buffer, suffix); }",
             'static void frost_overflow(void) { fputs("FROST error: Int overflow\\n", stderr); exit(1); }',
             'static long long frost_to_int(double value) { if (!isfinite(value) || value >= 9223372036854775808.0 || value < -9223372036854775808.0) { fputs("FROST error: to_int result is outside the signed 64-bit range\\n", stderr); exit(1); } return (long long)value; }',
             'static void frost_assert(bool condition, const char *message) { if (!condition) { fprintf(stderr, "FROST error: %s\\n", message); exit(1); } }',
