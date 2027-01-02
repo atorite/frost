@@ -565,7 +565,7 @@ print(min(2, 3.5))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_float_non_finite_values_match_interpreter(self):
-        source_text = chr(10).join(["print(1e999)", "print(1e999 - 1e999)"])
+        source_text = chr(10).join(["print(1e999)", "print(-1e999)", "print(1e999 - 1e999)"])
         expected = run(source_text)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -575,7 +575,7 @@ print(min(2, 3.5))
             compile_file(source, executable)
             result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.splitlines(), expected)
-            self.assertEqual(expected, ["inf", "nan"])
+            self.assertEqual(expected, ["inf", "-inf", "nan"])
 
 if __name__ == "__main__":
     unittest.main()
