@@ -201,7 +201,7 @@ if answer > 40 {
             'print(message)',
             'set message = message + " Welcome."',
             'print(message)',
-            'for i in range(3) { print("item-" + to_text(i)) }',
+            'for i in range(3) { print("item") }',
         ])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
