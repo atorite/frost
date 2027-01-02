@@ -212,7 +212,10 @@ class IRGenerator:
                 message = "FROST assertion failed" if len(node.args) == 1 else node.args[1].value
                 return f"frost_assert((bool)({condition}), {json.dumps(message, ensure_ascii=True)})"
             if name in ("floor", "ceil"):
-                value = self.expression(node.args[0], environment)
+                argument = node.args[0]
+                value = self.expression(argument, environment)
+                if self._infer(argument, environment) == "Int":
+                    return value
                 return f"frost_{name}((double)({value}))"
             if name == "sqrt":
                 value = self.expression(node.args[0], environment)

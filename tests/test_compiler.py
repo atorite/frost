@@ -596,7 +596,7 @@ print(min(2, 3.5))
 
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_floor_and_ceil_match_interpreter(self):
-        source_text = chr(10).join(["print(floor(2.9))", "print(floor(-2.1))", "print(ceil(2.1))", "print(ceil(-2.9))", "print(floor(4))", "print(ceil(4))"])
+        source_text = chr(10).join(["print(floor(2.9))", "print(floor(-2.1))", "print(ceil(2.1))", "print(ceil(-2.9))", "print(floor(4))", "print(ceil(4))", "print(floor(9223372036854775807))", "print(ceil(-9223372036854775808))"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "rounding.frost"
