@@ -93,6 +93,18 @@ class PortableIntegerArithmeticTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Int overflow", result.stderr)
 
+    def test_native_range_steps_at_signed_integer_boundaries(self):
+        result = self._run(
+            "for value in range(9223372036854775806, 9223372036854775807, 2) { print(value) }\n"
+            "for value in range(-9223372036854775807, -9223372036854775808, -2) { print(value) }\n"
+            "for value in range(0, -1, -9223372036854775808) { print(value) }"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["9223372036854775806", "-9223372036854775807", "0"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
