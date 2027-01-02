@@ -6,6 +6,16 @@ from prototype.frost import Environment, FrostError, SourceMap, format_diagnosti
 
 
 class FrostPrototypeTests(unittest.TestCase):
+    def test_parser_reports_excessive_expression_nesting_without_traceback(self):
+        source = "print(" + "(" * 200 + "1" + ")" * 200 + ")"
+        with self.assertRaisesRegex(FrostError, "Maximum parser nesting depth"):
+            run(source)
+
+    def test_parser_reports_excessive_block_nesting_without_traceback(self):
+        source = "if true {" * 200 + "print(1)" + "}" * 200
+        with self.assertRaisesRegex(FrostError, "Maximum parser nesting depth"):
+            run(source)
+
     def test_copy_creates_independent_list_and_preserves_element_type(self):
         source = "original: List[Int] = [1, 2]\ncloned: List[Int] = copy(original)\npush(cloned, 3)\nprint(original)\nprint(cloned)"
         self.assertEqual(run(source), ["[1, 2]", "[1, 2, 3]"])
