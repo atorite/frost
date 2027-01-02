@@ -14,7 +14,7 @@
 
 ## Constraints
 - Each compiler phase has explicit input/output contracts.
-- Source locations must survive lowering; the current prototype IR does not yet carry spans.
+- Source locations survive lowering through half-open spans on immutable IR nodes; resolved symbol IDs and fully attached static types remain future IR work.
 - Safety checks cannot be disabled by optimization flags.
 - Debug and release builds preserve the same language semantics.
 - The interpreter and compiler share conformance tests.

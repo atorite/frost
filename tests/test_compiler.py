@@ -1,14 +1,53 @@
+import contextlib
+import io
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 
 from prototype.c_backend import CodegenError, generate_c
-from prototype.compiler import compile_file
+from prototype.compiler import compile_file, main
 from prototype.frost import FrostError, run
+
+
+class FrostCompilerCliTests(unittest.TestCase):
+    def test_check_native_succeeds_without_invoking_a_c_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "supported.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            output = io.StringIO()
+            with patch.object(sys, "argv", ["frostc", str(source), "--check-native"]):
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(main(), 0)
+            self.assertIn("FROST native backend check passed", output.getvalue())
+
+    def test_check_native_reports_unsupported_features(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "unsupported.frost"
+            source.write_text("print([1, 2])", encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["frostc", str(source), "--check-native"]):
+                with contextlib.redirect_stderr(errors):
+                    with self.assertRaises(SystemExit) as raised:
+                        main()
+            self.assertEqual(raised.exception.code, 1)
+            self.assertIn("Native print does not yet support type List[Int]", errors.getvalue())
+
+    def test_check_modes_cannot_be_combined(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "program.frost"
+            source.write_text("print(42)", encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["frostc", str(source), "--check", "--check-native"]):
+                with contextlib.redirect_stderr(errors):
+                    with self.assertRaises(SystemExit) as raised:
+                        main()
+            self.assertEqual(raised.exception.code, 1)
+            self.assertIn("--check cannot be combined with --check-native", errors.getvalue())
 
 
 class FrostNativeCompilerTests(unittest.TestCase):
