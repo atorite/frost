@@ -15,12 +15,12 @@ class CodegenError(Exception):
 
 def c_string_literal(value: str) -> str:
     """Encode FROST Text as portable UTF-8 bytes in a C string literal."""
-    if "\\0" in value:
+    if "\x00" in value:
         raise CodegenError("Native Text literals cannot contain NUL characters")
     pieces = []
     for byte in value.encode("utf-8"):
         if byte == 0x22:
-            pieces.append('\\\"')
+            pieces.append('\\"')
         elif byte == 0x5C:
             pieces.append('\\\\')
         elif byte == 0x0A:
@@ -32,10 +32,8 @@ def c_string_literal(value: str) -> str:
         elif 0x20 <= byte <= 0x7E:
             pieces.append(chr(byte))
         else:
-            pieces.append(f"\\\\{byte:03o}")
+            pieces.append(f"\\{byte:03o}")
     return '"' + "".join(pieces) + '"'
-
-
 def c_type(name):
     mapping = {"Int": "long long", "Float": "double", "Bool": "bool", "Text": "const char *", "Unit": "void"}
     if name not in mapping:
