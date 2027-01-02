@@ -491,6 +491,12 @@ print(collected)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
             self.assertEqual(result.stdout.splitlines(), ["A", "é", "🙂", "Z", "Aé🙂Z"])
 
+    def test_native_text_iteration_uses_stack_buffer_not_tracked_heap_allocations(self):
+        source_text = 'for character in "abc" { print(character) }'
+        generated = generate_c(source_text)
+        self.assertIn("frost_text_copy_at(", generated)
+        self.assertIn("char f_character[5];", generated)
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_for_text_handles_empty_values_and_control_flow(self):
         source_text = """let total = 0
