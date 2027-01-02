@@ -128,7 +128,7 @@ def parse_source(source: str, filename: str = "<source>"):
         statements = parser.parse()
     except FrostError as error:
         message = str(error)
-        location = re.search(r" at (\\d+):(\\d+)$", message)
+        location = re.search(r" at (\d+):(\d+)$", message)
         if location is not None:
             line, column = (int(value) for value in location.groups())
             if 1 <= line <= len(source_map.line_starts):
