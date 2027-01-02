@@ -563,6 +563,36 @@ print(min(2, 3.5))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("to_int result is outside", result.stderr)
 
+    def test_native_sqrt_generates_checked_math_helper(self):
+        generated = generate_c("print(sqrt(9))")
+        self.assertIn("frost_sqrt((double)", generated)
+        self.assertIn("return sqrt(value);", generated)
+
+    def test_native_sqrt_rejects_non_numeric_arguments(self):
+        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+            generate_c('print(sqrt("nine"))')
+        with self.assertRaisesRegex(CodegenError, "exactly one argument"):
+            generate_c("print(sqrt(1, 2))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_sqrt_matches_interpreter_and_rejects_negative_values(self):
+        source_text = "print(sqrt(9))\\nprint(sqrt(2.25))\\nprint(sqrt(0))"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "sqrt.frost"
+            executable = root / "sqrt"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+            negative = root / "sqrt-negative.frost"
+            negative_executable = root / "sqrt-negative"
+            negative.write_text("print(sqrt(-1))", encoding="utf-8")
+            compile_file(negative, negative_executable)
+            failed = subprocess.run([str(negative_executable)], capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("sqrt requires a non-negative number", failed.stderr)
+
     @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
     def test_native_float_non_finite_values_match_interpreter(self):
         source_text = chr(10).join(["print(1e308 * 1e308)", "print(-(1e308 * 1e308))", "print((1e308 * 1e308) - (1e308 * 1e308))"])
