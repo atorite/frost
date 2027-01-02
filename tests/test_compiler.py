@@ -281,7 +281,7 @@ if answer > 40 {
                 self.assertIn("Text index is out of range", result.stderr)
 
     def test_native_backend_rejects_mixed_text_concatenation(self):
-        with self.assertRaisesRegex(CodegenError, "requires two Text"):
+        with self.assertRaisesRegex(FrostError, "Operator '\\+' requires two numbers or two text values"):
             generate_c('print("hello" + 42)')
 
     def test_native_backend_requires_typed_function_signatures(self):

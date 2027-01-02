@@ -254,10 +254,6 @@ class IRGenerator:
         if op == "call":
             name = node.value
             if name == "len":
-                if len(node.args) != 1 or self._infer(node.args[0], environment) != "Text":
-                    raise CodegenError("Native len(...) currently expects exactly one Text argument")
-                return "Int"
-            if name == "len":
                 return f"frost_text_len({self.expression(node.args[0], environment)})"
             if name in ("contains", "starts_with", "ends_with"):
                 left, right = (self.expression(arg, environment) for arg in node.args)

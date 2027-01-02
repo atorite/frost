@@ -177,19 +177,19 @@ class FrostCEmissionTests(unittest.TestCase):
             self.assertIn("FROST native backend check passed", result.stdout)
             self.assertEqual(result.stderr, "")
 
-    def test_cli_check_native_rejects_text_concatenation_cleanly(self):
+    def test_cli_check_native_accepts_text_concatenation_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "text.frost"
-            source.write_text('let first: Text = "hello"\nprint(first + " world")\n', encoding="utf-8")
+            source.write_text('let first: Text = "hello"\\nprint(first + " world")\\n', encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "prototype.compiler", str(source), "--check-native"],
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("Text concatenation", result.stderr)
-            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("FROST native backend check passed", result.stdout)
+            self.assertEqual(result.stderr, "")
 
     def test_cli_rejects_output_option_with_check_mode(self):
         with tempfile.TemporaryDirectory() as temporary:
