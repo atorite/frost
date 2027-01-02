@@ -144,6 +144,15 @@ class IRGenerator:
                 return "Int"
             if name == "range":
                 return "List[Int]"
+            if name == "to_text":
+                if len(expression.args) != 1:
+                    raise CodegenError("to_text(...) expects exactly one argument")
+                argument_type = self._infer(expression.args[0], environment)
+                if argument_type not in ("Int", "Bool", "Text"):
+                    raise CodegenError(
+                        "Native to_text(...) currently supports Int, Bool, and Text values"
+                    )
+                return "Text"
             if name in ("to_int", "to_float"):
                 if len(expression.args) != 1:
                     raise CodegenError(f"{name}(...) expects exactly one argument")
@@ -310,6 +319,15 @@ class IRGenerator:
             if name == "count":
                 left, right = (self.expression(arg, environment) for arg in node.args)
                 return f"frost_text_count({left}, {right})"
+            if name == "to_text":
+                argument = node.args[0]
+                value = self.expression(argument, environment)
+                argument_type = self._infer(argument, environment)
+                if argument_type == "Int":
+                    return f"frost_int_to_text((long long)({value}))"
+                if argument_type == "Bool":
+                    return f"(({value}) ? \"True\" : \"False\")"
+                return value
             if name == "to_int":
                 argument = node.args[0]
                 value = self.expression(argument, environment)
@@ -550,6 +568,7 @@ class IRGenerator:
             "static char *frost_text_alloc(size_t size) { char *value = (char *)malloc(size); if (value == NULL) { fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } if (frost_text_allocation_count == frost_text_capacity) { size_t next = frost_text_capacity == 0 ? 16 : frost_text_capacity * 2; if (next < frost_text_capacity || next > SIZE_MAX / sizeof(char *)) { free(value); fputs(\"FROST error: Text allocation limit exceeded\\n\", stderr); exit(1); } char **items = (char **)realloc(frost_text_allocations, next * sizeof(char *)); if (items == NULL) { free(value); fputs(\"FROST error: Text allocation failed\\n\", stderr); exit(1); } frost_text_allocations = items; frost_text_capacity = next; } frost_text_allocations[frost_text_allocation_count++] = value; return value; }",
             "static const char *frost_text_repeat(const char *value, long long count) { if (count < 0) { fputs(\"FROST error: repeat_value count cannot be negative\\n\", stderr); exit(1); } size_t characters = 0; for (const unsigned char *p = (const unsigned char *)value; *p; ++p) if ((*p & 0xC0) != 0x80) ++characters; if (characters != 0 && (unsigned long long)count > 100000ULL / characters) { fputs(\"FROST error: repeated Text exceeds maximum collection size\\n\", stderr); exit(1); } size_t width = strlen(value); if (width != 0 && (unsigned long long)count > (SIZE_MAX - 1) / width) { fputs(\"FROST error: repeated Text length overflow\\n\", stderr); exit(1); } size_t total = width * (size_t)count; char *result = frost_text_alloc(total + 1); for (size_t i = 0; i < (size_t)count; ++i) memcpy(result + i * width, value, width); result[total] = 0; return result; }",
             "static const char *frost_text_concat(const char *left, const char *right) { size_t a = strlen(left), b = strlen(right); if (b == SIZE_MAX || a > SIZE_MAX - b - 1) { fputs(\"FROST error: Text length overflow\\n\", stderr); exit(1); } char *result = frost_text_alloc(a + b + 1); memcpy(result, left, a); memcpy(result + a, right, b + 1); return result; }",
+            "static const char *frost_int_to_text(long long value) { int width = snprintf(NULL, 0, \"%lld\", value); if (width < 0) { fputs(\"FROST error: Int-to-Text conversion failed\\n\", stderr); exit(1); } char *result = frost_text_alloc((size_t)width + 1); if (snprintf(result, (size_t)width + 1, \"%lld\", value) != width) { fputs(\"FROST error: Int-to-Text conversion failed\\n\", stderr); exit(1); } return result; }",
             "static long long frost_text_len(const char *value) { size_t count = 0; for (const unsigned char *p = (const unsigned char *)value; *p; ++p) if ((*p & 0xC0) != 0x80) { if (count == (size_t)LLONG_MAX) { fputs(\"FROST error: Text length exceeds Int range\\n\", stderr); exit(1); } ++count; } return (long long)count; }",
             "static bool frost_text_contains(const char *value, const char *part) { return strstr(value, part) != NULL; }",
             "static bool frost_text_starts_with(const char *value, const char *prefix) { size_t n = strlen(prefix); return strncmp(value, prefix, n) == 0; }",
