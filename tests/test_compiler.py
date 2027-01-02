@@ -253,6 +253,25 @@ if answer > 40 {
             result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
             self.assertEqual(result.stdout.splitlines(), run(source_text))
 
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_text_index_of_matches_unicode_codepoint_indexes(self):
+        source_text = chr(10).join([
+            'let text: Text = "Aé🙂Z café"',
+            'print(index_of(text, "é"))',
+            'print(index_of(text, "🙂"))',
+            'print(index_of(text, "café"))',
+            'print(index_of(text, "missing"))',
+            'print(index_of(text, ""))',
+        ])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "text-index-of.frost"
+            executable = root / "text-index-of"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, encoding="utf-8", check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
     def test_native_text_search_rejects_non_text(self):
         for builtin in ("contains", "starts_with", "ends_with"):
             with self.subTest(builtin=builtin), self.assertRaisesRegex(FrostError, "expects Text"):
