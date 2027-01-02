@@ -690,6 +690,17 @@ def evaluate(expression, environment, functions, output, depth=0):
             if not math.isfinite(converted):
                 raise FrostError(f"Function '{name}' result must be finite")
             return converted
+        if name in ("floor", "ceil"):
+            if len(argument_exprs) != 1:
+                raise FrostError(f"Function '{name}' expects 1 argument")
+            value = evaluate(argument_exprs[0], environment, functions, output, depth)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise FrostError(f"Function '{name}' expects a number")
+            try:
+                result = math.floor(value) if name == "floor" else math.ceil(value)
+                return checked_integer(result)
+            except (OverflowError, ValueError) as error:
+                raise FrostError(f"Function '{name}' requires a finite number within the Int range") from error
         if name == "sqrt":
             if len(argument_exprs) != 1:
                 raise FrostError("Function 'sqrt' expects 1 argument")
@@ -1233,7 +1244,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
         "any", "all", "sorted", "unique", "first", "last", "take", "drop",
         "slice", "reverse", "count", "starts_with", "ends_with", "replace",
         "upper", "lower", "trim", "split", "join", "sum", "average", "abs",
-        "min", "max", "clamp", "lerp", "sqrt",
+        "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil",
     }
     candidates = sorted({
         token.value for token in tokens
@@ -1246,7 +1257,7 @@ def suggest_name(message: str, tokens: list[Token]) -> str:
             "index_of", "any", "all", "sorted", "unique", "first", "last", "take",
             "drop", "slice", "reverse", "count", "starts_with", "ends_with",
             "replace", "upper", "lower", "trim", "split", "join", "sum",
-            "average", "to_int", "to_float", "to_text", "abs", "min", "max", "clamp", "lerp", "sqrt",
+            "average", "to_int", "to_float", "to_text", "abs", "min", "max", "clamp", "lerp", "sqrt", "floor", "ceil",
         )
         candidates.extend(name for name in builtins if name != unknown)
     matches = difflib.get_close_matches(unknown, sorted(set(candidates)), n=1, cutoff=0.78)

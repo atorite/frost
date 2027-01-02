@@ -583,6 +583,29 @@ print(min(2, 3.5))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("to_int result is outside", result.stderr)
 
+    def test_native_floor_and_ceil_codegen_and_type_validation(self):
+        generated = generate_c("print(floor(2.9))\\nprint(ceil(-2.1))")
+        self.assertIn("frost_floor((double)", generated)
+        self.assertIn("frost_ceil((double)", generated)
+        self.assertIn("floor result is outside", generated)
+        self.assertIn("ceil result is outside", generated)
+        with self.assertRaisesRegex(CodegenError, "numeric argument"):
+            generate_c('print(floor("2"))')
+        with self.assertRaisesRegex(CodegenError, "exactly one argument"):
+            generate_c("print(ceil(1, 2))")
+
+    @unittest.skipUnless(shutil.which("cc") or shutil.which("clang") or shutil.which("gcc"), "C compiler unavailable")
+    def test_native_floor_and_ceil_match_interpreter(self):
+        source_text = "print(floor(2.9))\\nprint(floor(-2.1))\\nprint(ceil(2.1))\\nprint(ceil(-2.9))\\nprint(floor(4))\\nprint(ceil(4))"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "rounding.frost"
+            executable = root / "rounding"
+            source.write_text(source_text, encoding="utf-8")
+            compile_file(source, executable)
+            result = subprocess.run([str(executable)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), run(source_text))
+
     def test_native_sqrt_generates_checked_math_helper(self):
         generated = generate_c("print(sqrt(9))")
         self.assertIn("frost_sqrt((double)", generated)
